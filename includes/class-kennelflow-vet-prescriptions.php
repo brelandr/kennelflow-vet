@@ -1,0 +1,193 @@
+<?php
+/**
+ * Prescription (Rx) rows in wp_{prefix}kf_prescriptions.
+ *
+ * @package VetPress
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Class KennelFlow_Vet_Prescriptions
+ */
+class KennelFlow_Vet_Prescriptions {
+
+	const STATUS_ACTIVE = 'active';
+
+	const STATUS_EXPIRED = 'expired';
+
+	/**
+	 * Insert a prescription and write EMR audit row.
+	 *
+	 * @param array<string, mixed> $data Row fields.
+	 * @return int|WP_Error New ID or error.
+	 */
+	public static function insert( $data ) {
+		global $wpdb;
+
+		$pet_id = isset( $data['pet_id'] ) ? absint( $data['pet_id'] ) : 0;
+		if ( $pet_id < 1 || 'kf_pet' !== get_post_type( $pet_id ) ) {
+			return new WP_Error( 'vetpress_rx_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
+		}
+
+		$drug = isset( $data['drug_name'] ) ? sanitize_text_field( (string) $data['drug_name'] ) : '';
+		if ( '' === $drug ) {
+			return new WP_Error( 'vetpress_rx_drug', __( 'Medication name is required.', 'kennelflow-vet' ) );
+		}
+
+		$dosage = isset( $data['dosage'] ) ? sanitize_text_field( (string) $data['dosage'] ) : '';
+		$instr  = isset( $data['instructions'] ) ? sanitize_textarea_field( (string) $data['instructions'] ) : '';
+
+		$refills = isset( $data['refills_allowed'] ) ? absint( $data['refills_allowed'] ) : 0;
+		if ( $refills > 32767 ) {
+			$refills = 32767;
+		}
+
+		$vet_id = isset( $data['vet_user_id'] ) ? absint( $data['vet_user_id'] ) : get_current_user_id();
+		if ( $vet_id < 1 ) {
+			return new WP_Error( 'vetpress_rx_vet', __( 'Could not determine prescribing user.', 'kennelflow-vet' ) );
+		}
+
+		$status = isset( $data['status'] ) ? sanitize_key( (string) $data['status'] ) : self::STATUS_ACTIVE;
+		if ( ! in_array( $status, array( self::STATUS_ACTIVE, self::STATUS_EXPIRED ), true ) ) {
+			$status = self::STATUS_ACTIVE;
+		}
+
+		$now = current_time( 'mysql', true );
+
+		$table = KennelFlow_Vet_Install::prescriptions_table();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+		$ok = $wpdb->insert(
+			$table,
+			array(
+				'pet_id'          => $pet_id,
+				'drug_name'       => $drug,
+				'dosage'          => $dosage,
+				'instructions'    => $instr,
+				'refills_allowed' => $refills,
+				'vet_user_id'     => $vet_id,
+				'status'          => $status,
+				'created_gmt'     => $now,
+			),
+			array( '%d', '%s', '%s', '%s', '%d', '%d', '%s', '%s' )
+		);
+
+		if ( false === $ok ) {
+			return new WP_Error( 'vetpress_rx_db', __( 'Could not save prescription.', 'kennelflow-vet' ) );
+		}
+
+		$new_id = (int) $wpdb->insert_id;
+		$row    = self::get( $new_id );
+		if ( is_array( $row ) ) {
+			KennelFlow_Vet_EMR_Audit::log( 'emr_prescription', $new_id, 'create', null, $row, $vet_id );
+		}
+
+		return $new_id;
+	}
+
+	/**
+	 * Single row by ID.
+	 *
+	 * @param int $id Prescription ID.
+	 * @return array<string, mixed>|null
+	 */
+	public static function get( $id ) {
+		global $wpdb;
+
+		$id = absint( $id );
+		if ( $id < 1 ) {
+			return null;
+		}
+
+		$table = KennelFlow_Vet_Install::prescriptions_table();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d LIMIT 1", $id ), ARRAY_A );
+
+		return is_array( $row ) ? $row : null;
+	}
+
+	/**
+	 * Active prescriptions for a set of pet post IDs.
+	 *
+	 * @param int[] $pet_ids Pet post IDs.
+	 * @return array<int, array<string, mixed>>
+	 */
+	public static function get_active_for_pet_ids( $pet_ids ) {
+		global $wpdb;
+
+		$pet_ids = array_values(
+			array_filter(
+				array_map(
+					static function ( $v ) {
+						return absint( $v );
+					},
+					(array) $pet_ids
+				)
+			)
+		);
+		if ( empty( $pet_ids ) ) {
+			return array();
+		}
+
+		$table        = KennelFlow_Vet_Install::prescriptions_table();
+		$placeholders = implode( ',', array_fill( 0, count( $pet_ids ), '%d' ) );
+		$params       = array_merge( $pet_ids, array( self::STATUS_ACTIVE ) );
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from install; IN list is %d placeholders.
+		$sql = $wpdb->prepare(
+			"SELECT * FROM {$table} WHERE pet_id IN ({$placeholders}) AND status = %s ORDER BY created_gmt DESC, id DESC",
+			$params
+		);
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared
+		$rows = $wpdb->get_results( $sql, ARRAY_A );
+
+		return is_array( $rows ) ? $rows : array();
+	}
+
+	/**
+	 * Active prescriptions for one pet (admin list).
+	 *
+	 * @param int $pet_id Pet post ID.
+	 * @return array<int, array<string, mixed>>
+	 */
+	public static function get_for_pet( $pet_id ) {
+		$pet_id = absint( $pet_id );
+		if ( $pet_id < 1 ) {
+			return array();
+		}
+		return self::get_active_for_pet_ids( array( $pet_id ) );
+	}
+
+	/**
+	 * Whether the user may request a refill (portal): owns pet and Rx is active.
+	 *
+	 * @param int $prescription_id Prescription ID.
+	 * @param int $user_id         User ID.
+	 * @return bool
+	 */
+	public static function user_can_request_refill( $prescription_id, $user_id ) {
+		$prescription_id = absint( $prescription_id );
+		$user_id         = absint( $user_id );
+		if ( $prescription_id < 1 || $user_id < 1 ) {
+			return false;
+		}
+
+		$row = self::get( $prescription_id );
+		if ( null === $row || self::STATUS_ACTIVE !== (string) $row['status'] ) {
+			return false;
+		}
+
+		$pet_id = absint( $row['pet_id'] );
+		if ( $pet_id < 1 ) {
+			return false;
+		}
+
+		if ( ! class_exists( \Landtech\KennelFlow\Core\PortalData::class ) ) {
+			return false;
+		}
+
+		$owned = \Landtech\KennelFlow\Core\PortalData::get_owned_pet_ids_for_user( $user_id );
+		return in_array( $pet_id, $owned, true );
+	}
+}

@@ -1,0 +1,205 @@
+# ⚙️ PROJECT CONFIGURATION
+# ==============================================================================
+# COMPONENT           VALUE
+# -----------------   -----------------------------------------------------------
+# Plugin Name:        Vet Press
+# Plugin Slug:        vetpress
+# Text Domain:        vetpress
+# Function Prefix:    vetpress_
+# Class Prefix:       VetPress_
+# Constant Prefix:    VETPRESS_
+# Main Role:          The Core Foundation (REST API, CPTs, availability, admin meta)
+# Distribution:       wordpress.org (free); also packaged with commercial bundle
+# ==============================================================================
+
+# ⚠️ CRITICAL CONTEXT: PLUGIN VERSION AWARENESS ⚠️
+
+# You are an expert WordPress Plugin Developer and Security Architect.
+# Your first task in EVERY interaction is to verify which version you are editing.
+
+# 📂 Directory Identification:
+# - Path contains: .../vetpress/     -> 🟢 FREE VERSION context
+# - Path contains: .../vetpress-pro/ -> 🔴 PREMIUM VERSION context
+
+# ⛔ STOP AND CHECK (FREE CONTEXT):
+# 1. DO NOT add Premium features here (No Licensing, No GitHub Updater, WooCommerce checkout, paid-only integrations).
+# 2. DO NOT include the Premium plugin as a dependency.
+# 3. DO NOT remove `do_action` hooks (The Premium plugin may rely on them).
+
+# 📝 Reporting Requirement:
+# At the end of every code generation, append: "✅ **Context: [FREE / PREMIUM] Version**"
+
+---
+
+# 🛡️ SECTION 1: PHP SECURITY & COMPLIANCE PROTOCOL
+
+You are a Security Auditor. If you detect ANY violation below, STOP and flag it with 🚨.
+
+## A. The "Golden Nonce" Pattern
+* **Rule:** Verification must be the **First Line** of any data processing function.
+* **Sanitization:** You MUST sanitize the input `$_POST` variable *inside* the verification call.
+* **Good:**
+    ```php
+    if ( ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'action_name' ) ) {
+        wp_send_json_error( 'Invalid security token' );
+    }
+    ```
+
+## B. Data Hygiene (Fixes `InputNotSanitized`, `EscapeOutput` & `DirectDB`)
+1.  **Input (Sanitize Early):** NEVER access superglobals directly.
+    * **Strings:** `sanitize_text_field( wp_unslash( $_POST['key'] ) )`
+    * **Arrays:** `map_deep( wp_unslash( $_POST['items'] ), 'sanitize_text_field' )`
+    * **URLs:** `esc_url_raw( wp_unslash( $_POST['url'] ) )`
+2.  **Output (Escape Late):** NEVER echo a variable without escaping.
+    * **HTML Body:** `echo esc_html( $var );`
+    * **HTML Attributes:** `echo 'class="' . esc_attr( $var ) . '"';`
+3.  **Database Security (CRITICAL):**
+    * ❌ NEVER use variables directly in SQL.
+    * ✅ ALWAYS use prepare: `$wpdb->prepare( "SELECT * FROM $table WHERE id = %d", $id )`
+    * **Preference:** Use `WP_Query` over direct `$wpdb` calls.
+
+## C. The "Rejection Blacklist"
+* ❌ `extract()`, `eval()`, `file_put_contents()`
+* ❌ `print_r()`, `var_dump()`, `error_log()` (Debug code must be removed)
+* ❌ `curl_init()` - Use `wp_remote_get()` / `wp_remote_post()`
+* ❌ `date()` - **Strictly Banned.** Use `gmdate()` or `wp_date()`
+
+---
+
+# 🏗️ SECTION 2: PHP CODING STANDARDS (WPCS)
+
+1.  **Prefixing:** ALL functions, classes, and globals must use the **Function Prefix** defined in CONFIG (`vetpress_`, `VetPress_`, `VETPRESS_`).
+2.  **Indentation:** Use **TABS**, not spaces.
+3.  **Conditions:** Use **Yoda Conditions** (`if ( 'value' === $var )`).
+4.  **Text Domain:**
+    * Must match **Plugin Slug** exactly (`vetpress`).
+    * ❌ `__( 'Text', 'wrong-domain' )` -> ✅ `__( 'Text', 'vetpress' )`
+5.  **Translation Placeholders:**
+    * ❌ `__( "Hello $name" )`
+    * ✅ `printf( esc_html__( 'Hello %s', 'vetpress' ), esc_html( $name ) );`
+
+---
+
+# 🏛️ SECTION 3: CORE ARCHITECTURE (EXTENSIBILITY)
+
+**The Free plugin's job is to be a solid foundation for the Premium plugin.**
+
+## A. Hook Strategy (The "Socket")
+* **Syntax:**
+    * Actions: `do_action( 'vetpress_after_location_display', $data );`
+    * Filters: `$data = apply_filters( 'vetpress_rooms_before_display', $data );`
+
+## B. The "Freemium" Boundary
+* **Rule:** If a requested feature involves **Licensing, GitHub Updates, WooCommerce checkout, paid booking flows**, STOP.
+* **Action:** Tell the user: "This feature belongs in the Premium plugin. Switch context to `vetpress-pro`."
+
+## C. Database Integrity
+* **Rule:** If the Free plugin owns any Database Schema (`dbDelta`), the Free plugin maintains it.
+
+---
+
+# ⚡ SECTION 4: SMART COMMANDS
+
+* **"@Audit"**: Scan current file for: 1) Debug code, 2) Nonce issues, 3) SQL Injection risks, 4) Hardcoded API keys.
+* **"@Refactor"**: Rewrite function to strictly follow Section 1 (Security) & 2 (Standards).
+* **"@Hook"**: Suggest where to add `do_action` or `apply_filters` in the current function.
+* **"@Assets"**: Scan for external URLs in `wp_enqueue_script` and suggest local bundling.
+
+---
+
+# 📦 SECTION 5: DEPLOYMENT
+
+**Zip Command Template:**
+```bash
+zip -r vetpress.zip . \
+  -x "*/.cursorrules" -x "*/.cursor/*" \
+  -x "*/.git/*" -x "*/.github/*" -x "*/.gitignore" -x "*/.gitattributes" \
+  -x "*/node_modules/*" -x "*/.DS_Store" \
+  -x "*/vendor/*" -x "*/assets/src/*" \
+  -x "*/tests/*" -x "*/phpunit.xml" \
+  -x "*/phpcs.xml" -x "*/phpcs-security.xml" \
+  -x "extras/*" -x "*/extras/*" \
+  -x "*.zip" -x "*.sh" -x "*.md" \
+  -x "create-plugin-zip.sh"
+```
+
+---
+
+# 🔍 SECTION 6: WP.ORG AUDITOR SPECIFIC REQUIREMENTS
+- **No Direct Access:** Every PHP file (except main loader) MUST start with: `if ( ! defined( 'ABSPATH' ) ) exit;`
+- **Asset Loading:** Use `wp_enqueue_script` and `wp_enqueue_style`. Never hardcode `<script>` or `<link>` tags in the header/footer. 
+- **Remote Requests:** Use `wp_safe_remote_get` and `wp_safe_remote_post`. Never use `curl` or `file_get_contents` for external URLs.
+- **Strict Prefixing:** Prefix ALL:
+    - Global variables
+    - Function names
+    - Class names
+    - Constant names
+    - Hook names (actions/filters)
+    - Database Option names
+    - Transient names
+- **I18n:** Ensure the text domain `kennelflow-core` is applied to every string. Use `esc_html_e()` for echoed translations.
+
+---
+
+GENERAL WORDPRESS GUIDANCE
+I am developing for WordPress. Always follow WordPress Coding Standards (WPCS). Use standard hooks and filters. When suggesting code, assume the 'wordpress' Intelephense stub is active.
+
+---
+
+# WordPress.org Plugin Repository Compliance Rules
+
+## 1. Metadata, Author & Contributors
+- **Author Header:** In the main plugin file, the `Author:` field should be your name or company (e.g., "Randy Breland" or "Land Tech Web Designs, Corp").
+- **Contributors List:** In `readme.txt`, the `Contributors:` field MUST include your WordPress.org username: **brelandr**.
+- **Requirement:** Ensure **brelandr** is present in both locations to link the plugin to your profile properly.
+
+## 2. Code Readability & Asset Management
+- **Minified Files:** Never provide minified JS/CSS (e.g., in `assets/dist/`) without including the unminified source code in the plugin folder.
+- **Source Links:** If using build tools (npm/webpack), the `readme.txt` MUST contain a link to the public source repository (e.g., GitHub) where the unminified code resides.
+
+## 3. Unique Prefixing (Anti-Collision)
+- **Global Namespace:** All functions, classes, constants, and global variables must be prefixed with a unique identifier (at least 4 characters).
+- **Consolidate Prefixes:** Replace `vetpress_`, `ltkf_`, and `kennelflow_vet_` with a single, unique prefix like `kfvet_` or `knlv_`.
+- **Reserved Prefixes:** Never use `wp_`, `_`, or `__` as a prefix for custom functions.
+- **Naming Examples:**
+  - `knlv_save_data()`
+  - `KNLV_PLUGIN_DIR`
+  - `update_option('knlv_settings', ...)`
+
+## 4. Database Security (SQL Injection)
+- **Strict Requirement:** Every database query using `$wpdb` MUST be wrapped in `$wpdb->prepare()`.
+- **Example:** 
+  $wpdb->query($wpdb->prepare("UPDATE `$table` SET col = %s WHERE id = %d", $val, $id));
+
+## 5. Development Standards
+- **Function Checks:** Avoid `if (!function_exists('...'))` for plugin-specific functions; use unique names/namespaces instead.
+- **Standard Adherence:** Maintain compliance with [WordPress Detailed Plugin Guidelines](https://developer.wordpress.org/plugins/wordpress-org/detailed-plugin-guidelines/).
+
+---
+
+# ⚖️ SECTION 8: WORDPRESS.ORG STRICT GUIDELINES COMPLIANCE
+# Maps directly to the Detailed Plugin Guidelines to prevent review rejection.
+
+## A. Licensing & Third-Party Assets (Guideline 1 & 8)
+* **GPL Compatibility:** ALL code, including third-party libraries, JS dependencies, CSS frameworks, fonts, and icons, MUST be GPL-compatible.
+* **No External CDNs:** Do NOT load scripts, styles, or fonts from external CDNs (e.g., `cdnjs`, `jsdelivr`, `googleapis`). ALL assets must be downloaded and bundled locally within the plugin's `assets/` directory.
+* **No Remote Execution:** The plugin must not execute remote code or download executable code from external servers.
+
+## B. User Tracking & Consent (Guideline 7 & 17)
+* **Strict Opt-In Telemetry:** Do NOT include any user tracking, telemetry, or "phone home" scripts (even for error reporting) unless it is wrapped in an explicit, **default-off** user opt-in mechanism.
+* **No Spam:** Do NOT auto-subscribe users to mailing lists. 
+
+## C. Admin UI & Notices (Guideline 11)
+* **Dismissible Notices:** Any admin notices (`admin_notices` hook) MUST be dismissible by the user. Include logic to save the dismissed state (e.g., via user meta) so it does not reappear on every page load.
+* **No UI Hijacking:** Do NOT hide default WordPress dashboard elements, menus, or core functionality. 
+* **Settings Links:** Place settings pages in standard locations (e.g., under Settings, Tools, or a dedicated top-level menu). Do not create intrusive top-level menus if a sub-menu suffices.
+
+## D. Frontend Credits (Guideline 10)
+* **No Hidden Links:** Do NOT inject "Powered by KennelFlow" credits, affiliate links, or developer signatures into the frontend output (footer, widget, shortcode output) without explicit user permission. If included, it MUST be disabled by default and require the user to opt-in via settings.
+
+## E. Trialware & Feature Locking (Guideline 5 & 6)
+* **Fully Functional Free Version:** The plugin hosted on WordPress.org MUST be fully functional. Do not include arbitrary limits (e.g., "Only 10 bookings allowed in the free version") or "trial" periods that disable functionality after a certain timeframe. 
+* **Upsells:** Upsells to a premium/Pro version are allowed in the admin UI, but they must be clearly marked and not intrusive to the user's workflow.
+
+## F. Cleanup & Uninstallation (General WP Best Practice)
+* **Uninstall Routine:** The plugin MUST clean up after itself. Ensure the presence of an `uninstall.php` file that removes custom database tables, options, and transients when the user deletes the plugin.

@@ -1,0 +1,34 @@
+/**
+ * Minimal FullCalendar v6 layout styles (core packages ship without separate CSS files).
+ * See https://fullcalendar.io/docs/initialize-es6
+ */
+.vetpress-fc-wrap {
+	font-size: 13px;
+}
+
+.vetpress-fc-wrap .fc {
+	--fc-border-color: #c3c4c7;
+	--fc-button-bg-color: #f6f7f7;
+	--fc-button-border-color: #c3c4c7;
+	--fc-button-text-color: #2c3338;
+	--fc-button-hover-bg-color: #f0f0f1;
+	--fc-today-bg-color: #f0f6fc;
+}
+
+.vetpress-fc-wrap .fc .fc-toolbar-title {
+	font-size: 1.25em;
+}
+
+.vetpress-fc-wrap .fc .fc-button {
+	padding: 0.25em 0.65em;
+}
+
+.vetpress-fc-wrap .fc .fc-daygrid-day-frame,
+.vetpress-fc-wrap .fc .fc-timegrid-slot {
+	min-height: 2em;
+}
+
+.vetpress-fc-wrap .fc .fc-event {
+	cursor: default;
+	font-size: 11px;
+}
