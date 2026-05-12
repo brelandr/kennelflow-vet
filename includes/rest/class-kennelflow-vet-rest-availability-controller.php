@@ -2,7 +2,7 @@
 /**
  * REST: availability for rooms in a location and interval.
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -116,7 +116,7 @@ class KennelFlow_Vet_REST_Availability_Controller extends WP_REST_Controller {
 		 * @param WP_Term          $term    Location term.
 		 * @param WP_REST_Request  $request Request.
 		 */
-		$data = apply_filters( 'vetpress_rest_availability_response', $data, $term, $request );
+		$data = apply_filters( 'kennelflow_vet_rest_availability_response', $data, $term, $request );
 
 		return rest_ensure_response( $data );
 	}
@@ -180,16 +180,16 @@ class KennelFlow_Vet_REST_Availability_Controller extends WP_REST_Controller {
 			if ( $term_id < 1 ) {
 				$term = null;
 			} else {
-				$term = get_term( $term_id, 'vetpress_location' );
+				$term = get_term( $term_id, 'kennelflow_vet_location' );
 			}
 		} else {
 			$slug = sanitize_text_field( (string) $location );
-			$term = get_term_by( 'slug', $slug, 'vetpress_location' );
+			$term = get_term_by( 'slug', $slug, 'kennelflow_vet_location' );
 		}
 
 		if ( ! $term || is_wp_error( $term ) ) {
 			return new WP_Error(
-				'vetpress_unknown_location',
+				'kennelflow_vet_unknown_location',
 				__( 'Unknown location.', 'kennelflow-vet' ),
 				array( 'status' => 404 )
 			);

@@ -4,9 +4,9 @@
  *
  * When {@see KennelFlow_Vet_Pet_Types::admin_clinical_parent_slug()} is `kennelflow-hub` (or any
  * parent other than `edit.php?post_type=kf_pet`), links such as
- * `admin.php?post_type=kf_pet&page=vetpress-patient-history` or
- * `edit.php?post_type=kf_pet&page=vetpress-patient-history` are invalid and WordPress
- * shows “Cannot load …”. The canonical form is `admin.php?page=vetpress-patient-history&pet_id=…`.
+ * `admin.php?post_type=kf_pet&page=kennelflow-vet-patient-history` or
+ * `edit.php?post_type=kf_pet&page=kennelflow-vet-patient-history` are invalid and WordPress
+ * shows “Cannot load …”. The canonical form is `admin.php?page=kennelflow-vet-patient-history&pet_id=…`.
  *
  * @package KennelFlow_Vet
  */
@@ -26,7 +26,7 @@ class KennelFlow_Vet_Admin_Legacy_Urls {
 	}
 
 	/**
-	 * If both `post_type` and a VetPress EMR `page` are present on admin.php or edit.php,
+	 * If both `post_type` and a KennelFlow Vet EMR `page` are present on admin.php or edit.php,
 	 * and EMR is not registered under that edit screen, redirect to the Hub-style URL (no `post_type`).
 	 *
 	 * @return void
@@ -83,11 +83,11 @@ class KennelFlow_Vet_Admin_Legacy_Urls {
 	 */
 	protected static function emr_page_slugs() {
 		return array(
-			'vetpress-emr-vaccinations',
-			'vetpress-emr-soap',
-			'vetpress-emr-clinical',
-			'vetpress-patient-history',
-			'vetpress-emr-lab-import',
+			'kennelflow-vet-emr-vaccinations',
+			'kennelflow-vet-emr-soap',
+			'kennelflow-vet-emr-clinical',
+			'kennelflow-vet-patient-history',
+			'kennelflow-vet-emr-lab-import',
 		);
 	}
 }

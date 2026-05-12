@@ -2,7 +2,7 @@
 /**
  * REST: AI SOAP note pipeline (audio → transcription → structured SOAP JSON via OpenAI).
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -65,8 +65,8 @@ class KennelFlow_Vet_REST_AI_Controller extends WP_REST_Controller {
 		$api_key = is_string( $api_key ) ? trim( $api_key ) : '';
 		if ( '' === $api_key ) {
 			return new WP_Error(
-				'vetpress_openai_missing',
-				__( 'OpenAI API key is not configured. Add it under VetPress → AI Configuration.', 'kennelflow-vet' ),
+				'kennelflow_vet_openai_missing',
+				__( 'OpenAI API key is not configured. Add it under KennelFlow Vet → AI Configuration.', 'kennelflow-vet' ),
 				array( 'status' => 400 )
 			);
 		}
@@ -75,7 +75,7 @@ class KennelFlow_Vet_REST_AI_Controller extends WP_REST_Controller {
 		$files    = isset( $uploaded['file'] ) ? $uploaded['file'] : null;
 		if ( ! is_array( $files ) || empty( $files['tmp_name'] ) ) {
 			return new WP_Error(
-				'vetpress_no_audio',
+				'kennelflow_vet_no_audio',
 				__( 'Audio file is required (multipart field name: file).', 'kennelflow-vet' ),
 				array( 'status' => 400 )
 			);
@@ -83,7 +83,7 @@ class KennelFlow_Vet_REST_AI_Controller extends WP_REST_Controller {
 
 		if ( ! empty( $files['error'] ) && UPLOAD_ERR_OK !== (int) $files['error'] ) {
 			return new WP_Error(
-				'vetpress_audio_upload',
+				'kennelflow_vet_audio_upload',
 				__( 'Audio upload failed.', 'kennelflow-vet' ),
 				array( 'status' => 400 )
 			);
@@ -92,7 +92,7 @@ class KennelFlow_Vet_REST_AI_Controller extends WP_REST_Controller {
 		$tmp = isset( $files['tmp_name'] ) ? (string) $files['tmp_name'] : '';
 		if ( '' === $tmp || ! is_readable( $tmp ) ) {
 			return new WP_Error(
-				'vetpress_audio_tmp',
+				'kennelflow_vet_audio_tmp',
 				__( 'Could not read uploaded audio.', 'kennelflow-vet' ),
 				array( 'status' => 400 )
 			);
@@ -101,7 +101,7 @@ class KennelFlow_Vet_REST_AI_Controller extends WP_REST_Controller {
 		$size = isset( $files['size'] ) ? (int) $files['size'] : 0;
 		if ( $size > self::MAX_AUDIO_BYTES ) {
 			return new WP_Error(
-				'vetpress_audio_too_large',
+				'kennelflow_vet_audio_too_large',
 				__( 'Audio file is too large.', 'kennelflow-vet' ),
 				array( 'status' => 400 )
 			);
@@ -137,7 +137,7 @@ class KennelFlow_Vet_REST_AI_Controller extends WP_REST_Controller {
 		$file_contents = file_get_contents( $file_path );
 		if ( false === $file_contents ) {
 			return new WP_Error(
-				'vetpress_openai_read',
+				'kennelflow_vet_openai_read',
 				__( 'Could not read audio for transcription.', 'kennelflow-vet' ),
 				array( 'status' => 500 )
 			);
@@ -224,7 +224,7 @@ class KennelFlow_Vet_REST_AI_Controller extends WP_REST_Controller {
 				$msg = (string) $data['error']['message'];
 			}
 			return new WP_Error(
-				'vetpress_openai_chat',
+				'kennelflow_vet_openai_chat',
 				$msg,
 				array( 'status' => 502 )
 			);
@@ -235,7 +235,7 @@ class KennelFlow_Vet_REST_AI_Controller extends WP_REST_Controller {
 
 		if ( ! is_array( $parsed ) ) {
 			return new WP_Error(
-				'vetpress_openai_soap_json',
+				'kennelflow_vet_openai_soap_json',
 				__( 'Model did not return valid JSON.', 'kennelflow-vet' ),
 				array( 'status' => 502 )
 			);
@@ -277,7 +277,7 @@ class KennelFlow_Vet_REST_AI_Controller extends WP_REST_Controller {
 				$msg = (string) $data['error']['message'];
 			}
 			return new WP_Error(
-				'vetpress_openai_http',
+				'kennelflow_vet_openai_http',
 				$msg,
 				array( 'status' => 502 )
 			);
@@ -285,7 +285,7 @@ class KennelFlow_Vet_REST_AI_Controller extends WP_REST_Controller {
 
 		if ( ! isset( $data[ $text_key ] ) ) {
 			return new WP_Error(
-				'vetpress_openai_parse',
+				'kennelflow_vet_openai_parse',
 				$error_base,
 				array( 'status' => 502 )
 			);

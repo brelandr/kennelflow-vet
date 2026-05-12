@@ -2,7 +2,7 @@
 /**
  * REST: pet search for admin EMR pickers.
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -92,11 +92,11 @@ class KennelFlow_Vet_REST_Pets_Controller extends WP_REST_Controller {
 
 		$items = array();
 
-		$pet_types = array( 'vetpress_pet' );
+		$pet_types = array( 'kf_pet' );
 		if ( post_type_exists( 'kf_pet' ) ) {
 			$pet_types[] = 'kf_pet';
 		}
-		$pet_types = apply_filters( 'vetpress_rest_pet_search_post_types', $pet_types );
+		$pet_types = apply_filters( 'kennelflow_vet_rest_pet_search_post_types', $pet_types );
 
 		foreach ( $include_ids as $pid ) {
 			if ( $pid < 1 ) {

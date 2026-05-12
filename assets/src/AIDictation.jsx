@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const SOAP_IDS = {
-	subjective: [ 'vetpress-encounter-new-subjective', 'vetpress-encounter-edit-subjective' ],
-	objective: [ 'vetpress-encounter-new-objective', 'vetpress-encounter-edit-objective' ],
-	assessment: [ 'vetpress-encounter-new-assessment', 'vetpress-encounter-edit-assessment' ],
-	plan: [ 'vetpress-encounter-new-plan', 'vetpress-encounter-edit-plan' ],
+	subjective: [ 'kennelflow-vet-encounter-new-subjective', 'kennelflow-vet-encounter-edit-subjective' ],
+	objective: [ 'kennelflow-vet-encounter-new-objective', 'kennelflow-vet-encounter-edit-objective' ],
+	assessment: [ 'kennelflow-vet-encounter-new-assessment', 'kennelflow-vet-encounter-edit-assessment' ],
+	plan: [ 'kennelflow-vet-encounter-new-plan', 'kennelflow-vet-encounter-edit-plan' ],
 };
 
 function applySoapToForm( data ) {
@@ -88,7 +88,7 @@ export function AIDictation( { i18n = {} } ) {
 	};
 
 	const uploadBlob = async ( blob ) => {
-		const cfg = typeof window !== 'undefined' && window.vetpressAiDictation ? window.vetpressAiDictation : {};
+		const cfg = typeof window !== 'undefined' && window.kennelflowVetAiDictation ? window.kennelflowVetAiDictation : {};
 		const restUrl = typeof cfg.restUrl === 'string' ? cfg.restUrl : '';
 		const nonce = typeof cfg.nonce === 'string' ? cfg.nonce : '';
 
@@ -240,13 +240,13 @@ export function AIDictation( { i18n = {} } ) {
 	}
 
 	return (
-		<div className="vetpress-ai-dictation">
+		<div className="kennelflow-vet-ai-dictation">
 			<button
 				type="button"
 				className={
 					recording
-						? 'vetpress-ai-dictation__btn vetpress-ai-dictation__btn--recording'
-						: 'vetpress-ai-dictation__btn'
+						? 'kennelflow-vet-ai-dictation__btn kennelflow-vet-ai-dictation__btn--recording'
+						: 'kennelflow-vet-ai-dictation__btn'
 				}
 				onClick={ startRecording }
 				disabled={ recording || processing }
@@ -255,14 +255,14 @@ export function AIDictation( { i18n = {} } ) {
 			</button>
 			<button
 				type="button"
-				className="vetpress-ai-dictation__btn"
+				className="kennelflow-vet-ai-dictation__btn"
 				onClick={ stopRecording }
 				disabled={ ! recording || processing }
 			>
 				{ t( 'stopRecording', 'Stop recording' ) }
 			</button>
-			{ statusText ? <p className="vetpress-ai-dictation__status">{ statusText }</p> : null }
-			{ error ? <p className="vetpress-ai-dictation__status vetpress-ai-dictation__error">{ error }</p> : null }
+			{ statusText ? <p className="kennelflow-vet-ai-dictation__status">{ statusText }</p> : null }
+			{ error ? <p className="kennelflow-vet-ai-dictation__status kennelflow-vet-ai-dictation__error">{ error }</p> : null }
 		</div>
 	);
 }

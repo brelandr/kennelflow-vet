@@ -2,7 +2,7 @@
 /**
  * Parse CSV uploads for migration (headers + rows).
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -35,7 +35,7 @@ class KennelFlow_Vet_Import_Csv {
 	public static function parse_file( $path ) {
 		$path = (string) $path;
 		if ( '' === $path ) {
-			return new WP_Error( 'vetpress_csv_read', __( 'Could not read the CSV file.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_csv_read', __( 'Could not read the CSV file.', 'kennelflow-vet' ) );
 		}
 
 		global $wp_filesystem;
@@ -45,28 +45,28 @@ class KennelFlow_Vet_Import_Csv {
 		if ( ! $wp_filesystem ) {
 			$fs_ok = WP_Filesystem();
 			if ( ! $fs_ok || ! is_object( $wp_filesystem ) ) {
-				return new WP_Error( 'vetpress_csv_fs', __( 'Could not initialize the filesystem.', 'kennelflow-vet' ) );
+				return new WP_Error( 'kennelflow_vet_csv_fs', __( 'Could not initialize the filesystem.', 'kennelflow-vet' ) );
 			}
 		}
 		if ( ! $wp_filesystem->exists( $path ) ) {
-			return new WP_Error( 'vetpress_csv_read', __( 'Could not read the CSV file.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_csv_read', __( 'Could not read the CSV file.', 'kennelflow-vet' ) );
 		}
 
 		// Full-file read: cells must not contain raw line breaks (typical migration CSV).
 		$raw = $wp_filesystem->get_contents( $path );
 		if ( false === $raw ) {
-			return new WP_Error( 'vetpress_csv_read', __( 'Could not read the CSV file.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_csv_read', __( 'Could not read the CSV file.', 'kennelflow-vet' ) );
 		}
 
 		if ( strlen( $raw ) > self::MAX_BYTES ) {
-			return new WP_Error( 'vetpress_csv_large', __( 'CSV file is too large.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_csv_large', __( 'CSV file is too large.', 'kennelflow-vet' ) );
 		}
 
 		$normalized = str_replace( array( "\r\n", "\r" ), "\n", $raw );
 		$lines      = explode( "\n", $normalized );
 		$header     = isset( $lines[0] ) ? str_getcsv( (string) $lines[0] ) : false;
 		if ( false === $header || ! is_array( $header ) || array() === $header ) {
-			return new WP_Error( 'vetpress_csv_header', __( 'CSV must have a header row.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_csv_header', __( 'CSV must have a header row.', 'kennelflow-vet' ) );
 		}
 
 		$headers = array();

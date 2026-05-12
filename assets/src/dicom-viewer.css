@@ -1,32 +1,32 @@
-.vetpress-dicom-root {
+.kennelflow-vet-dicom-root {
 	min-height: 2rem;
 }
 
-.vetpress-dicom-table {
+.kennelflow-vet-dicom-table {
 	width: 100%;
 	border-collapse: collapse;
 	margin: 0 0 8px;
 }
 
-.vetpress-dicom-table th,
-.vetpress-dicom-table td {
+.kennelflow-vet-dicom-table th,
+.kennelflow-vet-dicom-table td {
 	padding: 8px 10px;
 	text-align: left;
 	border-bottom: 1px solid #c3c4c7;
 }
 
-.vetpress-dicom-table th {
+.kennelflow-vet-dicom-table th {
 	font-weight: 600;
 	background: #f6f7f7;
 }
 
-.vetpress-dicom-empty {
+.kennelflow-vet-dicom-empty {
 	margin: 0;
 	color: #646970;
 	font-style: italic;
 }
 
-.vetpress-dicom-modal {
+.kennelflow-vet-dicom-modal {
 	position: fixed;
 	inset: 0;
 	z-index: 100000;
@@ -37,7 +37,7 @@
 	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, sans-serif;
 }
 
-.vetpress-dicom-modal-header {
+.kennelflow-vet-dicom-modal-header {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -48,20 +48,20 @@
 	flex-shrink: 0;
 }
 
-.vetpress-dicom-modal-header h2 {
+.kennelflow-vet-dicom-modal-header h2 {
 	margin: 0;
 	font-size: 15px;
 	font-weight: 600;
 }
 
-.vetpress-dicom-toolbar {
+.kennelflow-vet-dicom-toolbar {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 8px;
 }
 
-.vetpress-dicom-toolbar button {
+.kennelflow-vet-dicom-toolbar button {
 	cursor: pointer;
 	border: 1px solid #3d4655;
 	background: #1e2430;
@@ -71,35 +71,35 @@
 	font-size: 13px;
 }
 
-.vetpress-dicom-toolbar button:hover {
+.kennelflow-vet-dicom-toolbar button:hover {
 	background: #2a3140;
 }
 
-.vetpress-dicom-toolbar button.is-active {
+.kennelflow-vet-dicom-toolbar button.is-active {
 	border-color: #72aee6;
 	background: #1a3a52;
 }
 
-.vetpress-dicom-toolbar .vetpress-dicom-toolbar-spacer {
+.kennelflow-vet-dicom-toolbar .kennelflow-vet-dicom-toolbar-spacer {
 	flex: 1;
 	min-width: 8px;
 }
 
-.vetpress-dicom-viewport-wrap {
+.kennelflow-vet-dicom-viewport-wrap {
 	position: relative;
 	flex: 1;
 	min-height: 0;
 	background: #050608;
 }
 
-.vetpress-dicom-viewport {
+.kennelflow-vet-dicom-viewport {
 	width: 100%;
 	height: 100%;
 	min-height: 320px;
 	touch-action: none;
 }
 
-.vetpress-dicom-error {
+.kennelflow-vet-dicom-error {
 	position: absolute;
 	left: 50%;
 	top: 50%;
@@ -112,7 +112,7 @@
 	text-align: center;
 }
 
-.vetpress-dicom-loading {
+.kennelflow-vet-dicom-loading {
 	position: absolute;
 	inset: 0;
 	display: flex;

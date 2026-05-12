@@ -2,12 +2,12 @@
 # ==============================================================================
 # COMPONENT           VALUE
 # -----------------   -----------------------------------------------------------
-# Plugin Name:        Vet Press
-# Plugin Slug:        vetpress
-# Text Domain:        vetpress
-# Function Prefix:    vetpress_
-# Class Prefix:       VetPress_
-# Constant Prefix:    VETPRESS_
+# Plugin Name:        KennelFlow Vet
+# Plugin Slug:        kennelflow-vet
+# Text Domain:        kennelflow-vet
+# Function Prefix:    kennelflow_vet_
+# Class Prefix:       KennelFlow_Vet_
+# Constant Prefix:    KENNELFLOW_VET_
 # Main Role:          The Core Foundation (REST API, CPTs, availability, admin meta)
 # Distribution:       wordpress.org (free); also packaged with commercial bundle
 # ==============================================================================
@@ -18,8 +18,8 @@
 # Your first task in EVERY interaction is to verify which version you are editing.
 
 # 📂 Directory Identification:
-# - Path contains: .../vetpress/     -> 🟢 FREE VERSION context
-# - Path contains: .../vetpress-pro/ -> 🔴 PREMIUM VERSION context
+# - Path contains: .../kennelflow-vet/     -> 🟢 FREE VERSION context
+# - Path contains: .../kennelflow-vet-pro/ -> 🔴 PREMIUM VERSION context
 
 # ⛔ STOP AND CHECK (FREE CONTEXT):
 # 1. DO NOT add Premium features here (No Licensing, No GitHub Updater, WooCommerce checkout, paid-only integrations).
@@ -68,15 +68,15 @@ You are a Security Auditor. If you detect ANY violation below, STOP and flag it 
 
 # 🏗️ SECTION 2: PHP CODING STANDARDS (WPCS)
 
-1.  **Prefixing:** ALL functions, classes, and globals must use the **Function Prefix** defined in CONFIG (`vetpress_`, `VetPress_`, `VETPRESS_`).
+1.  **Prefixing:** ALL functions, classes, and globals must use the **Function Prefix** defined in CONFIG (`kennelflow_vet_`, `KennelFlow_Vet_`, `KENNELFLOW_VET_`).
 2.  **Indentation:** Use **TABS**, not spaces.
 3.  **Conditions:** Use **Yoda Conditions** (`if ( 'value' === $var )`).
 4.  **Text Domain:**
-    * Must match **Plugin Slug** exactly (`vetpress`).
-    * ❌ `__( 'Text', 'wrong-domain' )` -> ✅ `__( 'Text', 'vetpress' )`
+    * Must match **Plugin Slug** exactly (`kennelflow-vet`).
+    * ❌ `__( 'Text', 'wrong-domain' )` -> ✅ `__( 'Text', 'kennelflow-vet' )`
 5.  **Translation Placeholders:**
     * ❌ `__( "Hello $name" )`
-    * ✅ `printf( esc_html__( 'Hello %s', 'vetpress' ), esc_html( $name ) );`
+    * ✅ `printf( esc_html__( 'Hello %s', 'kennelflow-vet' ), esc_html( $name ) );`
 
 ---
 
@@ -86,12 +86,12 @@ You are a Security Auditor. If you detect ANY violation below, STOP and flag it 
 
 ## A. Hook Strategy (The "Socket")
 * **Syntax:**
-    * Actions: `do_action( 'vetpress_after_location_display', $data );`
-    * Filters: `$data = apply_filters( 'vetpress_rooms_before_display', $data );`
+    * Actions: `do_action( 'kennelflow_vet_after_location_display', $data );`
+    * Filters: `$data = apply_filters( 'kennelflow_vet_rooms_before_display', $data );`
 
 ## B. The "Freemium" Boundary
 * **Rule:** If a requested feature involves **Licensing, GitHub Updates, WooCommerce checkout, paid booking flows**, STOP.
-* **Action:** Tell the user: "This feature belongs in the Premium plugin. Switch context to `vetpress-pro`."
+* **Action:** Tell the user: "This feature belongs in the Premium plugin. Switch context to `kennelflow-vet-pro`."
 
 ## C. Database Integrity
 * **Rule:** If the Free plugin owns any Database Schema (`dbDelta`), the Free plugin maintains it.
@@ -111,7 +111,7 @@ You are a Security Auditor. If you detect ANY violation below, STOP and flag it 
 
 **Zip Command Template:**
 ```bash
-zip -r vetpress.zip . \
+zip -r kennelflow_vet.zip . \
   -x "*/.cursorrules" -x "*/.cursor/*" \
   -x "*/.git/*" -x "*/.github/*" -x "*/.gitignore" -x "*/.gitattributes" \
   -x "*/node_modules/*" -x "*/.DS_Store" \
@@ -159,7 +159,7 @@ I am developing for WordPress. Always follow WordPress Coding Standards (WPCS). 
 
 ## 3. Unique Prefixing (Anti-Collision)
 - **Global Namespace:** All functions, classes, constants, and global variables must be prefixed with a unique identifier (at least 4 characters).
-- **Consolidate Prefixes:** Replace `vetpress_`, `ltkf_`, and `kennelflow_vet_` with a single, unique prefix like `kfvet_` or `knlv_`.
+- **Consolidate Prefixes:** Replace `kennelflow_vet_`, `ltkf_`, and `kennelflow_vet_` with a single, unique prefix like `kfvet_` or `knlv_`.
 - **Reserved Prefixes:** Never use `wp_`, `_`, or `__` as a prefix for custom functions.
 - **Naming Examples:**
   - `knlv_save_data()`

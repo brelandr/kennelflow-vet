@@ -2,7 +2,7 @@
 /**
  * KennelPress booking → draft EMR encounter (SOAP) when clinic intake includes reason for visit.
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -15,17 +15,17 @@ class KennelFlow_Vet_Booking_Listener {
 	/**
 	 * Booking post meta: set after auto-draft so we never create duplicate encounters on reschedule.
 	 */
-	const META_AUTO_DRAFT_CREATED = '_vetpress_auto_draft_created';
+	const META_AUTO_DRAFT_CREATED = '_kennelflow_vet_auto_draft_created';
 
 	/**
-	 * Booking post meta: VetPress encounter row id (optional reference).
+	 * Booking post meta: KennelFlow Vet encounter row id (optional reference).
 	 */
-	const META_ENCOUNTER_ID = '_vetpress_encounter_id';
+	const META_ENCOUNTER_ID = '_kennelflow_vet_encounter_id';
 
 	/**
 	 * Legacy KennelPress meta (older auto-draft); treat as already drafted.
 	 */
-	const META_LEGACY_KP_ENCOUNTER_ID = '_kp_vetpress_encounter_id';
+	const META_LEGACY_KP_ENCOUNTER_ID = '_kp_kennelflow_vet_encounter_id';
 
 	/**
 	 * Hooks.

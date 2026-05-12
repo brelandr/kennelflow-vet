@@ -2,7 +2,7 @@
 /**
  * Daily digest: vaccinations expiring within the next 14 days.
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -53,7 +53,7 @@ class KennelFlow_Vet_Vaccination_Due_Reminders {
 		 *
 		 * @param array[] $rows Vaccination rows with pet_title.
 		 */
-		do_action( 'vetpress_vaccination_due_reminders', $rows );
+		do_action( 'kennelflow_vet_vaccination_due_reminders', $rows );
 
 		if ( empty( $rows ) ) {
 			return;

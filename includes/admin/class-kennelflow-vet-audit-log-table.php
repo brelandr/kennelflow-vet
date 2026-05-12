@@ -1,8 +1,8 @@
 <?php
 /**
- * Read-only WP_List_Table for VetPress EMR audit log (custom table).
+ * Read-only WP_List_Table for KennelFlow Vet EMR audit log (custom table).
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -75,8 +75,8 @@ class KennelFlow_Vet_Audit_Log_Table extends WP_List_Table {
 
 		parent::__construct(
 			array(
-				'singular' => 'vetpress_audit_entry',
-				'plural'   => 'vetpress_audit_entries',
+				'singular' => 'kennelflow_vet_audit_entry',
+				'plural'   => 'kennelflow_vet_audit_entries',
 				'ajax'     => false,
 			)
 		);
@@ -173,7 +173,7 @@ class KennelFlow_Vet_Audit_Log_Table extends WP_List_Table {
 	public function prepare_items() {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only paging/filter args.
 		if ( $this->compact ) {
-			$paged = isset( $_GET['vetpress_audit_mb_paged'] ) ? absint( wp_unslash( $_GET['vetpress_audit_mb_paged'] ) ) : 1;
+			$paged = isset( $_GET['kennelflow_vet_audit_mb_paged'] ) ? absint( wp_unslash( $_GET['kennelflow_vet_audit_mb_paged'] ) ) : 1;
 		} else {
 			$paged = isset( $_GET['paged'] ) ? absint( wp_unslash( $_GET['paged'] ) ) : 1;
 		}
@@ -271,10 +271,10 @@ class KennelFlow_Vet_Audit_Log_Table extends WP_List_Table {
 	protected function column_previous_value( $item ) {
 		$action = isset( $item['action'] ) ? sanitize_key( (string) $item['action'] ) : '';
 		if ( in_array( $action, array( 'create', 'status_set' ), true ) ) {
-			return '<span class="vetpress-audit-log-na">—</span>';
+			return '<span class="kennelflow-vet-audit-log-na">—</span>';
 		}
 		$raw = isset( $item['old_value'] ) ? (string) $item['old_value'] : '';
-		return '<pre class="vetpress-audit-log-cell">' . esc_html( self::clip_cell( $raw ) ) . '</pre>';
+		return '<pre class="kennelflow-vet-audit-log-cell">' . esc_html( self::clip_cell( $raw ) ) . '</pre>';
 	}
 
 	/**
@@ -333,7 +333,7 @@ class KennelFlow_Vet_Audit_Log_Table extends WP_List_Table {
 		}
 
 		echo '<p class="description">' . esc_html__( 'Append-only history of medical record changes for this patient (read-only).', 'kennelflow-vet' ) . '</p>';
-		echo '<div class="vetpress-audit-trail-metabox">';
+		echo '<div class="kennelflow-vet-audit-trail-metabox">';
 		$table = new self(
 			array(
 				'pet_post_id' => $pid,
@@ -347,7 +347,7 @@ class KennelFlow_Vet_Audit_Log_Table extends WP_List_Table {
 	}
 
 	/**
-	 * Pagination links for compact meta box (uses vetpress_audit_mb_paged).
+	 * Pagination links for compact meta box (uses kennelflow_vet_audit_mb_paged).
 	 *
 	 * @param string $which Top or bottom nav.
 	 * @return void
@@ -365,7 +365,7 @@ class KennelFlow_Vet_Audit_Log_Table extends WP_List_Table {
 			return;
 		}
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only paging.
-		$paged = isset( $_GET['vetpress_audit_mb_paged'] ) ? absint( wp_unslash( $_GET['vetpress_audit_mb_paged'] ) ) : 1;
+		$paged = isset( $_GET['kennelflow_vet_audit_mb_paged'] ) ? absint( wp_unslash( $_GET['kennelflow_vet_audit_mb_paged'] ) ) : 1;
 		if ( $paged < 1 ) {
 			$paged = 1;
 		}
@@ -374,7 +374,7 @@ class KennelFlow_Vet_Audit_Log_Table extends WP_List_Table {
 			array(
 				'post'                    => $post_id,
 				'action'                  => 'edit',
-				'vetpress_audit_mb_paged' => '%#%',
+				'kennelflow_vet_audit_mb_paged' => '%#%',
 			),
 			admin_url( 'post.php' )
 		);

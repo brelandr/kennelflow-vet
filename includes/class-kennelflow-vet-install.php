@@ -2,10 +2,10 @@
 /**
  * Custom database tables (dbDelta) for EMR, audit, and transactional data.
  *
- * Strategy: CPTs (kf_pet, vetpress_room, vetpress_booking) stay for permalinks and core WP UI;
+ * Strategy: CPTs (kf_pet, kennelflow_vet_room, kennelflow_vet_booking) stay for permalinks and core WP UI;
  * high-volume EMR, audit, and booking-index rows use custom InnoDB tables with indexes (and optional FKs).
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -18,12 +18,12 @@ class KennelFlow_Vet_Install {
 	/**
 	 * Schema version.
 	 */
-	const DB_VERSION = '10';
+	const DB_VERSION = '11';
 
 	/**
 	 * Option key for installed schema version.
 	 */
-	const OPTION_DB_VERSION = 'vetpress_db_version';
+	const OPTION_DB_VERSION = 'kennelflow_vet_db_version';
 
 	/**
 	 * Create or upgrade tables.
@@ -248,7 +248,7 @@ class KennelFlow_Vet_Install {
 		) {$charset_collate};";
 		dbDelta( $sql );
 
-		self::maybe_backfill_vetpress_bookings_index();
+		self::maybe_backfill_kennelflow_vet_bookings_index();
 
 		self::maybe_add_kf_medical_records_expiration_column();
 
@@ -263,7 +263,7 @@ class KennelFlow_Vet_Install {
 	 * @return void
 	 */
 	protected static function maybe_backfill_audit_pet_post_ids() {
-		if ( '1' === get_option( 'vetpress_audit_pet_backfill_v9', '' ) ) {
+		if ( '1' === get_option( 'kennelflow_vet_audit_pet_backfill_v9', '' ) ) {
 			return;
 		}
 
@@ -340,10 +340,10 @@ class KennelFlow_Vet_Install {
 				'UPDATE %i a INNER JOIN %i p ON a.entity_type = %s AND a.entity_id = p.ID AND p.post_type = %s INNER JOIN %i pm ON pm.post_id = p.ID AND pm.meta_key = %s SET a.pet_post_id = CAST( pm.meta_value AS UNSIGNED ) WHERE a.pet_post_id = 0',
 				$audit,
 				$posts,
-				'vetpress_booking',
-				'vetpress_booking',
+				'kennelflow_vet_booking',
+				'kennelflow_vet_booking',
 				$pmeta,
-				'_vetpress_pet_id'
+				'_kf_pet_id'
 			)
 		);
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
@@ -355,16 +355,16 @@ class KennelFlow_Vet_Install {
 			)
 		);
 
-		update_option( 'vetpress_audit_pet_backfill_v9', '1' );
+		update_option( 'kennelflow_vet_audit_pet_backfill_v9', '1' );
 	}
 
 	/**
-	 * One-time backfill of vetpress_bookings from CPT meta (schema v10).
+	 * One-time backfill of kennelflow_vet_bookings from CPT meta (schema v10).
 	 *
 	 * @return void
 	 */
-	protected static function maybe_backfill_vetpress_bookings_index() {
-		if ( '1' === get_option( 'vetpress_bookings_backfill_v10', '' ) ) {
+	protected static function maybe_backfill_kennelflow_vet_bookings_index() {
+		if ( '1' === get_option( 'kennelflow_vet_bookings_backfill_v10', '' ) ) {
 			return;
 		}
 
@@ -372,7 +372,7 @@ class KennelFlow_Vet_Install {
 			KennelFlow_Vet_Bookings_Index::backfill_all();
 		}
 
-		update_option( 'vetpress_bookings_backfill_v10', '1' );
+		update_option( 'kennelflow_vet_bookings_backfill_v10', '1' );
 	}
 
 	/**
@@ -406,15 +406,15 @@ class KennelFlow_Vet_Install {
 	/**
 	 * Optional FOREIGN KEY (user_id) → wp_users(ID). dbDelta does not create FKs; run ALTER on InnoDB.
 	 *
-	 * Disable with add_filter( 'vetpress_enable_medical_records_user_foreign_key', '__return_false' );
+	 * Disable with add_filter( 'kennelflow_vet_enable_medical_records_user_foreign_key', '__return_false' );
 	 *
 	 * @return void
 	 */
 	protected static function maybe_add_medical_records_user_foreign_key() {
-		if ( ! apply_filters( 'vetpress_enable_medical_records_user_foreign_key', true ) ) {
+		if ( ! apply_filters( 'kennelflow_vet_enable_medical_records_user_foreign_key', true ) ) {
 			return;
 		}
-		$fk_status = get_option( 'vetpress_mr_user_fk_added', '' );
+		$fk_status = get_option( 'kennelflow_vet_mr_user_fk_added', '' );
 		if ( in_array( $fk_status, array( '1', 'failed', 'skipped_non_innodb' ), true ) ) {
 			return;
 		}
@@ -432,7 +432,7 @@ class KennelFlow_Vet_Install {
 			)
 		);
 		if ( 'InnoDB' !== $engine ) {
-			update_option( 'vetpress_mr_user_fk_added', 'skipped_non_innodb' );
+			update_option( 'kennelflow_vet_mr_user_fk_added', 'skipped_non_innodb' );
 			return;
 		}
 
@@ -441,39 +441,39 @@ class KennelFlow_Vet_Install {
 				'SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = %s AND TABLE_NAME = %s AND CONSTRAINT_NAME = %s',
 				DB_NAME,
 				$table,
-				'vetpress_mr_user_fk'
+				'kennelflow_vet_mr_user_fk'
 			)
 		);
 		if ( $exists > 0 ) {
-			update_option( 'vetpress_mr_user_fk_added', '1' );
+			update_option( 'kennelflow_vet_mr_user_fk_added', '1' );
 			return;
 		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$result = $wpdb->query(
 			$wpdb->prepare(
-				'ALTER TABLE %i ADD CONSTRAINT `vetpress_mr_user_fk` FOREIGN KEY (`user_id`) REFERENCES %i (`ID`) ON DELETE RESTRICT',
+				'ALTER TABLE %i ADD CONSTRAINT `kennelflow_vet_mr_user_fk` FOREIGN KEY (`user_id`) REFERENCES %i (`ID`) ON DELETE RESTRICT',
 				$table,
 				$users
 			)
 		);
 
 		if ( false !== $result && '' === $wpdb->last_error ) {
-			update_option( 'vetpress_mr_user_fk_added', '1' );
+			update_option( 'kennelflow_vet_mr_user_fk_added', '1' );
 		} else {
-			update_option( 'vetpress_mr_user_fk_added', 'failed' );
-			update_option( 'vetpress_mr_user_fk_last_error', sanitize_text_field( (string) $wpdb->last_error ) );
+			update_option( 'kennelflow_vet_mr_user_fk_added', 'failed' );
+			update_option( 'kennelflow_vet_mr_user_fk_last_error', sanitize_text_field( (string) $wpdb->last_error ) );
 		}
 	}
 
 	/**
-	 * Booking index for availability / overlap queries (denormalized from vetpress_booking postmeta).
+	 * Booking index for availability / overlap queries (denormalized from kennelflow_vet_booking postmeta).
 	 *
 	 * @return string
 	 */
 	public static function bookings_table() {
 		global $wpdb;
-		return $wpdb->prefix . 'vetpress_bookings';
+		return $wpdb->prefix . 'kennelflow_vet_bookings';
 	}
 
 	/**
@@ -483,7 +483,7 @@ class KennelFlow_Vet_Install {
 	 */
 	public static function audit_table() {
 		global $wpdb;
-		return $wpdb->prefix . 'vetpress_audit_log';
+		return $wpdb->prefix . 'kennelflow_vet_audit_log';
 	}
 
 	/**
@@ -493,7 +493,7 @@ class KennelFlow_Vet_Install {
 	 */
 	public static function vaccinations_table() {
 		global $wpdb;
-		return $wpdb->prefix . 'vetpress_emr_vaccinations';
+		return $wpdb->prefix . 'kennelflow_vet_emr_vaccinations';
 	}
 
 	/**
@@ -503,7 +503,7 @@ class KennelFlow_Vet_Install {
 	 */
 	public static function soap_table() {
 		global $wpdb;
-		return $wpdb->prefix . 'vetpress_emr_soap_notes';
+		return $wpdb->prefix . 'kennelflow_vet_emr_soap_notes';
 	}
 
 	/**
@@ -513,7 +513,7 @@ class KennelFlow_Vet_Install {
 	 */
 	public static function clinical_appointments_table() {
 		global $wpdb;
-		return $wpdb->prefix . 'vetpress_emr_clinical_appointments';
+		return $wpdb->prefix . 'kennelflow_vet_emr_clinical_appointments';
 	}
 
 	/**
@@ -523,7 +523,7 @@ class KennelFlow_Vet_Install {
 	 */
 	public static function encounters_table() {
 		global $wpdb;
-		return $wpdb->prefix . 'vetpress_emr_encounters';
+		return $wpdb->prefix . 'kennelflow_vet_emr_encounters';
 	}
 
 	/**
@@ -533,7 +533,7 @@ class KennelFlow_Vet_Install {
 	 */
 	public static function grooming_table() {
 		global $wpdb;
-		return $wpdb->prefix . 'vetpress_emr_grooming';
+		return $wpdb->prefix . 'kennelflow_vet_emr_grooming';
 	}
 
 	/**
@@ -543,7 +543,7 @@ class KennelFlow_Vet_Install {
 	 */
 	public static function lab_results_table() {
 		global $wpdb;
-		return $wpdb->prefix . 'vetpress_emr_lab_results';
+		return $wpdb->prefix . 'kennelflow_vet_emr_lab_results';
 	}
 
 	/**

@@ -2,7 +2,7 @@
 /**
  * Clinical encounters — structured SOAP (S/O/A/P) with draft / finalized integrity.
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -25,7 +25,7 @@ class KennelFlow_Vet_EMR_Encounters {
 	public static function get_for_pet( $pet_post_id ) {
 		$pet_post_id = absint( $pet_post_id );
 		if ( $pet_post_id < 1 ) {
-			return new WP_Error( 'vetpress_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
 		}
 
 		global $wpdb;
@@ -41,7 +41,7 @@ class KennelFlow_Vet_EMR_Encounters {
 		$rows = $wpdb->get_results( $sql, ARRAY_A );
 
 		if ( ! is_array( $rows ) ) {
-			return new WP_Error( 'vetpress_db_error', __( 'Could not load encounters.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load encounters.', 'kennelflow-vet' ) );
 		}
 
 		return $rows;
@@ -56,7 +56,7 @@ class KennelFlow_Vet_EMR_Encounters {
 	public static function get( $id ) {
 		$id = absint( $id );
 		if ( $id < 1 ) {
-			return new WP_Error( 'vetpress_bad_id', __( 'Invalid record.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_bad_id', __( 'Invalid record.', 'kennelflow-vet' ) );
 		}
 
 		global $wpdb;
@@ -84,7 +84,7 @@ class KennelFlow_Vet_EMR_Encounters {
 	public static function insert( $args ) {
 		$pet_post_id = isset( $args['pet_post_id'] ) ? absint( $args['pet_post_id'] ) : 0;
 		if ( ! KennelFlow_Vet_Pet_Types::is_emr_pet_post_id( $pet_post_id ) ) {
-			return new WP_Error( 'vetpress_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
 		}
 
 		$encounter_gmt = isset( $args['encounter_gmt'] ) ? self::sanitize_mysql_gmt( $args['encounter_gmt'] ) : '';
@@ -102,7 +102,7 @@ class KennelFlow_Vet_EMR_Encounters {
 
 		$uid = get_current_user_id();
 		if ( $uid < 1 ) {
-			return new WP_Error( 'vetpress_no_user', __( 'A logged-in user is required.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_no_user', __( 'A logged-in user is required.', 'kennelflow-vet' ) );
 		}
 
 		global $wpdb;
@@ -127,13 +127,13 @@ class KennelFlow_Vet_EMR_Encounters {
 		);
 
 		if ( false === $ok ) {
-			return new WP_Error( 'vetpress_db_error', __( 'Could not save encounter.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not save encounter.', 'kennelflow-vet' ) );
 		}
 
 		$new_id = (int) $wpdb->insert_id;
 		$new    = self::get( $new_id );
 		if ( is_wp_error( $new ) || null === $new ) {
-			return new WP_Error( 'vetpress_db_error', __( 'Could not load encounter.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load encounter.', 'kennelflow-vet' ) );
 		}
 
 		KennelFlow_Vet_EMR_Audit::log( 'emr_encounter', $new_id, 'create', null, $new, $uid );
@@ -151,7 +151,7 @@ class KennelFlow_Vet_EMR_Encounters {
 	public static function update( $id, $args ) {
 		$id = absint( $id );
 		if ( $id < 1 ) {
-			return new WP_Error( 'vetpress_bad_id', __( 'Invalid record.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_bad_id', __( 'Invalid record.', 'kennelflow-vet' ) );
 		}
 
 		$old = self::get( $id );
@@ -159,10 +159,10 @@ class KennelFlow_Vet_EMR_Encounters {
 			return $old;
 		}
 		if ( null === $old ) {
-			return new WP_Error( 'vetpress_not_found', __( 'Record not found.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_not_found', __( 'Record not found.', 'kennelflow-vet' ) );
 		}
 		if ( self::STATUS_FINALIZED === (string) $old['status'] ) {
-			return new WP_Error( 'vetpress_encounter_locked', __( 'Finalized encounters cannot be edited.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_encounter_locked', __( 'Finalized encounters cannot be edited.', 'kennelflow-vet' ) );
 		}
 
 		$update = array();
@@ -213,12 +213,12 @@ class KennelFlow_Vet_EMR_Encounters {
 		);
 
 		if ( false === $n ) {
-			return new WP_Error( 'vetpress_db_error', __( 'Could not update encounter.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not update encounter.', 'kennelflow-vet' ) );
 		}
 
 		$new = self::get( $id );
 		if ( is_wp_error( $new ) || null === $new ) {
-			return new WP_Error( 'vetpress_db_error', __( 'Could not reload encounter.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not reload encounter.', 'kennelflow-vet' ) );
 		}
 
 		KennelFlow_Vet_EMR_Audit::log( 'emr_encounter', $id, 'update', $old, $new, get_current_user_id() );
@@ -235,7 +235,7 @@ class KennelFlow_Vet_EMR_Encounters {
 	public static function finalize( $id ) {
 		$id = absint( $id );
 		if ( $id < 1 ) {
-			return new WP_Error( 'vetpress_bad_id', __( 'Invalid record.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_bad_id', __( 'Invalid record.', 'kennelflow-vet' ) );
 		}
 
 		$old = self::get( $id );
@@ -243,15 +243,15 @@ class KennelFlow_Vet_EMR_Encounters {
 			return $old;
 		}
 		if ( null === $old ) {
-			return new WP_Error( 'vetpress_not_found', __( 'Record not found.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_not_found', __( 'Record not found.', 'kennelflow-vet' ) );
 		}
 		if ( self::STATUS_FINALIZED === (string) $old['status'] ) {
-			return new WP_Error( 'vetpress_encounter_locked', __( 'Encounter is already finalized.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_encounter_locked', __( 'Encounter is already finalized.', 'kennelflow-vet' ) );
 		}
 
 		$uid = get_current_user_id();
 		if ( $uid < 1 ) {
-			return new WP_Error( 'vetpress_no_user', __( 'A logged-in user is required.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_no_user', __( 'A logged-in user is required.', 'kennelflow-vet' ) );
 		}
 
 		global $wpdb;
@@ -275,12 +275,12 @@ class KennelFlow_Vet_EMR_Encounters {
 		);
 
 		if ( false === $n || $n < 1 ) {
-			return new WP_Error( 'vetpress_db_error', __( 'Could not finalize encounter.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not finalize encounter.', 'kennelflow-vet' ) );
 		}
 
 		$new = self::get( $id );
 		if ( is_wp_error( $new ) || null === $new ) {
-			return new WP_Error( 'vetpress_db_error', __( 'Could not reload encounter.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not reload encounter.', 'kennelflow-vet' ) );
 		}
 
 		KennelFlow_Vet_EMR_Audit::log( 'emr_encounter', $id, 'finalize', $old, $new, $uid );
@@ -297,7 +297,7 @@ class KennelFlow_Vet_EMR_Encounters {
 	public static function delete_draft( $id ) {
 		$id = absint( $id );
 		if ( $id < 1 ) {
-			return new WP_Error( 'vetpress_bad_id', __( 'Invalid record.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_bad_id', __( 'Invalid record.', 'kennelflow-vet' ) );
 		}
 
 		$old = self::get( $id );
@@ -305,10 +305,10 @@ class KennelFlow_Vet_EMR_Encounters {
 			return $old;
 		}
 		if ( null === $old ) {
-			return new WP_Error( 'vetpress_not_found', __( 'Record not found.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_not_found', __( 'Record not found.', 'kennelflow-vet' ) );
 		}
 		if ( self::STATUS_FINALIZED === (string) $old['status'] ) {
-			return new WP_Error( 'vetpress_encounter_locked', __( 'Finalized encounters cannot be deleted.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_encounter_locked', __( 'Finalized encounters cannot be deleted.', 'kennelflow-vet' ) );
 		}
 
 		global $wpdb;
@@ -325,7 +325,7 @@ class KennelFlow_Vet_EMR_Encounters {
 		);
 
 		if ( $n < 1 ) {
-			return new WP_Error( 'vetpress_db_error', __( 'Could not delete encounter.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not delete encounter.', 'kennelflow-vet' ) );
 		}
 
 		KennelFlow_Vet_EMR_Audit::log( 'emr_encounter', $id, 'delete', $old, null, get_current_user_id() );
@@ -346,7 +346,7 @@ class KennelFlow_Vet_EMR_Encounters {
 		}
 		$t = strtotime( $s . ' UTC' );
 		if ( false === $t ) {
-			return new WP_Error( 'vetpress_bad_datetime', __( 'Invalid datetime.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_bad_datetime', __( 'Invalid datetime.', 'kennelflow-vet' ) );
 		}
 		return gmdate( 'Y-m-d H:i:s', $t );
 	}

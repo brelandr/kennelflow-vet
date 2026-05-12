@@ -7,7 +7,7 @@
  *
  * Requires WP_DEBUG and WP_DEBUG_LOG. Remove this file when finished debugging.
  *
- * @package VetPress (dev helper — not loaded by the plugin)
+ * @package KennelFlow_Vet (dev helper — not loaded by the plugin)
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
  * @param string $message Log line.
  * @return void
  */
-function vetpress_mu_debug_log( $message ) {
+function kennelflow_vet_mu_debug_log( $message ) {
 	if ( ! defined( 'WP_DEBUG_LOG' ) || ! WP_DEBUG_LOG ) {
 		return;
 	}
@@ -35,7 +35,7 @@ function vetpress_mu_debug_log( $message ) {
  *
  * @return string
  */
-function vetpress_mu_trace_after_map_meta_cap() {
+function kennelflow_vet_mu_trace_after_map_meta_cap() {
 	// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_debug_backtrace -- Dev-only MU stack trace for map_meta_cap _doing_it_wrong debugging.
 	$bt = debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS, 35 );
 
@@ -80,7 +80,7 @@ function vetpress_mu_trace_after_map_meta_cap() {
  * @param string $version       Version string.
  * @return void
  */
-function vetpress_mu_on_doing_it_wrong( $function_name, $message, $version ) {
+function kennelflow_vet_mu_on_doing_it_wrong( $function_name, $message, $version ) {
 	if ( ! defined( 'WP_DEBUG' ) || ! WP_DEBUG || ! defined( 'WP_DEBUG_LOG' ) || ! WP_DEBUG_LOG ) {
 		return;
 	}
@@ -105,9 +105,9 @@ function vetpress_mu_on_doing_it_wrong( $function_name, $message, $version ) {
 		return;
 	}
 
-	$callee_chain = vetpress_mu_trace_after_map_meta_cap();
+	$callee_chain = kennelflow_vet_mu_trace_after_map_meta_cap();
 
-	vetpress_mu_debug_log(
+	kennelflow_vet_mu_debug_log(
 		sprintf(
 			'[doing_it_wrong trace] function=%s version=%s message=%s callers=%s',
 			is_string( $function_name ) ? $function_name : '(unknown)',
@@ -119,15 +119,15 @@ function vetpress_mu_on_doing_it_wrong( $function_name, $message, $version ) {
 }
 
 // WordPress 6.3+ fires this (see _doing_it_wrong() in wp-includes/functions.php).
-add_action( 'doing_it_wrong_run', 'vetpress_mu_on_doing_it_wrong', 10, 3 );
+add_action( 'doing_it_wrong_run', 'kennelflow_vet_mu_on_doing_it_wrong', 10, 3 );
 
 // Older docs referred to "doing_it_wrong"; hook it if something still dispatches it.
-add_action( 'doing_it_wrong', 'vetpress_mu_on_doing_it_wrong', 10, 3 );
+add_action( 'doing_it_wrong', 'kennelflow_vet_mu_on_doing_it_wrong', 10, 3 );
 
 add_action(
 	'muplugins_loaded',
 	static function () {
-		vetpress_mu_debug_log( '[doing-it-wrong-trace MU] loaded — look for [doing_it_wrong trace] lines after reproducing the notice.' );
+		kennelflow_vet_mu_debug_log( '[doing-it-wrong-trace MU] loaded — look for [doing_it_wrong trace] lines after reproducing the notice.' );
 	},
 	0
 );

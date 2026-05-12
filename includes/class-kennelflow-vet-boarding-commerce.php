@@ -2,7 +2,7 @@
 /**
  * WooCommerce cart bridge for boarding quotes (optional).
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class KennelFlow_Vet_Boarding_Commerce {
 
-	const CART_DATA_KEY = 'vetpress_boarding';
+	const CART_DATA_KEY = 'kennelflow_vet_boarding';
 
 	/**
 	 * Register WooCommerce filters.

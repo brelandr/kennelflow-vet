@@ -37,7 +37,7 @@ function utcMysqlToDatetimeLocal( utcMysql ) {
 }
 
 function FacilitySettingsApp() {
-	const cfg = typeof window !== 'undefined' ? window.vetpressFacilitySettings || {} : {};
+	const cfg = typeof window !== 'undefined' ? window.kennelflowVetFacilitySettings || {} : {};
 	const canEdit = !! cfg.canEdit;
 	const [ loading, setLoading ] = React.useState( true );
 	const [ saving, setSaving ] = React.useState( false );
@@ -281,11 +281,11 @@ function FacilitySettingsApp() {
 	};
 
 	if ( loading ) {
-		return <p className="vetpress-fs-muted">Loading…</p>;
+		return <p className="kennelflow-vet-fs-muted">Loading…</p>;
 	}
 
 	return (
-		<div className="vetpress-fs-root">
+		<div className="kennelflow-vet-fs-root">
 			{ ! canEdit ? (
 				<div className="notice notice-info inline">
 					<p>
@@ -295,12 +295,12 @@ function FacilitySettingsApp() {
 				</div>
 			) : null }
 			{ err ? (
-				<div className="vetpress-fs-msg error" role="alert">
+				<div className="kennelflow-vet-fs-msg error" role="alert">
 					{ err }
 				</div>
 			) : null }
 			{ ok ? (
-				<div className="vetpress-fs-msg ok" role="status">
+				<div className="kennelflow-vet-fs-msg ok" role="status">
 					{ ok }
 				</div>
 			) : null }
@@ -318,11 +318,11 @@ function FacilitySettingsApp() {
 			) : null }
 
 			{ locations.map( ( loc ) => (
-				<details key={ loc.id } className="vetpress-fs-loc" open>
+				<details key={ loc.id } className="kennelflow-vet-fs-loc" open>
 					<summary>
-						{ loc.name } <span className="vetpress-fs-muted">(ID { loc.id })</span>
+						{ loc.name } <span className="kennelflow-vet-fs-muted">(ID { loc.id })</span>
 					</summary>
-					<div className="vetpress-fs-body">
+					<div className="kennelflow-vet-fs-body">
 						<p>
 							<label>
 								<input
@@ -351,8 +351,8 @@ function FacilitySettingsApp() {
 							</label>
 						</p>
 
-						<h4 className="vetpress-fs-row-head">Weekly hours (drop-off / pick-up)</h4>
-						<table className="vetpress-fs-table">
+						<h4 className="kennelflow-vet-fs-row-head">Weekly hours (drop-off / pick-up)</h4>
+						<table className="kennelflow-vet-fs-table">
 							<thead>
 								<tr>
 									<th>Day</th>
@@ -407,8 +407,8 @@ function FacilitySettingsApp() {
 							</tbody>
 						</table>
 
-						<h4 className="vetpress-fs-row-head">Boarding rules &amp; pricing</h4>
-						<p className="vetpress-fs-muted">
+						<h4 className="kennelflow-vet-fs-row-head">Boarding rules &amp; pricing</h4>
+						<p className="kennelflow-vet-fs-muted">
 							When <strong>boarding windows</strong> are enabled, drop-off and pick-up times use the table
 							below instead of the weekly open/close column. Legacy weekly hours still apply when boarding rules
 							are off.
@@ -426,7 +426,7 @@ function FacilitySettingsApp() {
 						</p>
 
 						<h5>Boarding windows (local time)</h5>
-						<table className="vetpress-fs-table vetpress-fs-table-boarding">
+						<table className="kennelflow-vet-fs-table kennelflow-vet-fs-table-boarding">
 							<thead>
 								<tr>
 									<th>Day</th>
@@ -505,7 +505,7 @@ function FacilitySettingsApp() {
 							</tbody>
 						</table>
 
-						<div className="vetpress-fs-boarding-grid">
+						<div className="kennelflow-vet-fs-boarding-grid">
 							<p>
 								<label>
 									<input
@@ -600,7 +600,7 @@ function FacilitySettingsApp() {
 						</div>
 
 						<h5>Daily rates</h5>
-						<div className="vetpress-fs-boarding-grid">
+						<div className="kennelflow-vet-fs-boarding-grid">
 							<label>
 								Fallback daily (if size fees empty)
 								<input
@@ -671,10 +671,10 @@ function FacilitySettingsApp() {
 						</div>
 
 						<h5>Stay discounts (tiers)</h5>
-						<p className="vetpress-fs-muted">First matching tier (highest min nights) wins.</p>
+						<p className="kennelflow-vet-fs-muted">First matching tier (highest min nights) wins.</p>
 						{ ( Array.isArray( loc.settings.boarding_discount_tiers ) ? loc.settings.boarding_discount_tiers : [] ).map(
 							( tier, i ) => (
-								<div key={ i } className="vetpress-fs-add-row">
+								<div key={ i } className="kennelflow-vet-fs-add-row">
 									<label>
 										Min nights
 										<input
@@ -743,7 +743,7 @@ function FacilitySettingsApp() {
 								</select>
 							</label>
 						</p>
-						<div className="vetpress-fs-boarding-grid">
+						<div className="kennelflow-vet-fs-boarding-grid">
 							<label>
 								WC product ID
 								<input
@@ -843,9 +843,9 @@ function FacilitySettingsApp() {
 						</p>
 
 						<h4>Holiday closures (local dates)</h4>
-						<p className="vetpress-fs-muted">Stays that touch any day in these ranges are blocked.</p>
+						<p className="kennelflow-vet-fs-muted">Stays that touch any day in these ranges are blocked.</p>
 						{ loc.settings.holidays.map( ( h, i ) => (
-							<div key={ i } className="vetpress-fs-add-row">
+							<div key={ i } className="kennelflow-vet-fs-add-row">
 								<label>
 									Start
 									<input
@@ -883,9 +883,9 @@ function FacilitySettingsApp() {
 						</button>
 
 						<h4>Blackout windows (UTC)</h4>
-						<p className="vetpress-fs-muted">Use your local time; stored as UTC.</p>
+						<p className="kennelflow-vet-fs-muted">Use your local time; stored as UTC.</p>
 						{ loc.settings.blackouts.map( ( b, i ) => (
-							<div key={ i } className="vetpress-fs-add-row">
+							<div key={ i } className="kennelflow-vet-fs-add-row">
 								<label>
 									Start (local)
 									<input
@@ -931,7 +931,7 @@ function FacilitySettingsApp() {
 				</details>
 			) ) }
 
-			<p className="vetpress-fs-actions">
+			<p className="kennelflow-vet-fs-actions">
 				<button type="button" className="button button-primary" onClick={ save } disabled={ ! canEdit || saving }>
 					{ saving ? 'Saving…' : 'Save all' }
 				</button>
@@ -940,7 +940,7 @@ function FacilitySettingsApp() {
 	);
 }
 
-const mount = document.getElementById( 'vetpress-facility-settings-root' );
+const mount = document.getElementById( 'kennelflow-vet-facility-settings-root' );
 if ( mount ) {
 	createRoot( mount ).render( <FacilitySettingsApp /> );
 }

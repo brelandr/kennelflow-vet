@@ -2,7 +2,7 @@
 /**
  * Scheduled tasks (pending booking TTL).
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -14,9 +14,9 @@ class KennelFlow_Vet_Cron {
 
 	const PENDING_TTL_SECONDS = 1800;
 
-	const CRON_HOOK = 'vetpress_cron_expire_pending';
+	const CRON_HOOK = 'kennelflow_vet_cron_expire_pending';
 
-	const CRON_HOOK_VACC = 'vetpress_cron_vaccination_due';
+	const CRON_HOOK_VACC = 'kennelflow_vet_cron_vaccination_due';
 
 	/**
 	 * Register schedules and hooks.
@@ -36,8 +36,8 @@ class KennelFlow_Vet_Cron {
 	 * @return array
 	 */
 	public static function add_schedule( $schedules ) {
-		if ( ! isset( $schedules['vetpress_15min'] ) ) {
-			$schedules['vetpress_15min'] = array(
+		if ( ! isset( $schedules['kennelflow_vet_15min'] ) ) {
+			$schedules['kennelflow_vet_15min'] = array(
 				'interval' => 15 * MINUTE_IN_SECONDS,
 				'display'  => __( 'Every 15 minutes', 'kennelflow-vet' ),
 			);
@@ -52,7 +52,7 @@ class KennelFlow_Vet_Cron {
 	 */
 	public static function maybe_schedule() {
 		if ( ! wp_next_scheduled( self::CRON_HOOK ) ) {
-			wp_schedule_event( time() + 120, 'vetpress_15min', self::CRON_HOOK );
+			wp_schedule_event( time() + 120, 'kennelflow_vet_15min', self::CRON_HOOK );
 		}
 		if ( ! wp_next_scheduled( self::CRON_HOOK_VACC ) ) {
 			wp_schedule_event( time() + 600, 'daily', self::CRON_HOOK_VACC );
@@ -85,7 +85,7 @@ class KennelFlow_Vet_Cron {
 
 		$q = new WP_Query(
 			array(
-				'post_type'              => 'vetpress_booking',
+				'post_type'              => 'kennelflow_vet_booking',
 				'post_status'            => 'any',
 				'posts_per_page'         => 100,
 				'fields'                 => 'ids',
@@ -113,7 +113,7 @@ class KennelFlow_Vet_Cron {
 
 		foreach ( $q->posts as $post_id ) {
 			update_post_meta( (int) $post_id, KennelFlow_Vet_Post_Meta::BOOKING_STATUS, 'expired' );
-			do_action( 'vetpress_booking_expired', (int) $post_id );
+			do_action( 'kennelflow_vet_booking_expired', (int) $post_id );
 		}
 
 		KennelFlow_Vet_Cache::bump_query_bust();

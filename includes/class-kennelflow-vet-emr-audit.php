@@ -2,7 +2,7 @@
 /**
  * Immutable audit trail for EMR entities (compliance).
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -37,11 +37,11 @@ class KennelFlow_Vet_EMR_Audit {
 		if ( KennelFlow_Vet_Post_Meta::BOOKING_STATUS !== $meta_key ) {
 			return null;
 		}
-		if ( 'vetpress_booking' !== get_post_type( $object_id ) ) {
+		if ( 'kennelflow_vet_booking' !== get_post_type( $object_id ) ) {
 			return null;
 		}
 		$pet_id = (int) get_post_meta( $object_id, KennelFlow_Vet_Post_Meta::BOOKING_PET_ID, true );
-		self::log( 'vetpress_booking', (int) $object_id, 'status_change', $prev_value, $meta_value, 0, $pet_id );
+		self::log( 'kennelflow_vet_booking', (int) $object_id, 'status_change', $prev_value, $meta_value, 0, $pet_id );
 		return null;
 	}
 
@@ -59,11 +59,11 @@ class KennelFlow_Vet_EMR_Audit {
 		if ( KennelFlow_Vet_Post_Meta::BOOKING_STATUS !== $meta_key ) {
 			return;
 		}
-		if ( 'vetpress_booking' !== get_post_type( $object_id ) ) {
+		if ( 'kennelflow_vet_booking' !== get_post_type( $object_id ) ) {
 			return;
 		}
 		$pet_id = (int) get_post_meta( $object_id, KennelFlow_Vet_Post_Meta::BOOKING_PET_ID, true );
-		self::log( 'vetpress_booking', (int) $object_id, 'status_set', null, $meta_value, 0, $pet_id );
+		self::log( 'kennelflow_vet_booking', (int) $object_id, 'status_set', null, $meta_value, 0, $pet_id );
 	}
 
 	/**
@@ -147,7 +147,7 @@ class KennelFlow_Vet_EMR_Audit {
 			return $entity_id > 0 ? $entity_id : 0;
 		}
 
-		if ( 'vetpress_booking' === $entity_type ) {
+		if ( 'kennelflow_vet_booking' === $entity_type ) {
 			return (int) get_post_meta( $entity_id, KennelFlow_Vet_Post_Meta::BOOKING_PET_ID, true );
 		}
 
@@ -461,7 +461,7 @@ class KennelFlow_Vet_EMR_Audit {
 			$encoded = wp_json_encode( $out );
 			if ( false !== $encoded && strlen( $encoded ) > 90000 ) {
 				return array(
-					'_vetpress_audit_truncated' => true,
+					'_kennelflow_vet_audit_truncated' => true,
 					'_preview_keys'             => array_keys( $out ),
 				);
 			}
@@ -470,7 +470,7 @@ class KennelFlow_Vet_EMR_Audit {
 		$encoded = wp_json_encode( $value );
 		if ( false !== $encoded && strlen( $encoded ) > 90000 ) {
 			return array(
-				'_vetpress_audit_truncated' => true,
+				'_kennelflow_vet_audit_truncated' => true,
 				'_type'                     => gettype( $value ),
 			);
 		}

@@ -12,7 +12,7 @@ export default defineConfig(
 			emptyOutDir: false,
 			lib: {
 				entry: 'assets/src/dicom-viewer-entry.jsx',
-				name: 'VetPressDicomViewer',
+				name: 'KennelFlowVetDicomViewer',
 				formats: [ 'iife' ],
 				fileName: () => 'dicom-viewer.js',
 			},

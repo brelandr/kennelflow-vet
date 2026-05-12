@@ -2,7 +2,7 @@
 /**
  * WordPress roles: pet owner (linked to pets).
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -20,7 +20,7 @@ class KennelFlow_Vet_Roles {
 	/**
 	 * Staff/veterinarian assignable to clinical appointments.
 	 */
-	const ROLE_PROVIDER = 'vetpress_provider';
+	const ROLE_PROVIDER = 'kennelflow_vet_provider';
 
 	/**
 	 * Register roles on init / activation.
@@ -41,7 +41,7 @@ class KennelFlow_Vet_Roles {
 		if ( ! get_role( self::ROLE_PROVIDER ) ) {
 			add_role(
 				self::ROLE_PROVIDER,
-				__( 'VetPress provider', 'kennelflow-vet' ),
+				__( 'KennelFlow Vet provider', 'kennelflow-vet' ),
 				array(
 					'read' => true,
 				)
@@ -71,7 +71,7 @@ class KennelFlow_Vet_Roles {
 	 * Whether the user is linked as owner on the pet patient record.
 	 *
 	 * @param int $user_id User ID.
-	 * @param int $pet_id  vetpress_pet post ID.
+	 * @param int $pet_id  kf_pet post ID.
 	 * @return bool
 	 */
 	public static function user_owns_pet( $user_id, $pet_id ) {
@@ -80,7 +80,7 @@ class KennelFlow_Vet_Roles {
 		if ( $user_id < 1 || $pet_id < 1 ) {
 			return false;
 		}
-		if ( 'vetpress_pet' !== get_post_type( $pet_id ) ) {
+		if ( 'kf_pet' !== get_post_type( $pet_id ) ) {
 			return false;
 		}
 		$owner = (int) get_post_meta( $pet_id, KennelFlow_Vet_Post_Meta::PET_OWNER_USER_ID, true );
@@ -134,7 +134,7 @@ class KennelFlow_Vet_Roles {
 	}
 
 	/**
-	 * Users shown in clinical provider dropdowns (admins + VetPress providers), plus optional include.
+	 * Users shown in clinical provider dropdowns (admins + KennelFlow Vet providers), plus optional include.
 	 *
 	 * @param int $include_user_id Always include this user if set (e.g. legacy assignment).
 	 * @return \WP_User[]

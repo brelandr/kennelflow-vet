@@ -2,7 +2,7 @@
 /**
  * Admin AJAX (hub ping for scripts / integrations).
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -15,7 +15,7 @@ class KennelFlow_Vet_Ajax {
 	/**
 	 * Nonce action for hub ping (must match wp_localize_script / admin-ajax.js).
 	 */
-	const HUB_PING_NONCE_ACTION = 'vetpress_hub_ping';
+	const HUB_PING_NONCE_ACTION = 'kennelflow_vet_hub_ping';
 
 	/**
 	 * Register wp_ajax_* hooks.
@@ -23,20 +23,20 @@ class KennelFlow_Vet_Ajax {
 	 * @return void
 	 */
 	public static function register_hooks() {
-		add_action( 'wp_ajax_vetpress_hub_ping', array( __CLASS__, 'handle_hub_ping' ) );
+		add_action( 'wp_ajax_kennelflow_vet_hub_ping', array( __CLASS__, 'handle_hub_ping' ) );
 
 		/**
 		 * Fires after Vet Press registers AJAX hooks.
 		 *
 		 * @since 0.1.0
 		 */
-		do_action( 'vetpress_register_ajax' );
+		do_action( 'kennelflow_vet_register_ajax' );
 	}
 
 	/**
 	 * JSON hub status for admin scripts (plugin version, hub readiness).
 	 *
-	 * POST: action=vetpress_hub_ping, nonce=(from vetpressAjax).
+	 * POST: action=kennelflow_vet_hub_ping, nonce=(from kennelflowVetAjax).
 	 *
 	 * @return void
 	 */
@@ -62,11 +62,11 @@ class KennelFlow_Vet_Ajax {
 		$data = array(
 			'slug'       => 'kennelflow-vet',
 			'version'    => KENNELFLOW_VET_VERSION,
-			'hub_ready'  => did_action( 'vetpress_hub_ready' ) > 0,
-			'pro_active' => function_exists( 'vetpress_pro' ),
+			'hub_ready'  => did_action( 'kennelflow_vet_hub_ready' ) > 0,
+			'pro_active' => function_exists( 'kennelflow_vet_pro' ),
 		);
 
-		$data = apply_filters( 'vetpress_ajax_hub_ping_data', $data );
+		$data = apply_filters( 'kennelflow_vet_ajax_hub_ping_data', $data );
 
 		wp_send_json_success( $data );
 	}

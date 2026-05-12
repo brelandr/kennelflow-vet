@@ -2,7 +2,7 @@
 /**
  * Admin: Active Prescriptions meta box on kf_pet.
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -12,9 +12,9 @@ defined( 'ABSPATH' ) || exit;
  */
 class KennelFlow_Vet_Admin_Prescriptions {
 
-	const NONCE_ACTION = 'vetpress_save_rx';
+	const NONCE_ACTION = 'kennelflow_vet_save_rx';
 
-	const NONCE_FIELD = 'vetpress_rx_nonce';
+	const NONCE_FIELD = 'kennelflow_vet_rx_nonce';
 
 	/**
 	 * Register hooks.
@@ -52,7 +52,7 @@ class KennelFlow_Vet_Admin_Prescriptions {
 		}
 
 		add_meta_box(
-			'vetpress_active_prescriptions',
+			'kennelflow_vet_active_prescriptions',
 			__( 'Active Prescriptions', 'kennelflow-vet' ),
 			array( __CLASS__, 'render_meta_box' ),
 			'kf_pet',
@@ -103,20 +103,20 @@ class KennelFlow_Vet_Admin_Prescriptions {
 		}
 
 		echo '<h4>' . esc_html__( 'Log a new medication', 'kennelflow-vet' ) . '</h4>';
-		echo '<p><label for="vetpress_rx_drug">' . esc_html__( 'Medication', 'kennelflow-vet' ) . '</label><br />';
-		echo '<input type="text" class="widefat" id="vetpress_rx_drug" name="vetpress_rx_drug" value="" autocomplete="off" /></p>';
+		echo '<p><label for="kennelflow_vet_rx_drug">' . esc_html__( 'Medication', 'kennelflow-vet' ) . '</label><br />';
+		echo '<input type="text" class="widefat" id="kennelflow_vet_rx_drug" name="kennelflow_vet_rx_drug" value="" autocomplete="off" /></p>';
 
-		echo '<p><label for="vetpress_rx_dosage">' . esc_html__( 'Dosage', 'kennelflow-vet' ) . '</label><br />';
-		echo '<input type="text" class="widefat" id="vetpress_rx_dosage" name="vetpress_rx_dosage" value="" autocomplete="off" /></p>';
+		echo '<p><label for="kennelflow_vet_rx_dosage">' . esc_html__( 'Dosage', 'kennelflow-vet' ) . '</label><br />';
+		echo '<input type="text" class="widefat" id="kennelflow_vet_rx_dosage" name="kennelflow_vet_rx_dosage" value="" autocomplete="off" /></p>';
 
-		echo '<p><label for="vetpress_rx_instructions">' . esc_html__( 'Instructions', 'kennelflow-vet' ) . '</label><br />';
-		echo '<textarea class="widefat" rows="3" id="vetpress_rx_instructions" name="vetpress_rx_instructions"></textarea></p>';
+		echo '<p><label for="kennelflow_vet_rx_instructions">' . esc_html__( 'Instructions', 'kennelflow-vet' ) . '</label><br />';
+		echo '<textarea class="widefat" rows="3" id="kennelflow_vet_rx_instructions" name="kennelflow_vet_rx_instructions"></textarea></p>';
 
-		echo '<p><label for="vetpress_rx_refills">' . esc_html__( 'Refills allowed', 'kennelflow-vet' ) . '</label> ';
-		echo '<input type="number" min="0" max="32767" class="small-text" id="vetpress_rx_refills" name="vetpress_rx_refills" value="0" /></p>';
+		echo '<p><label for="kennelflow_vet_rx_refills">' . esc_html__( 'Refills allowed', 'kennelflow-vet' ) . '</label> ';
+		echo '<input type="number" min="0" max="32767" class="small-text" id="kennelflow_vet_rx_refills" name="kennelflow_vet_rx_refills" value="0" /></p>';
 
-		echo '<p><label for="vetpress_rx_status">' . esc_html__( 'Status', 'kennelflow-vet' ) . '</label> ';
-		echo '<select id="vetpress_rx_status" name="vetpress_rx_status">';
+		echo '<p><label for="kennelflow_vet_rx_status">' . esc_html__( 'Status', 'kennelflow-vet' ) . '</label> ';
+		echo '<select id="kennelflow_vet_rx_status" name="kennelflow_vet_rx_status">';
 		echo '<option value="' . esc_attr( KennelFlow_Vet_Prescriptions::STATUS_ACTIVE ) . '">' . esc_html__( 'Active', 'kennelflow-vet' ) . '</option>';
 		echo '<option value="' . esc_attr( KennelFlow_Vet_Prescriptions::STATUS_EXPIRED ) . '">' . esc_html__( 'Expired', 'kennelflow-vet' ) . '</option>';
 		echo '</select></p>';
@@ -154,17 +154,17 @@ class KennelFlow_Vet_Admin_Prescriptions {
 		}
 
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified.
-		$drug = isset( $_POST['vetpress_rx_drug'] ) ? sanitize_text_field( wp_unslash( $_POST['vetpress_rx_drug'] ) ) : '';
+		$drug = isset( $_POST['kennelflow_vet_rx_drug'] ) ? sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_rx_drug'] ) ) : '';
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 		if ( '' === $drug ) {
 			return;
 		}
 
 		// phpcs:disable WordPress.Security.NonceVerification.Missing
-		$dosage = isset( $_POST['vetpress_rx_dosage'] ) ? sanitize_text_field( wp_unslash( $_POST['vetpress_rx_dosage'] ) ) : '';
-		$instr  = isset( $_POST['vetpress_rx_instructions'] ) ? sanitize_textarea_field( wp_unslash( $_POST['vetpress_rx_instructions'] ) ) : '';
-		$ref    = isset( $_POST['vetpress_rx_refills'] ) ? absint( wp_unslash( $_POST['vetpress_rx_refills'] ) ) : 0;
-		$st     = isset( $_POST['vetpress_rx_status'] ) ? sanitize_key( wp_unslash( $_POST['vetpress_rx_status'] ) ) : KennelFlow_Vet_Prescriptions::STATUS_ACTIVE;
+		$dosage = isset( $_POST['kennelflow_vet_rx_dosage'] ) ? sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_rx_dosage'] ) ) : '';
+		$instr  = isset( $_POST['kennelflow_vet_rx_instructions'] ) ? sanitize_textarea_field( wp_unslash( $_POST['kennelflow_vet_rx_instructions'] ) ) : '';
+		$ref    = isset( $_POST['kennelflow_vet_rx_refills'] ) ? absint( wp_unslash( $_POST['kennelflow_vet_rx_refills'] ) ) : 0;
+		$st     = isset( $_POST['kennelflow_vet_rx_status'] ) ? sanitize_key( wp_unslash( $_POST['kennelflow_vet_rx_status'] ) ) : KennelFlow_Vet_Prescriptions::STATUS_ACTIVE;
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		$result = KennelFlow_Vet_Prescriptions::insert(

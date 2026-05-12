@@ -6,7 +6,7 @@
  * `update_option()` on every save under load. Without a persistent object cache, bust
  * values fall back to options (same as legacy behavior).
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -35,7 +35,7 @@ class KennelFlow_Vet_Cache {
 	 *
 	 * @var string
 	 */
-	const OBJECT_CACHE_GROUP_BUST = 'vetpress_bust';
+	const OBJECT_CACHE_GROUP_BUST = 'kennelflow_vet_bust';
 
 	/**
 	 * Cache key: query / availability bust counter (when external object cache is on).
@@ -56,14 +56,14 @@ class KennelFlow_Vet_Cache {
 	 *
 	 * @var string
 	 */
-	const OPTION_QUERY_BUST = 'vetpress_query_cache_bust';
+	const OPTION_QUERY_BUST = 'kennelflow_vet_query_cache_bust';
 
 	/**
 	 * Option fallback when external object cache is off (or to seed Redis after cold start).
 	 *
 	 * @var string
 	 */
-	const OPTION_LOCATIONS_BUST = 'vetpress_locations_list_bust';
+	const OPTION_LOCATIONS_BUST = 'kennelflow_vet_locations_list_bust';
 
 	/**
 	 * Transient lifetime in seconds (24 hours).
@@ -192,9 +192,9 @@ class KennelFlow_Vet_Cache {
 		}
 		$registered = true;
 
-		add_action( 'save_post_vetpress_booking', array( __CLASS__, 'bump_query_bust' ) );
+		add_action( 'save_post_kennelflow_vet_booking', array( __CLASS__, 'bump_query_bust' ) );
 		add_action( 'before_delete_post', array( __CLASS__, 'maybe_bump_on_booking_delete' ), 10, 1 );
-		add_action( 'save_post_vetpress_room', array( __CLASS__, 'bump_query_bust' ) );
+		add_action( 'save_post_kennelflow_vet_room', array( __CLASS__, 'bump_query_bust' ) );
 		add_action( 'created_term', array( __CLASS__, 'on_term_change' ), 10, 3 );
 		add_action( 'edited_term', array( __CLASS__, 'on_term_change' ), 10, 3 );
 		add_action( 'delete_term', array( __CLASS__, 'on_term_delete' ), 10, 5 );
@@ -215,7 +215,7 @@ class KennelFlow_Vet_Cache {
 		if ( ! $post instanceof WP_Post ) {
 			return;
 		}
-		if ( 'vetpress_booking' !== $post->post_type ) {
+		if ( 'kennelflow_vet_booking' !== $post->post_type ) {
 			return;
 		}
 		self::bump_query_bust();
@@ -231,7 +231,7 @@ class KennelFlow_Vet_Cache {
 	 */
 	public static function on_term_change( $term_id, $tt_id, $taxonomy ) {
 		unset( $term_id, $tt_id );
-		if ( 'vetpress_location' !== $taxonomy ) {
+		if ( 'kennelflow_vet_location' !== $taxonomy ) {
 			return;
 		}
 		self::bump_locations_bust();
@@ -250,7 +250,7 @@ class KennelFlow_Vet_Cache {
 	 */
 	public static function on_term_delete( $term_id, $tt_id, $taxonomy, $deleted_term, $meta_ids ) {
 		unset( $term_id, $tt_id, $deleted_term, $meta_ids );
-		if ( 'vetpress_location' !== $taxonomy ) {
+		if ( 'kennelflow_vet_location' !== $taxonomy ) {
 			return;
 		}
 		self::bump_locations_bust();

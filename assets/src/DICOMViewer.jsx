@@ -194,10 +194,10 @@ function DICOMViewer( { open, imageUrl, title, onClose, i18n } ) {
 	}
 
 	return (
-		<div className="vetpress-dicom-modal" role="dialog" aria-modal="true" aria-label={ i18n.viewerTitle || 'DICOM' }>
-			<div className="vetpress-dicom-modal-header">
+		<div className="kennelflow-vet-dicom-modal" role="dialog" aria-modal="true" aria-label={ i18n.viewerTitle || 'DICOM' }>
+			<div className="kennelflow-vet-dicom-modal-header">
 				<h2>{ title || i18n.viewerTitle || 'DICOM' }</h2>
-				<div className="vetpress-dicom-toolbar">
+				<div className="kennelflow-vet-dicom-toolbar">
 					<button
 						type="button"
 						className={ activeTool === TOOL_ZOOM ? 'is-active' : '' }
@@ -219,7 +219,7 @@ function DICOMViewer( { open, imageUrl, title, onClose, i18n } ) {
 					>
 						{ i18n.windowLevel || 'Window / Level' }
 					</button>
-					<span className="vetpress-dicom-toolbar-spacer" aria-hidden="true" />
+					<span className="kennelflow-vet-dicom-toolbar-spacer" aria-hidden="true" />
 					<button type="button" onClick={ () => zoomBy( 1.15 ) } title={ i18n.zoomIn || '' }>
 						+
 					</button>
@@ -231,10 +231,10 @@ function DICOMViewer( { open, imageUrl, title, onClose, i18n } ) {
 					</button>
 				</div>
 			</div>
-			<div className="vetpress-dicom-viewport-wrap" ref={ wrapRef }>
+			<div className="kennelflow-vet-dicom-viewport-wrap" ref={ wrapRef }>
 				<div
 					ref={ viewportRef }
-					className="vetpress-dicom-viewport"
+					className="kennelflow-vet-dicom-viewport"
 					onWheel={ onWheel }
 					onPointerDown={ onPointerDown }
 					onPointerMove={ onPointerMove }
@@ -242,11 +242,11 @@ function DICOMViewer( { open, imageUrl, title, onClose, i18n } ) {
 					onPointerCancel={ onPointerUp }
 				/>
 				{ loading && (
-					<div className="vetpress-dicom-loading" aria-busy="true">
+					<div className="kennelflow-vet-dicom-loading" aria-busy="true">
 						…
 					</div>
 				) }
-				{ error && <div className="vetpress-dicom-error">{ error }</div> }
+				{ error && <div className="kennelflow-vet-dicom-error">{ error }</div> }
 			</div>
 		</div>
 	);
@@ -278,12 +278,12 @@ export function DICOMViewerApp( { config } ) {
 	}, [] );
 
 	if ( attachments.length < 1 ) {
-		return <p className="vetpress-dicom-empty">{ i18n.noDicom || '' }</p>;
+		return <p className="kennelflow-vet-dicom-empty">{ i18n.noDicom || '' }</p>;
 	}
 
 	return (
 		<>
-			<table className="vetpress-dicom-table">
+			<table className="kennelflow-vet-dicom-table">
 				<thead>
 					<tr>
 						<th scope="col">{ i18n.viewerTitle || 'DICOM' }</th>

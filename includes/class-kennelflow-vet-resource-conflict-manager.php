@@ -6,7 +6,7 @@
  * A boarded pet may have a clinical visit at the same wall-clock time — that is allowed and does not
  * consume a second kennel slot. Provider and exam-room overlaps are still enforced.
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -43,7 +43,7 @@ class KennelFlow_Vet_Resource_Conflict_Manager {
 		$exclude_id  = absint( $args['exclude_id'] );
 
 		if ( $pet_post_id < 1 ) {
-			return new WP_Error( 'vetpress_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
 		}
 
 		$interval = KennelFlow_Vet_Availability::validate_interval( $start_gmt, $end_gmt );
@@ -51,25 +51,25 @@ class KennelFlow_Vet_Resource_Conflict_Manager {
 			return $interval;
 		}
 
-		if ( apply_filters( 'vetpress_resource_require_clinical_provider', false, $args ) && $provider_id < 1 ) {
-			return new WP_Error( 'vetpress_clinical_provider_required', __( 'A provider must be assigned for this appointment.', 'kennelflow-vet' ) );
+		if ( apply_filters( 'kennelflow_vet_resource_require_clinical_provider', false, $args ) && $provider_id < 1 ) {
+			return new WP_Error( 'kennelflow_vet_clinical_provider_required', __( 'A provider must be assigned for this appointment.', 'kennelflow-vet' ) );
 		}
 
 		if ( $provider_id > 0 ) {
 			$user = get_userdata( $provider_id );
 			if ( ! $user ) {
-				return new WP_Error( 'vetpress_bad_provider', __( 'Invalid provider user.', 'kennelflow-vet' ) );
+				return new WP_Error( 'kennelflow_vet_bad_provider', __( 'Invalid provider user.', 'kennelflow-vet' ) );
 			}
 		}
 
 		if ( $room_id > 0 ) {
-			if ( 'vetpress_room' !== get_post_type( $room_id ) ) {
-				return new WP_Error( 'vetpress_bad_exam_room', __( 'Invalid exam room.', 'kennelflow-vet' ) );
+			if ( 'kennelflow_vet_room' !== get_post_type( $room_id ) ) {
+				return new WP_Error( 'kennelflow_vet_bad_exam_room', __( 'Invalid exam room.', 'kennelflow-vet' ) );
 			}
 		}
 
 		$allow_clinical_while_boarded = apply_filters(
-			'vetpress_resource_allow_clinical_while_boarded',
+			'kennelflow_vet_resource_allow_clinical_while_boarded',
 			true,
 			$pet_post_id,
 			$start_gmt,
@@ -79,30 +79,30 @@ class KennelFlow_Vet_Resource_Conflict_Manager {
 
 		if ( ! $allow_clinical_while_boarded && self::pet_has_boarding_booking_overlap( $pet_post_id, $start_gmt, $end_gmt ) ) {
 			return new WP_Error(
-				'vetpress_clinical_boarding_conflict',
+				'kennelflow_vet_clinical_boarding_conflict',
 				__( 'Clinical appointments cannot overlap an active boarding stay for this pet.', 'kennelflow-vet' )
 			);
 		}
 
 		if ( $provider_id > 0 && self::has_provider_clinical_overlap( $provider_id, $start_gmt, $end_gmt, $exclude_id ) ) {
 			return new WP_Error(
-				'vetpress_clinical_provider_unavailable',
+				'kennelflow_vet_clinical_provider_unavailable',
 				__( 'That provider already has a clinical appointment overlapping this time.', 'kennelflow-vet' )
 			);
 		}
 
 		if ( $room_id > 0 && self::has_exam_room_clinical_overlap( $room_id, $start_gmt, $end_gmt, $exclude_id ) ) {
 			return new WP_Error(
-				'vetpress_clinical_exam_room_unavailable',
+				'kennelflow_vet_clinical_exam_room_unavailable',
 				__( 'That exam room already has a clinical appointment overlapping this time.', 'kennelflow-vet' )
 			);
 		}
 
-		if ( apply_filters( 'vetpress_resource_clinical_slot_valid', true, $args ) ) {
+		if ( apply_filters( 'kennelflow_vet_resource_clinical_slot_valid', true, $args ) ) {
 			return true;
 		}
 
-		return new WP_Error( 'vetpress_clinical_slot_blocked', __( 'This clinical appointment is not allowed.', 'kennelflow-vet' ) );
+		return new WP_Error( 'kennelflow_vet_clinical_slot_blocked', __( 'This clinical appointment is not allowed.', 'kennelflow-vet' ) );
 	}
 
 	/**
@@ -122,7 +122,7 @@ class KennelFlow_Vet_Resource_Conflict_Manager {
 		// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Small bounded query for one pet.
 		$q = new WP_Query(
 			array(
-				'post_type'              => 'vetpress_booking',
+				'post_type'              => 'kennelflow_vet_booking',
 				'post_status'            => 'publish',
 				'posts_per_page'         => 100,
 				'no_found_rows'          => true,
@@ -216,7 +216,7 @@ class KennelFlow_Vet_Resource_Conflict_Manager {
 	/**
 	 * Another non-cancelled clinical row for this exam room overlaps the interval.
 	 *
-	 * @param int    $exam_room_id vetpress_room post ID.
+	 * @param int    $exam_room_id kennelflow_vet_room post ID.
 	 * @param string $start_gmt    Start UTC mysql.
 	 * @param string $end_gmt      End UTC mysql.
 	 * @param int    $exclude_id   Clinical row to exclude.

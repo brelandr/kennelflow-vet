@@ -12,7 +12,7 @@ export default defineConfig(
 			emptyOutDir: false,
 			lib: {
 				entry: 'assets/src/booking-wizard.jsx',
-				name: 'VetPressBookingWizard',
+				name: 'KennelFlowVetBookingWizard',
 				formats: [ 'iife' ],
 				fileName: () => 'booking-wizard.js',
 			},

@@ -14,7 +14,7 @@ export default defineConfig(
 			emptyOutDir: false,
 			lib: {
 				entry: 'assets/src/admin-calendar.jsx',
-				name: 'VetPressAdminCalendar',
+				name: 'KennelFlowVetAdminCalendar',
 				formats: [ 'iife' ],
 				fileName: () => 'admin-calendar.js',
 			},

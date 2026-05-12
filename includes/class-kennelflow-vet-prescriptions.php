@@ -2,7 +2,7 @@
 /**
  * Prescription (Rx) rows in wp_{prefix}kf_prescriptions.
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -27,12 +27,12 @@ class KennelFlow_Vet_Prescriptions {
 
 		$pet_id = isset( $data['pet_id'] ) ? absint( $data['pet_id'] ) : 0;
 		if ( $pet_id < 1 || 'kf_pet' !== get_post_type( $pet_id ) ) {
-			return new WP_Error( 'vetpress_rx_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_rx_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
 		}
 
 		$drug = isset( $data['drug_name'] ) ? sanitize_text_field( (string) $data['drug_name'] ) : '';
 		if ( '' === $drug ) {
-			return new WP_Error( 'vetpress_rx_drug', __( 'Medication name is required.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_rx_drug', __( 'Medication name is required.', 'kennelflow-vet' ) );
 		}
 
 		$dosage = isset( $data['dosage'] ) ? sanitize_text_field( (string) $data['dosage'] ) : '';
@@ -45,7 +45,7 @@ class KennelFlow_Vet_Prescriptions {
 
 		$vet_id = isset( $data['vet_user_id'] ) ? absint( $data['vet_user_id'] ) : get_current_user_id();
 		if ( $vet_id < 1 ) {
-			return new WP_Error( 'vetpress_rx_vet', __( 'Could not determine prescribing user.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_rx_vet', __( 'Could not determine prescribing user.', 'kennelflow-vet' ) );
 		}
 
 		$status = isset( $data['status'] ) ? sanitize_key( (string) $data['status'] ) : self::STATUS_ACTIVE;
@@ -73,7 +73,7 @@ class KennelFlow_Vet_Prescriptions {
 		);
 
 		if ( false === $ok ) {
-			return new WP_Error( 'vetpress_rx_db', __( 'Could not save prescription.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_rx_db', __( 'Could not save prescription.', 'kennelflow-vet' ) );
 		}
 
 		$new_id = (int) $wpdb->insert_id;

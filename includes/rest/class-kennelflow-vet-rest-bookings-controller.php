@@ -2,7 +2,7 @@
 /**
  * REST: booking list/create/update for staff and integrations.
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -99,7 +99,7 @@ class KennelFlow_Vet_REST_Bookings_Controller extends WP_REST_Controller {
 
 		if ( ! is_user_logged_in() ) {
 			return new WP_Error(
-				'vetpress_rest_not_logged_in',
+				'kennelflow_vet_rest_not_logged_in',
 				__( 'You must be logged in to request a booking.', 'kennelflow-vet' ),
 				array( 'status' => 401 )
 			);
@@ -108,7 +108,7 @@ class KennelFlow_Vet_REST_Bookings_Controller extends WP_REST_Controller {
 		$pet_id = absint( $request->get_param( 'pet_id' ) );
 		if ( $pet_id < 1 ) {
 			return new WP_Error(
-				'vetpress_rest_need_pet',
+				'kennelflow_vet_rest_need_pet',
 				__( 'Choose a pet for this booking.', 'kennelflow-vet' ),
 				array( 'status' => 400 )
 			);
@@ -116,7 +116,7 @@ class KennelFlow_Vet_REST_Bookings_Controller extends WP_REST_Controller {
 
 		if ( ! KennelFlow_Vet_Roles::user_owns_pet( get_current_user_id(), $pet_id ) ) {
 			return new WP_Error(
-				'vetpress_rest_not_your_pet',
+				'kennelflow_vet_rest_not_your_pet',
 				__( 'That pet is not linked to your account.', 'kennelflow-vet' ),
 				array( 'status' => 403 )
 			);
@@ -199,12 +199,12 @@ class KennelFlow_Vet_REST_Bookings_Controller extends WP_REST_Controller {
 	 */
 	public function get_item( $request ) {
 		$id = absint( $request['id'] );
-		if ( $id < 1 || 'vetpress_booking' !== get_post_type( $id ) ) {
-			return new WP_Error( 'vetpress_not_found', __( 'Booking not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+		if ( $id < 1 || 'kennelflow_vet_booking' !== get_post_type( $id ) ) {
+			return new WP_Error( 'kennelflow_vet_not_found', __( 'Booking not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 		$item = $this->prepare_booking( $id );
 		if ( null === $item ) {
-			return new WP_Error( 'vetpress_not_found', __( 'Booking not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+			return new WP_Error( 'kennelflow_vet_not_found', __( 'Booking not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 		return rest_ensure_response( $item );
 	}
@@ -230,7 +230,7 @@ class KennelFlow_Vet_REST_Bookings_Controller extends WP_REST_Controller {
 		}
 
 		if ( $pet_id < 1 || ! KennelFlow_Vet_Pet_Types::is_emr_pet_post_id( $pet_id ) ) {
-			return new WP_Error( 'vetpress_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ), array( 'status' => 400 ) );
+			return new WP_Error( 'kennelflow_vet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ), array( 'status' => 400 ) );
 		}
 
 		$start_gmt = KennelFlow_Vet_Availability::parse_gmt_mysql( $start );
@@ -250,17 +250,17 @@ class KennelFlow_Vet_REST_Bookings_Controller extends WP_REST_Controller {
 		$location_term_id = 0;
 
 		if ( 'clinic' === $kind ) {
-			if ( $room_id > 0 && 'vetpress_room' !== get_post_type( $room_id ) ) {
-				return new WP_Error( 'vetpress_bad_room', __( 'Invalid room.', 'kennelflow-vet' ), array( 'status' => 400 ) );
+			if ( $room_id > 0 && 'kennelflow_vet_room' !== get_post_type( $room_id ) ) {
+				return new WP_Error( 'kennelflow_vet_bad_room', __( 'Invalid room.', 'kennelflow-vet' ), array( 'status' => 400 ) );
 			}
 		} else {
-			if ( $room_id < 1 || 'vetpress_room' !== get_post_type( $room_id ) ) {
-				return new WP_Error( 'vetpress_bad_room', __( 'Invalid room.', 'kennelflow-vet' ), array( 'status' => 400 ) );
+			if ( $room_id < 1 || 'kennelflow_vet_room' !== get_post_type( $room_id ) ) {
+				return new WP_Error( 'kennelflow_vet_bad_room', __( 'Invalid room.', 'kennelflow-vet' ), array( 'status' => 400 ) );
 			}
 
-			$terms = wp_get_post_terms( $room_id, 'vetpress_location', array( 'fields' => 'ids' ) );
+			$terms = wp_get_post_terms( $room_id, 'kennelflow_vet_location', array( 'fields' => 'ids' ) );
 			if ( is_wp_error( $terms ) || empty( $terms ) ) {
-				return new WP_Error( 'vetpress_room_no_location', __( 'Room has no location assigned.', 'kennelflow-vet' ), array( 'status' => 400 ) );
+				return new WP_Error( 'kennelflow_vet_room_no_location', __( 'Room has no location assigned.', 'kennelflow-vet' ), array( 'status' => 400 ) );
 			}
 			$location_term_id = (int) $terms[0];
 
@@ -270,7 +270,7 @@ class KennelFlow_Vet_REST_Bookings_Controller extends WP_REST_Controller {
 			}
 			if ( ! in_array( $room_id, $available, true ) ) {
 				return new WP_Error(
-					'vetpress_room_unavailable',
+					'kennelflow_vet_room_unavailable',
 					__( 'That room is not available for the selected interval.', 'kennelflow-vet' ),
 					array( 'status' => 409 )
 				);
@@ -309,7 +309,7 @@ class KennelFlow_Vet_REST_Bookings_Controller extends WP_REST_Controller {
 
 		$post_id = wp_insert_post(
 			array(
-				'post_type'   => 'vetpress_booking',
+				'post_type'   => 'kennelflow_vet_booking',
 				'post_status' => 'publish',
 				'post_title'  => $title,
 			),
@@ -363,8 +363,8 @@ class KennelFlow_Vet_REST_Bookings_Controller extends WP_REST_Controller {
 	 */
 	public function update_item( $request ) {
 		$id = absint( $request['id'] );
-		if ( $id < 1 || 'vetpress_booking' !== get_post_type( $id ) ) {
-			return new WP_Error( 'vetpress_not_found', __( 'Booking not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+		if ( $id < 1 || 'kennelflow_vet_booking' !== get_post_type( $id ) ) {
+			return new WP_Error( 'kennelflow_vet_not_found', __( 'Booking not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 
 		$status = $request->get_param( 'status' );
@@ -395,7 +395,7 @@ class KennelFlow_Vet_REST_Bookings_Controller extends WP_REST_Controller {
 			return null;
 		}
 		$post = get_post( $post_id );
-		if ( ! $post || 'vetpress_booking' !== $post->post_type ) {
+		if ( ! $post || 'kennelflow_vet_booking' !== $post->post_type ) {
 			return null;
 		}
 
@@ -465,7 +465,7 @@ class KennelFlow_Vet_REST_Bookings_Controller extends WP_REST_Controller {
 		 * @param array $data    Booking data.
 		 * @param int   $post_id Booking post ID.
 		 */
-		return apply_filters( 'vetpress_rest_booking_data', $data, $post_id );
+		return apply_filters( 'kennelflow_vet_rest_booking_data', $data, $post_id );
 	}
 
 	/**

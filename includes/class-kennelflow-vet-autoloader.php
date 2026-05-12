@@ -2,7 +2,7 @@
 /**
  * PSR-style autoload for KennelFlow_Vet_* classes.
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;

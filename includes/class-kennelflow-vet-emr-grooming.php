@@ -2,7 +2,7 @@
 /**
  * Grooming visit log (structured notes for timeline).
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -21,7 +21,7 @@ class KennelFlow_Vet_EMR_Grooming {
 	public static function get_for_pet( $pet_post_id ) {
 		$pet_post_id = absint( $pet_post_id );
 		if ( $pet_post_id < 1 ) {
-			return new WP_Error( 'vetpress_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
 		}
 
 		global $wpdb;
@@ -37,7 +37,7 @@ class KennelFlow_Vet_EMR_Grooming {
 		$rows = $wpdb->get_results( $sql, ARRAY_A );
 
 		if ( ! is_array( $rows ) ) {
-			return new WP_Error( 'vetpress_db_error', __( 'Could not load grooming records.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load grooming records.', 'kennelflow-vet' ) );
 		}
 
 		return $rows;
@@ -52,19 +52,19 @@ class KennelFlow_Vet_EMR_Grooming {
 	public static function insert( $args ) {
 		$pet_post_id = isset( $args['pet_post_id'] ) ? absint( $args['pet_post_id'] ) : 0;
 		if ( ! KennelFlow_Vet_Pet_Types::is_emr_pet_post_id( $pet_post_id ) ) {
-			return new WP_Error( 'vetpress_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
 		}
 
 		$notes = isset( $args['notes'] ) ? wp_kses_post( (string) $args['notes'] ) : '';
 		if ( '' === trim( wp_strip_all_tags( $notes ) ) ) {
-			return new WP_Error( 'vetpress_bad_input', __( 'Grooming notes are required.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_bad_input', __( 'Grooming notes are required.', 'kennelflow-vet' ) );
 		}
 
 		$performed = isset( $args['performed_gmt'] ) ? sanitize_text_field( (string) $args['performed_gmt'] ) : '';
 		if ( '' !== $performed ) {
 			$t = strtotime( $performed . ' UTC' );
 			if ( false === $t ) {
-				return new WP_Error( 'vetpress_bad_datetime', __( 'Invalid performed date.', 'kennelflow-vet' ) );
+				return new WP_Error( 'kennelflow_vet_bad_datetime', __( 'Invalid performed date.', 'kennelflow-vet' ) );
 			}
 			$performed = gmdate( 'Y-m-d H:i:s', $t );
 		} else {
@@ -73,7 +73,7 @@ class KennelFlow_Vet_EMR_Grooming {
 
 		$uid = get_current_user_id();
 		if ( $uid < 1 ) {
-			return new WP_Error( 'vetpress_no_user', __( 'A logged-in user is required.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_no_user', __( 'A logged-in user is required.', 'kennelflow-vet' ) );
 		}
 
 		global $wpdb;
@@ -94,7 +94,7 @@ class KennelFlow_Vet_EMR_Grooming {
 		);
 
 		if ( false === $ok ) {
-			return new WP_Error( 'vetpress_db_error', __( 'Could not save grooming record.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not save grooming record.', 'kennelflow-vet' ) );
 		}
 
 		$new_id = (int) $wpdb->insert_id;

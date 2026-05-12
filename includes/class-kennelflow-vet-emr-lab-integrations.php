@@ -2,7 +2,7 @@
 /**
  * Veterinary diagnostic lab integration registry (IDEXX, Zoetis Fuse, Heska, etc.).
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -38,7 +38,7 @@ class KennelFlow_Vet_EMR_Lab_Integrations {
 				'description'  => __( 'Integration points to pull analytes and panels into custom medical records.', 'kennelflow-vet' ),
 				'category'     => 'diagnostics',
 				'capabilities' => array( 'import', 'webhook', 'api' ),
-				'notes'        => __( 'Map vendor payloads to VetPress lab rows via the vetpress_lab_webhook_payload filter.', 'kennelflow-vet' ),
+				'notes'        => __( 'Map vendor payloads to KennelFlow Vet lab rows via the kennelflow_vet_lab_webhook_payload filter.', 'kennelflow-vet' ),
 			),
 		);
 
@@ -49,7 +49,7 @@ class KennelFlow_Vet_EMR_Lab_Integrations {
 		 *
 		 * @param array<string, array<string, mixed>> $providers Slug => metadata.
 		 */
-		return apply_filters( 'vetpress_lab_integration_providers', $providers );
+		return apply_filters( 'kennelflow_vet_lab_integration_providers', $providers );
 	}
 
 	/**
@@ -75,7 +75,7 @@ class KennelFlow_Vet_EMR_Lab_Integrations {
 	 */
 	public static function parse_default_webhook_payload( $data ) {
 		if ( ! is_array( $data ) ) {
-			return new WP_Error( 'vetpress_lab_webhook_payload', __( 'Invalid payload.', 'kennelflow-vet' ), array( 'status' => 400 ) );
+			return new WP_Error( 'kennelflow_vet_lab_webhook_payload', __( 'Invalid payload.', 'kennelflow-vet' ), array( 'status' => 400 ) );
 		}
 
 		$pet_post_id = 0;
@@ -85,8 +85,8 @@ class KennelFlow_Vet_EMR_Lab_Integrations {
 			$pet_post_id = absint( $data['pet_id'] );
 		}
 
-		if ( $pet_post_id < 1 || 'vetpress_pet' !== get_post_type( $pet_post_id ) ) {
-			return new WP_Error( 'vetpress_lab_webhook_payload', __( 'A valid pet_post_id is required.', 'kennelflow-vet' ), array( 'status' => 400 ) );
+		if ( $pet_post_id < 1 || 'kf_pet' !== get_post_type( $pet_post_id ) ) {
+			return new WP_Error( 'kennelflow_vet_lab_webhook_payload', __( 'A valid pet_post_id is required.', 'kennelflow-vet' ), array( 'status' => 400 ) );
 		}
 
 		$rows = array();
@@ -97,7 +97,7 @@ class KennelFlow_Vet_EMR_Lab_Integrations {
 		}
 
 		if ( empty( $rows ) || ! is_array( $rows ) ) {
-			return new WP_Error( 'vetpress_lab_webhook_payload', __( 'Payload must include rows or results.', 'kennelflow-vet' ), array( 'status' => 400 ) );
+			return new WP_Error( 'kennelflow_vet_lab_webhook_payload', __( 'Payload must include rows or results.', 'kennelflow-vet' ), array( 'status' => 400 ) );
 		}
 
 		return array(

@@ -129,8 +129,8 @@ function LoggedOutBookingGate( { cfg, i18n, kfRest } ) {
 	};
 
 	return (
-		<div className="vetpress-bw">
-			<div className="vetpress-bw-step vetpress-bw-logged-out">
+		<div className="kennelflow-vet-bw">
+			<div className="kennelflow-vet-bw-step kennelflow-vet-bw-logged-out">
 				<h3>Book boarding</h3>
 				<p>{ i18n.needLogin || 'Log in to continue.' }</p>
 				<p>
@@ -140,20 +140,20 @@ function LoggedOutBookingGate( { cfg, i18n, kfRest } ) {
 				</p>
 			</div>
 			{ kfRest ? (
-				<div className="vetpress-bw-step vetpress-bw-register">
+				<div className="kennelflow-vet-bw-step kennelflow-vet-bw-register">
 					<h3>{ i18n.createAccount || 'Create an account' }</h3>
-					<p className="vetpress-bw-muted">
+					<p className="kennelflow-vet-bw-muted">
 						{ i18n.registerIntro ||
 							'Create an account to book. We will email you a verification link.' }
 					</p>
-					{ regErr ? <p className="vetpress-bw-msg-error">{ regErr }</p> : null }
-					{ regOk ? <p className="vetpress-bw-msg-ok">{ regOk }</p> : null }
+					{ regErr ? <p className="kennelflow-vet-bw-msg-error">{ regErr }</p> : null }
+					{ regOk ? <p className="kennelflow-vet-bw-msg-ok">{ regOk }</p> : null }
 					{ ! regOk ? (
-						<form className="vetpress-bw-register-form" onSubmit={ submitRegister }>
-							<div className="vetpress-bw-field vetpress-bw-honeypot" aria-hidden="true">
-								<label htmlFor="vetpress-bw-trap">Leave blank</label>
+						<form className="kennelflow-vet-bw-register-form" onSubmit={ submitRegister }>
+							<div className="kennelflow-vet-bw-field kennelflow-vet-bw-honeypot" aria-hidden="true">
+								<label htmlFor="kennelflow-vet-bw-trap">Leave blank</label>
 								<input
-									id="vetpress-bw-trap"
+									id="kennelflow-vet-bw-trap"
 									type="text"
 									name="kf_trap"
 									value={ trap }
@@ -162,10 +162,10 @@ function LoggedOutBookingGate( { cfg, i18n, kfRest } ) {
 									autoComplete="off"
 								/>
 							</div>
-							<div className="vetpress-bw-field">
-								<label htmlFor="vetpress-bw-reg-first">First name</label>
+							<div className="kennelflow-vet-bw-field">
+								<label htmlFor="kennelflow-vet-bw-reg-first">First name</label>
 								<input
-									id="vetpress-bw-reg-first"
+									id="kennelflow-vet-bw-reg-first"
 									type="text"
 									value={ firstName }
 									onChange={ ( e ) => setFirstName( e.target.value ) }
@@ -173,10 +173,10 @@ function LoggedOutBookingGate( { cfg, i18n, kfRest } ) {
 									autoComplete="given-name"
 								/>
 							</div>
-							<div className="vetpress-bw-field">
-								<label htmlFor="vetpress-bw-reg-last">Last name</label>
+							<div className="kennelflow-vet-bw-field">
+								<label htmlFor="kennelflow-vet-bw-reg-last">Last name</label>
 								<input
-									id="vetpress-bw-reg-last"
+									id="kennelflow-vet-bw-reg-last"
 									type="text"
 									value={ lastName }
 									onChange={ ( e ) => setLastName( e.target.value ) }
@@ -184,10 +184,10 @@ function LoggedOutBookingGate( { cfg, i18n, kfRest } ) {
 									autoComplete="family-name"
 								/>
 							</div>
-							<div className="vetpress-bw-field">
-								<label htmlFor="vetpress-bw-reg-email">Email</label>
+							<div className="kennelflow-vet-bw-field">
+								<label htmlFor="kennelflow-vet-bw-reg-email">Email</label>
 								<input
-									id="vetpress-bw-reg-email"
+									id="kennelflow-vet-bw-reg-email"
 									type="email"
 									value={ email }
 									onChange={ ( e ) => setEmail( e.target.value ) }
@@ -195,10 +195,10 @@ function LoggedOutBookingGate( { cfg, i18n, kfRest } ) {
 									autoComplete="email"
 								/>
 							</div>
-							<div className="vetpress-bw-field">
-								<label htmlFor="vetpress-bw-reg-pass">Password</label>
+							<div className="kennelflow-vet-bw-field">
+								<label htmlFor="kennelflow-vet-bw-reg-pass">Password</label>
 								<input
-									id="vetpress-bw-reg-pass"
+									id="kennelflow-vet-bw-reg-pass"
 									type="password"
 									value={ password }
 									onChange={ ( e ) => setPassword( e.target.value ) }
@@ -207,7 +207,7 @@ function LoggedOutBookingGate( { cfg, i18n, kfRest } ) {
 									autoComplete="new-password"
 								/>
 							</div>
-							<p className="vetpress-bw-actions">
+							<p className="kennelflow-vet-bw-actions">
 								<button type="submit" className="button button-secondary" disabled={ regLoading }>
 									{ regLoading ? 'Creating…' : i18n.createAccount || 'Create an account' }
 								</button>
@@ -221,7 +221,7 @@ function LoggedOutBookingGate( { cfg, i18n, kfRest } ) {
 }
 
 function BookingWizard() {
-	const cfg = typeof window !== 'undefined' ? window.vetpressBookingWizard || {} : {};
+	const cfg = typeof window !== 'undefined' ? window.kennelflowVetBookingWizard || {} : {};
 	const i18n = cfg.i18n || {};
 	const kennelflowRestUrl = typeof cfg.kennelflowRestUrl === 'string' ? cfg.kennelflowRestUrl : '';
 	const complianceUploadUrl = typeof cfg.complianceUploadUrl === 'string' ? cfg.complianceUploadUrl : '';
@@ -873,8 +873,8 @@ function BookingWizard() {
 	}
 
 	return (
-		<div className="vetpress-bw">
-			<div className="vetpress-bw-steps" aria-hidden="true">
+		<div className="kennelflow-vet-bw">
+			<div className="kennelflow-vet-bw-steps" aria-hidden="true">
 				{ stepDefs.map( ( key, i ) => (
 					<span key={ key } className={ i === stepIndex ? 'is-active' : '' }>
 						{ stepLabels[ key ] || key }
@@ -882,16 +882,16 @@ function BookingWizard() {
 				) ) }
 			</div>
 
-			{ err ? <p className="vetpress-bw-msg-error">{ err }</p> : null }
-			{ ok && currentStep !== 'done' ? <p className="vetpress-bw-msg-ok">{ ok }</p> : null }
+			{ err ? <p className="kennelflow-vet-bw-msg-error">{ err }</p> : null }
+			{ ok && currentStep !== 'done' ? <p className="kennelflow-vet-bw-msg-ok">{ ok }</p> : null }
 
 			{ currentStep === 'location' && (
-				<div className="vetpress-bw-step">
+				<div className="kennelflow-vet-bw-step">
 					<h3>Location</h3>
-					<div className="vetpress-bw-field">
-						<label htmlFor="vetpress-bw-loc">Facility</label>
+					<div className="kennelflow-vet-bw-field">
+						<label htmlFor="kennelflow-vet-bw-loc">Facility</label>
 						<select
-							id="vetpress-bw-loc"
+							id="kennelflow-vet-bw-loc"
 							value={ locationKey }
 							onChange={ ( e ) => setLocationKey( e.target.value ) }
 						>
@@ -903,7 +903,7 @@ function BookingWizard() {
 							) ) }
 						</select>
 					</div>
-					<div className="vetpress-bw-actions">
+					<div className="kennelflow-vet-bw-actions">
 						<button type="button" className="button button-primary" onClick={ () => setStepIndex( stepDefs.indexOf( 'pet' ) ) } disabled={ ! locationKey }>
 							Next
 						</button>
@@ -912,11 +912,11 @@ function BookingWizard() {
 			) }
 
 			{ currentStep === 'pet' && (
-				<div className="vetpress-bw-step">
+				<div className="kennelflow-vet-bw-step">
 					<h3>Pet</h3>
-					<div className="vetpress-bw-field">
-						<label htmlFor="vetpress-bw-pet">Your pet</label>
-						<select id="vetpress-bw-pet" value={ petId } onChange={ ( e ) => setPetId( parseInt( e.target.value, 10 ) || 0 ) }>
+					<div className="kennelflow-vet-bw-field">
+						<label htmlFor="kennelflow-vet-bw-pet">Your pet</label>
+						<select id="kennelflow-vet-bw-pet" value={ petId } onChange={ ( e ) => setPetId( parseInt( e.target.value, 10 ) || 0 ) }>
 							<option value={ 0 }>— Select —</option>
 							{ pets.map( ( p ) => (
 								<option key={ p.id } value={ p.id }>
@@ -926,11 +926,11 @@ function BookingWizard() {
 						</select>
 					</div>
 					{ kennelflowRestUrl ? (
-						<form className="vetpress-bw-add-pet" onSubmit={ submitAddPet }>
-							<div className="vetpress-bw-field">
-								<label htmlFor="vetpress-bw-new-pet">Add a pet</label>
+						<form className="kennelflow-vet-bw-add-pet" onSubmit={ submitAddPet }>
+							<div className="kennelflow-vet-bw-field">
+								<label htmlFor="kennelflow-vet-bw-new-pet">Add a pet</label>
 								<input
-									id="vetpress-bw-new-pet"
+									id="kennelflow-vet-bw-new-pet"
 									type="text"
 									autoComplete="off"
 									placeholder="Pet name"
@@ -939,7 +939,7 @@ function BookingWizard() {
 									maxLength={ 200 }
 								/>
 							</div>
-							<div className="vetpress-bw-actions">
+							<div className="kennelflow-vet-bw-actions">
 								<button type="submit" className="button button-secondary" disabled={ addPetLoading || ! newPetName.trim() }>
 									{ addPetLoading ? 'Adding…' : 'Add pet' }
 								</button>
@@ -947,13 +947,13 @@ function BookingWizard() {
 						</form>
 					) : null }
 					{ petId > 0 && kennelflowRestUrl ? (
-						<div className="vetpress-bw-compliance">
-							<h4 className="vetpress-bw-compliance-heading">Vaccinations and records</h4>
-							{ complianceLoading ? <p className="vetpress-bw-muted">Loading requirements…</p> : null }
-							{ complianceErr ? <p className="vetpress-bw-msg-error">{ complianceErr }</p> : null }
+						<div className="kennelflow-vet-bw-compliance">
+							<h4 className="kennelflow-vet-bw-compliance-heading">Vaccinations and records</h4>
+							{ complianceLoading ? <p className="kennelflow-vet-bw-muted">Loading requirements…</p> : null }
+							{ complianceErr ? <p className="kennelflow-vet-bw-msg-error">{ complianceErr }</p> : null }
 							{ ! complianceLoading && ! complianceErr && complianceVaccines.length < 1 ? (
-								<div className="vetpress-bw-compliance-empty">
-									<p className="vetpress-bw-muted">
+								<div className="kennelflow-vet-bw-compliance-empty">
+									<p className="kennelflow-vet-bw-muted">
 										Your facility has not set which vaccination records are required for boarding yet, or the
 										list is empty. Ask the facility to configure{' '}
 										<strong>KennelFlow Hub → Compliance Rules</strong> (general required vaccines, or the
@@ -962,14 +962,14 @@ function BookingWizard() {
 										staff review.
 									</p>
 									{ complianceUploadUrl ? (
-										<p className="vetpress-bw-muted">
+										<p className="kennelflow-vet-bw-muted">
 											If requirements are configured but you still see this message, refresh the page
 											after your facility saves settings.
 										</p>
 									) : null }
 								</div>
 							) : null }
-							<ul className="vetpress-bw-compliance-list">
+							<ul className="kennelflow-vet-bw-compliance-list">
 								{ complianceVaccines.map( ( row ) => {
 									const st = typeof row.state === 'string' ? row.state : '';
 									const rowKey =
@@ -989,30 +989,30 @@ function BookingWizard() {
 										complianceUploadAvailable && complianceUploadUrl && st !== 'valid';
 									const busy = rowKey && uploadingNorm === rowKey;
 									return (
-										<li key={ rowKey || row.label } className="vetpress-bw-compliance-row">
-											<div className="vetpress-bw-compliance-row-head">
-												<span className="vetpress-bw-compliance-label">{ row.label }</span>
+										<li key={ rowKey || row.label } className="kennelflow-vet-bw-compliance-row">
+											<div className="kennelflow-vet-bw-compliance-row-head">
+												<span className="kennelflow-vet-bw-compliance-label">{ row.label }</span>
 												<span
 													className={
-														'vetpress-bw-compliance-badge vetpress-bw-compliance-badge--' + badgeSuffix
+														'kennelflow-vet-bw-compliance-badge kennelflow-vet-bw-compliance-badge--' + badgeSuffix
 													}
 												>
 													{ stateBadgeText[ st ] || st }
 												</span>
 											</div>
 											{ canUpload ? (
-												<div className="vetpress-bw-compliance-upload">
+												<div className="kennelflow-vet-bw-compliance-upload">
 													<input
 														type="file"
 														accept=".pdf,image/png,image/jpeg,application/pdf"
 														disabled={ busy }
-														className="vetpress-bw-compliance-file"
+														className="kennelflow-vet-bw-compliance-file"
 														onChange={ ( e ) => {
 															const input = e.target;
 															uploadComplianceDoc( row, input );
 														} }
 													/>
-													{ busy ? <span className="vetpress-bw-muted">Uploading…</span> : null }
+													{ busy ? <span className="kennelflow-vet-bw-muted">Uploading…</span> : null }
 												</div>
 											) : null }
 										</li>
@@ -1021,7 +1021,7 @@ function BookingWizard() {
 							</ul>
 						</div>
 					) : null }
-					<div className="vetpress-bw-actions">
+					<div className="kennelflow-vet-bw-actions">
 						{ stepDefs.indexOf( 'location' ) >= 0 ? (
 							<button
 								type="button"
@@ -1048,22 +1048,22 @@ function BookingWizard() {
 			) }
 
 			{ currentStep === 'provider' && allowProvider && (
-				<div className="vetpress-bw-step">
+				<div className="kennelflow-vet-bw-step">
 					<h3>Choose Your Provider</h3>
 					<p className="description">Select a veterinarian or choose any available provider.</p>
-					{ providersLoading ? <p className="vetpress-bw-muted">Loading providers…</p> : null }
-					{ providersErr ? <p className="vetpress-bw-msg-error">{ providersErr }</p> : null }
-					<div className="vetpress-bw-provider-grid" role="radiogroup" aria-label="Provider">
+					{ providersLoading ? <p className="kennelflow-vet-bw-muted">Loading providers…</p> : null }
+					{ providersErr ? <p className="kennelflow-vet-bw-msg-error">{ providersErr }</p> : null }
+					<div className="kennelflow-vet-bw-provider-grid" role="radiogroup" aria-label="Provider">
 						<button
 							type="button"
 							className={
-								'vetpress-bw-provider-card vetpress-bw-provider-card--any' +
+								'kennelflow-vet-bw-provider-card kennelflow-vet-bw-provider-card--any' +
 								( clinicianId === 0 ? ' is-selected' : '' )
 							}
 							onClick={ () => setClinicianId( 0 ) }
 						>
-							<span className="vetpress-bw-provider-card-title">No Preference / Any Available</span>
-							<span className="vetpress-bw-provider-card-sub">We will assign an available clinician.</span>
+							<span className="kennelflow-vet-bw-provider-card-title">No Preference / Any Available</span>
+							<span className="kennelflow-vet-bw-provider-card-sub">We will assign an available clinician.</span>
 						</button>
 						{ providers.map( ( doc ) => {
 							const spec =
@@ -1083,7 +1083,7 @@ function BookingWizard() {
 									role="button"
 									tabIndex={ 0 }
 									className={
-										'vetpress-bw-provider-card vetpress-bw-provider-card--clinician' +
+										'kennelflow-vet-bw-provider-card kennelflow-vet-bw-provider-card--clinician' +
 										( clinicianId === doc.id ? ' is-selected' : '' )
 									}
 									onClick={ () => setClinicianId( doc.id ) }
@@ -1096,7 +1096,7 @@ function BookingWizard() {
 								>
 									{ doc.avatar_url ? (
 										<img
-											className="vetpress-bw-provider-avatar"
+											className="kennelflow-vet-bw-provider-avatar"
 											src={ doc.avatar_url }
 											alt=""
 											width="48"
@@ -1105,23 +1105,23 @@ function BookingWizard() {
 										/>
 									) : (
 										<span
-											className="vetpress-bw-provider-avatar vetpress-bw-provider-avatar-placeholder"
+											className="kennelflow-vet-bw-provider-avatar kennelflow-vet-bw-provider-avatar-placeholder"
 											aria-hidden="true"
 										/>
 									) }
-									<span className="vetpress-bw-provider-card-title">
+									<span className="kennelflow-vet-bw-provider-card-title">
 										{ doc.name || 'Provider #' + doc.id }
 									</span>
 									{ spec ? (
-										<span className="vetpress-bw-provider-specialties">{ spec }</span>
+										<span className="kennelflow-vet-bw-provider-specialties">{ spec }</span>
 									) : null }
 									{ bioPrev.preview ? (
-										<p className="vetpress-bw-provider-bio-preview">{ bioPrev.preview }</p>
+										<p className="kennelflow-vet-bw-provider-bio-preview">{ bioPrev.preview }</p>
 									) : null }
 									{ showReadFull ? (
 										<button
 											type="button"
-											className="vetpress-bw-provider-read-bio"
+											className="kennelflow-vet-bw-provider-read-bio"
 											onClick={ ( e ) => {
 												e.stopPropagation();
 												setBioModal( {
@@ -1137,7 +1137,7 @@ function BookingWizard() {
 							);
 						} ) }
 					</div>
-					<div className="vetpress-bw-actions">
+					<div className="kennelflow-vet-bw-actions">
 						<button type="button" className="button" onClick={ () => setStepIndex( stepDefs.indexOf( 'pet' ) ) }>
 							Back
 						</button>
@@ -1149,27 +1149,27 @@ function BookingWizard() {
 			) }
 
 			{ currentStep === 'dates' && (
-				<div className="vetpress-bw-step">
+				<div className="kennelflow-vet-bw-step">
 					<h3>Dates (your local time)</h3>
-					<div className="vetpress-bw-field">
-						<label htmlFor="vetpress-bw-start">Check-in</label>
+					<div className="kennelflow-vet-bw-field">
+						<label htmlFor="kennelflow-vet-bw-start">Check-in</label>
 						<input
-							id="vetpress-bw-start"
+							id="kennelflow-vet-bw-start"
 							type="datetime-local"
 							value={ startLocal }
 							onChange={ ( e ) => setStartLocal( e.target.value ) }
 						/>
 					</div>
-					<div className="vetpress-bw-field">
-						<label htmlFor="vetpress-bw-end">Check-out</label>
+					<div className="kennelflow-vet-bw-field">
+						<label htmlFor="kennelflow-vet-bw-end">Check-out</label>
 						<input
-							id="vetpress-bw-end"
+							id="kennelflow-vet-bw-end"
 							type="datetime-local"
 							value={ endLocal }
 							onChange={ ( e ) => setEndLocal( e.target.value ) }
 						/>
 					</div>
-					<div className="vetpress-bw-actions">
+					<div className="kennelflow-vet-bw-actions">
 						<button
 							type="button"
 							className="button"
@@ -1187,14 +1187,14 @@ function BookingWizard() {
 			) }
 
 			{ currentStep === 'room' && (
-				<div className="vetpress-bw-step">
+				<div className="kennelflow-vet-bw-step">
 					<h3>Choose a room</h3>
-					<div className="vetpress-bw-room-list">
+					<div className="kennelflow-vet-bw-room-list">
 						{ availRooms.map( ( rm ) => (
 							<label key={ rm.id }>
 								<input
 									type="radio"
-									name="vetpress-bw-room"
+									name="kennelflow-vet-bw-room"
 									checked={ roomId === rm.id }
 									onChange={ () => setRoomId( rm.id ) }
 								/>{ ' ' }
@@ -1202,7 +1202,7 @@ function BookingWizard() {
 							</label>
 						) ) }
 					</div>
-					<div className="vetpress-bw-actions">
+					<div className="kennelflow-vet-bw-actions">
 						<button type="button" className="button" onClick={ () => setStepIndex( stepDefs.indexOf( 'dates' ) ) }>
 							Back
 						</button>
@@ -1219,16 +1219,16 @@ function BookingWizard() {
 			) }
 
 			{ currentStep === 'addons' && (
-				<div className="vetpress-bw-step">
+				<div className="kennelflow-vet-bw-step">
 					<h3>Add-ons, Boarding &amp; notes</h3>
-					{ boardingConfigErr ? <p className="vetpress-bw-msg-error">{ boardingConfigErr }</p> : null }
+					{ boardingConfigErr ? <p className="kennelflow-vet-bw-msg-error">{ boardingConfigErr }</p> : null }
 					{ boardingConfig ? (
-						<div className="vetpress-bw-boarding">
+						<div className="kennelflow-vet-bw-boarding">
 							<h4>Boarding options</h4>
-							<div className="vetpress-bw-field">
-								<label htmlFor="vetpress-bw-pet-size">Pet size (for rate)</label>
+							<div className="kennelflow-vet-bw-field">
+								<label htmlFor="kennelflow-vet-bw-pet-size">Pet size (for rate)</label>
 								<select
-									id="vetpress-bw-pet-size"
+									id="kennelflow-vet-bw-pet-size"
 									value={ petSize }
 									onChange={ ( e ) => setPetSize( e.target.value ) }
 								>
@@ -1237,10 +1237,10 @@ function BookingWizard() {
 									<option value="large">Large</option>
 								</select>
 							</div>
-							<div className="vetpress-bw-field">
-								<label htmlFor="vetpress-bw-pet-count">Number of pets</label>
+							<div className="kennelflow-vet-bw-field">
+								<label htmlFor="kennelflow-vet-bw-pet-count">Number of pets</label>
 								<input
-									id="vetpress-bw-pet-count"
+									id="kennelflow-vet-bw-pet-count"
 									type="number"
 									min={ 1 }
 									max={ 20 }
@@ -1296,12 +1296,12 @@ function BookingWizard() {
 									</label>
 								</p>
 							) : null }
-							{ boardingQuoteLoading ? <p className="vetpress-bw-muted">Updating estimate…</p> : null }
-							{ boardingQuoteErr ? <p className="vetpress-bw-msg-error">{ boardingQuoteErr }</p> : null }
+							{ boardingQuoteLoading ? <p className="kennelflow-vet-bw-muted">Updating estimate…</p> : null }
+							{ boardingQuoteErr ? <p className="kennelflow-vet-bw-msg-error">{ boardingQuoteErr }</p> : null }
 							{ boardingQuote && boardingQuote.line_items ? (
-								<div className="vetpress-bw-quote">
+								<div className="kennelflow-vet-bw-quote">
 									<h5>Estimated total</h5>
-									<ul className="vetpress-bw-quote-lines">
+									<ul className="kennelflow-vet-bw-quote-lines">
 										{ boardingQuote.line_items.map( ( li, idx ) => (
 											<li key={ idx }>
 												{ li.label || li.code }: { li.total != null ? li.total : '' }{ ' ' }
@@ -1316,7 +1316,7 @@ function BookingWizard() {
 											{ boardingQuote.discount_label ? ' (' + boardingQuote.discount_label + ')' : '' }
 										</p>
 									) : null }
-									<p className="vetpress-bw-quote-total">
+									<p className="kennelflow-vet-bw-quote-total">
 										<strong>
 											Total: { boardingQuote.total != null ? boardingQuote.total : '—' }{ ' ' }
 											{ boardingQuote.currency || '' }
@@ -1327,32 +1327,32 @@ function BookingWizard() {
 						</div>
 					) : null }
 					{ boardingConfig && boardingConfig.boarding_intake_form_enabled ? (
-						<div className="vetpress-bw-intake">
+						<div className="kennelflow-vet-bw-intake">
 							<h4>Intake</h4>
-							<div className="vetpress-bw-field">
-								<label htmlFor="vetpress-bw-em-name">Emergency contact name</label>
+							<div className="kennelflow-vet-bw-field">
+								<label htmlFor="kennelflow-vet-bw-em-name">Emergency contact name</label>
 								<input
-									id="vetpress-bw-em-name"
+									id="kennelflow-vet-bw-em-name"
 									type="text"
 									value={ intakeEmergencyName }
 									onChange={ ( e ) => setIntakeEmergencyName( e.target.value ) }
 									autoComplete="name"
 								/>
 							</div>
-							<div className="vetpress-bw-field">
-								<label htmlFor="vetpress-bw-em-phone">Emergency contact phone</label>
+							<div className="kennelflow-vet-bw-field">
+								<label htmlFor="kennelflow-vet-bw-em-phone">Emergency contact phone</label>
 								<input
-									id="vetpress-bw-em-phone"
+									id="kennelflow-vet-bw-em-phone"
 									type="tel"
 									value={ intakeEmergencyPhone }
 									onChange={ ( e ) => setIntakeEmergencyPhone( e.target.value ) }
 									autoComplete="tel"
 								/>
 							</div>
-							<div className="vetpress-bw-field">
-								<label htmlFor="vetpress-bw-intake-notes">Special instructions</label>
+							<div className="kennelflow-vet-bw-field">
+								<label htmlFor="kennelflow-vet-bw-intake-notes">Special instructions</label>
 								<textarea
-									id="vetpress-bw-intake-notes"
+									id="kennelflow-vet-bw-intake-notes"
 									rows={ 3 }
 									value={ intakeSpecial }
 									onChange={ ( e ) => setIntakeSpecial( e.target.value ) }
@@ -1361,7 +1361,7 @@ function BookingWizard() {
 						</div>
 					) : null }
 					{ boardingConfig && boardingConfig.boarding_interview_enabled ? (
-						<div className="vetpress-bw-interview">
+						<div className="kennelflow-vet-bw-interview">
 							<p>
 								<label>
 									<input
@@ -1373,16 +1373,16 @@ function BookingWizard() {
 								</label>
 							</p>
 							{ boardingConfig.boarding_interview_instructions ? (
-								<p className="vetpress-bw-muted">{ boardingConfig.boarding_interview_instructions }</p>
+								<p className="kennelflow-vet-bw-muted">{ boardingConfig.boarding_interview_instructions }</p>
 							) : null }
 						</div>
 					) : null }
 					<p className="description">Optional grooming or special requests (included in the booking title).</p>
-					<div className="vetpress-bw-field">
-						<label htmlFor="vetpress-bw-notes">Notes</label>
-						<textarea id="vetpress-bw-notes" rows={ 4 } value={ notes } onChange={ ( e ) => setNotes( e.target.value ) } />
+					<div className="kennelflow-vet-bw-field">
+						<label htmlFor="kennelflow-vet-bw-notes">Notes</label>
+						<textarea id="kennelflow-vet-bw-notes" rows={ 4 } value={ notes } onChange={ ( e ) => setNotes( e.target.value ) } />
 					</div>
-					<div className="vetpress-bw-actions">
+					<div className="kennelflow-vet-bw-actions">
 						<button type="button" className="button" onClick={ () => setStepIndex( stepDefs.indexOf( 'room' ) ) }>
 							Back
 						</button>
@@ -1394,9 +1394,9 @@ function BookingWizard() {
 			) }
 
 			{ currentStep === 'done' && (
-				<div className="vetpress-bw-step">
+				<div className="kennelflow-vet-bw-step">
 					<h3>Thank you</h3>
-					<p className="vetpress-bw-msg-ok">{ ok }</p>
+					<p className="kennelflow-vet-bw-msg-ok">{ ok }</p>
 					{ checkoutUrl ? (
 						<p>
 							<a className="button button-primary" href={ checkoutUrl }>
@@ -1410,26 +1410,26 @@ function BookingWizard() {
 			{ bioModal && typeof document !== 'undefined'
 				? createPortal(
 						<div
-							className="vetpress-bw-provider-bio-modal"
+							className="kennelflow-vet-bw-provider-bio-modal"
 							role="dialog"
 							aria-modal="true"
-							aria-labelledby="vetpress-bw-bio-modal-title"
+							aria-labelledby="kennelflow-vet-bw-bio-modal-title"
 						>
 							<button
 								type="button"
-								className="vetpress-bw-provider-bio-modal-backdrop"
+								className="kennelflow-vet-bw-provider-bio-modal-backdrop"
 								aria-label="Close"
 								onClick={ () => setBioModal( null ) }
 							/>
-							<div className="vetpress-bw-provider-bio-modal-panel">
-								<h4 id="vetpress-bw-bio-modal-title" className="vetpress-bw-provider-bio-modal-title">
+							<div className="kennelflow-vet-bw-provider-bio-modal-panel">
+								<h4 id="kennelflow-vet-bw-bio-modal-title" className="kennelflow-vet-bw-provider-bio-modal-title">
 									{ bioModal.name }
 								</h4>
 								<div
-									className="vetpress-bw-provider-bio-modal-body"
+									className="kennelflow-vet-bw-provider-bio-modal-body"
 									dangerouslySetInnerHTML={ { __html: bioModal.html } }
 								/>
-								<div className="vetpress-bw-provider-bio-modal-actions">
+								<div className="kennelflow-vet-bw-provider-bio-modal-actions">
 									<button
 										type="button"
 										className="button button-primary"
@@ -1447,7 +1447,7 @@ function BookingWizard() {
 	);
 }
 
-const wRoot = document.getElementById( 'vetpress-booking-wizard-root' );
+const wRoot = document.getElementById( 'kennelflow-vet-booking-wizard-root' );
 if ( wRoot ) {
 	createRoot( wRoot ).render( <BookingWizard /> );
 }

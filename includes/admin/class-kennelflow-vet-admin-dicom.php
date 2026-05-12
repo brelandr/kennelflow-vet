@@ -2,7 +2,7 @@
 /**
  * DICOM viewer: admin assets and meta box on pet profiles.
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -15,7 +15,7 @@ class KennelFlow_Vet_Admin_DICOM {
 	/**
 	 * Script handle for the built React bundle.
 	 */
-	const SCRIPT_HANDLE = 'vetpress-dicom-viewer';
+	const SCRIPT_HANDLE = 'kennelflow-vet-dicom-viewer';
 
 	/**
 	 * Register hooks.
@@ -128,7 +128,7 @@ class KennelFlow_Vet_Admin_DICOM {
 		}
 
 		add_meta_box(
-			'vetpress_dicom_viewer',
+			'kennelflow_vet_dicom_viewer',
 			__( 'X-Ray / DICOM', 'kennelflow-vet' ),
 			array( __CLASS__, 'render_meta_box' ),
 			'kf_pet',
@@ -147,7 +147,7 @@ class KennelFlow_Vet_Admin_DICOM {
 		if ( ! $post instanceof WP_Post ) {
 			return;
 		}
-		echo '<div id="vetpress-dicom-root" class="vetpress-dicom-root" aria-live="polite"></div>';
+		echo '<div id="kennelflow-vet-dicom-root" class="kennelflow-vet-dicom-root" aria-live="polite"></div>';
 		echo '<p class="description">';
 		esc_html_e( 'DICOM files uploaded from the EMR or medical uploader appear here. Use View X-Ray to open the viewer.', 'kennelflow-vet' );
 		echo '</p>';
@@ -200,7 +200,7 @@ class KennelFlow_Vet_Admin_DICOM {
 		}
 
 		wp_register_script(
-			'vetpress-cornerstone-core',
+			'kennelflow-vet-cornerstone-core',
 			$vendor_base . 'cornerstone.min.js',
 			array(),
 			$cornerstone_ver,
@@ -208,7 +208,7 @@ class KennelFlow_Vet_Admin_DICOM {
 		);
 
 		wp_register_script(
-			'vetpress-dicom-parser',
+			'kennelflow-vet-dicom-parser',
 			$vendor_base . 'dicomParser.min.js',
 			array(),
 			$dicom_parser_ver,
@@ -216,17 +216,17 @@ class KennelFlow_Vet_Admin_DICOM {
 		);
 
 		wp_register_script(
-			'vetpress-cornerstone-wado',
+			'kennelflow-vet-cornerstone-wado',
 			$vendor_base . 'cornerstoneWADOImageLoader.bundle.min.js',
-			array( 'vetpress-cornerstone-core', 'vetpress-dicom-parser' ),
+			array( 'kennelflow-vet-cornerstone-core', 'kennelflow-vet-dicom-parser' ),
 			$wado_ver,
 			true
 		);
 
 		wp_register_script(
-			'vetpress-cornerstone-wado-init',
-			KENNELFLOW_VET_PLUGIN_URL . 'assets/js/vetpress-cornerstone-wado-init.js',
-			array( 'vetpress-cornerstone-wado' ),
+			'kennelflow-vet-cornerstone-wado-init',
+			KENNELFLOW_VET_PLUGIN_URL . 'assets/js/kennelflow-vet-cornerstone-wado-init.js',
+			array( 'kennelflow-vet-cornerstone-wado' ),
 			KENNELFLOW_VET_VERSION,
 			true
 		);
@@ -251,14 +251,14 @@ class KennelFlow_Vet_Admin_DICOM {
 		wp_register_script(
 			self::SCRIPT_HANDLE,
 			KENNELFLOW_VET_PLUGIN_URL . 'assets/dist/dicom-viewer.js',
-			array( 'vetpress-cornerstone-wado-init' ),
+			array( 'kennelflow-vet-cornerstone-wado-init' ),
 			KENNELFLOW_VET_VERSION,
 			true
 		);
 
 		wp_localize_script(
 			self::SCRIPT_HANDLE,
-			'vetpressDicom',
+			'kennelflowVetDicom',
 			array(
 				'petId'       => $pet_id,
 				'attachments' => $attachments,
@@ -282,7 +282,7 @@ class KennelFlow_Vet_Admin_DICOM {
 
 		if ( is_readable( $css ) ) {
 			wp_enqueue_style(
-				'vetpress-dicom-viewer',
+				'kennelflow-vet-dicom-viewer',
 				KENNELFLOW_VET_PLUGIN_URL . 'assets/dist/dicom-viewer.css',
 				array(),
 				KENNELFLOW_VET_VERSION

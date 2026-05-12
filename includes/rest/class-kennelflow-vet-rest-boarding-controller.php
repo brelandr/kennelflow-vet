@@ -2,7 +2,7 @@
 /**
  * REST: boarding config and quote preview for logged-in owners (wizard).
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -73,7 +73,7 @@ class KennelFlow_Vet_REST_Boarding_Controller extends WP_REST_Controller {
 	public function permissions_logged_in() {
 		if ( ! is_user_logged_in() ) {
 			return new WP_Error(
-				'vetpress_rest_not_logged_in',
+				'kennelflow_vet_rest_not_logged_in',
 				__( 'You must be logged in.', 'kennelflow-vet' ),
 				array( 'status' => 401 )
 			);
@@ -90,11 +90,11 @@ class KennelFlow_Vet_REST_Boarding_Controller extends WP_REST_Controller {
 	public function get_config( $request ) {
 		$id = absint( $request->get_param( 'location_id' ) );
 		if ( $id < 1 ) {
-			return new WP_Error( 'vetpress_bad_location', __( 'Invalid location.', 'kennelflow-vet' ), array( 'status' => 400 ) );
+			return new WP_Error( 'kennelflow_vet_bad_location', __( 'Invalid location.', 'kennelflow-vet' ), array( 'status' => 400 ) );
 		}
-		$term = get_term( $id, 'vetpress_location' );
+		$term = get_term( $id, 'kennelflow_vet_location' );
 		if ( ! $term instanceof WP_Term || is_wp_error( $term ) ) {
-			return new WP_Error( 'vetpress_unknown_location', __( 'Unknown location.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+			return new WP_Error( 'kennelflow_vet_unknown_location', __( 'Unknown location.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 
 		$s = KennelFlow_Vet_Facility_Settings::get_for_location( $id );
@@ -150,11 +150,11 @@ class KennelFlow_Vet_REST_Boarding_Controller extends WP_REST_Controller {
 	public function post_quote( $request ) {
 		$id = absint( $request->get_param( 'location_id' ) );
 		if ( $id < 1 ) {
-			return new WP_Error( 'vetpress_bad_location', __( 'Invalid location.', 'kennelflow-vet' ), array( 'status' => 400 ) );
+			return new WP_Error( 'kennelflow_vet_bad_location', __( 'Invalid location.', 'kennelflow-vet' ), array( 'status' => 400 ) );
 		}
-		$term = get_term( $id, 'vetpress_location' );
+		$term = get_term( $id, 'kennelflow_vet_location' );
 		if ( ! $term instanceof WP_Term || is_wp_error( $term ) ) {
-			return new WP_Error( 'vetpress_unknown_location', __( 'Unknown location.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+			return new WP_Error( 'kennelflow_vet_unknown_location', __( 'Unknown location.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 
 		$start = $request->get_param( 'start' );

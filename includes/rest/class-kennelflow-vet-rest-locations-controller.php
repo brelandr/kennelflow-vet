@@ -2,7 +2,7 @@
 /**
  * REST: list location terms for rooms.
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -97,7 +97,7 @@ class KennelFlow_Vet_REST_Locations_Controller extends WP_REST_Controller {
 		}
 
 		$bust = KennelFlow_Vet_Cache::get_locations_bust();
-		$key  = 'vetpress_locations_' . $bust . '_' . $page . '_' . $per_page;
+		$key  = 'kennelflow_vet_locations_' . $bust . '_' . $page . '_' . $per_page;
 
 		$cached = wp_cache_get( $key, KennelFlow_Vet_Cache::OBJECT_CACHE_GROUP_LOCATIONS );
 		if ( false !== $cached && is_array( $cached ) && isset( $cached['items'], $cached['total'], $cached['total_pages'] ) ) {
@@ -110,7 +110,7 @@ class KennelFlow_Vet_REST_Locations_Controller extends WP_REST_Controller {
 			 *
 			 * @param array $out Locations payload.
 			 */
-			$out = apply_filters( 'vetpress_rest_locations_response', $out );
+			$out = apply_filters( 'kennelflow_vet_rest_locations_response', $out );
 
 			$response = rest_ensure_response( $out );
 			$response->header( 'X-WP-Total', (int) $cached['total'] );
@@ -121,7 +121,7 @@ class KennelFlow_Vet_REST_Locations_Controller extends WP_REST_Controller {
 
 		$total_raw = wp_count_terms(
 			array(
-				'taxonomy'   => 'vetpress_location',
+				'taxonomy'   => 'kennelflow_vet_location',
 				'hide_empty' => false,
 			)
 		);
@@ -134,7 +134,7 @@ class KennelFlow_Vet_REST_Locations_Controller extends WP_REST_Controller {
 
 		$terms = get_terms(
 			array(
-				'taxonomy'   => 'vetpress_location',
+				'taxonomy'   => 'kennelflow_vet_location',
 				'hide_empty' => false,
 				'number'     => $per_page,
 				'offset'     => ( $page - 1 ) * $per_page,
@@ -178,7 +178,7 @@ class KennelFlow_Vet_REST_Locations_Controller extends WP_REST_Controller {
 		 *
 		 * @param array $out Locations payload.
 		 */
-		$out = apply_filters( 'vetpress_rest_locations_response', $out );
+		$out = apply_filters( 'kennelflow_vet_rest_locations_response', $out );
 
 		$response = rest_ensure_response( $out );
 		$response->header( 'X-WP-Total', $total );

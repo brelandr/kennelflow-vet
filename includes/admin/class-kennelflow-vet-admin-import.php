@@ -2,7 +2,7 @@
 /**
  * Admin: CSV migration (map columns → owners & pets).
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -12,11 +12,11 @@ defined( 'ABSPATH' ) || exit;
  */
 class KennelFlow_Vet_Admin_Import {
 
-	const TRANSIENT_PREFIX = 'vetpress_csv_upload_';
+	const TRANSIENT_PREFIX = 'kennelflow_vet_csv_upload_';
 
-	const NONCE_UPLOAD = 'vetpress_import_upload';
+	const NONCE_UPLOAD = 'kennelflow_vet_import_upload';
 
-	const NONCE_RUN = 'vetpress_import_run';
+	const NONCE_RUN = 'kennelflow_vet_import_run';
 
 	/**
 	 * Hook admin.
@@ -25,13 +25,13 @@ class KennelFlow_Vet_Admin_Import {
 	 */
 	public static function init() {
 		add_action( 'admin_menu', array( __CLASS__, 'register_menu' ), 25 );
-		add_action( 'admin_post_vetpress_import_upload', array( __CLASS__, 'handle_upload' ) );
-		add_action( 'admin_post_vetpress_import_run', array( __CLASS__, 'handle_run' ) );
+		add_action( 'admin_post_kennelflow_vet_import_upload', array( __CLASS__, 'handle_upload' ) );
+		add_action( 'admin_post_kennelflow_vet_import_run', array( __CLASS__, 'handle_run' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'maybe_notice' ) );
 	}
 
 	/**
-	 * Submenu under VetPress Clinical.
+	 * Submenu under KennelFlow Vet Clinical.
 	 *
 	 * @return void
 	 */
@@ -41,7 +41,7 @@ class KennelFlow_Vet_Admin_Import {
 			__( 'Data import', 'kennelflow-vet' ),
 			__( 'Data import', 'kennelflow-vet' ),
 			'manage_options',
-			'vetpress-data-import',
+			'kennelflow-vet-data-import',
 			array( __CLASS__, 'render_page' )
 		);
 	}
@@ -53,14 +53,14 @@ class KennelFlow_Vet_Admin_Import {
 	 */
 	public static function maybe_notice() {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display-only query args after redirect.
-		if ( ! isset( $_GET['vetpress_import_done'] ) ) {
+		if ( ! isset( $_GET['kennelflow_vet_import_done'] ) ) {
 			return;
 		}
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
-		$key = 'vetpress_import_result_' . get_current_user_id();
+		$key = 'kennelflow_vet_import_result_' . get_current_user_id();
 		$res = get_transient( $key );
 		if ( ! is_array( $res ) ) {
 			return;
@@ -175,15 +175,15 @@ class KennelFlow_Vet_Admin_Import {
 			wp_die( esc_html__( 'You do not have permission to import data.', 'kennelflow-vet' ) );
 		}
 
-		if ( empty( $_FILES['vetpress_csv']['name'] ) || ! isset( $_FILES['vetpress_csv']['tmp_name'] ) ) {
-			wp_safe_redirect( self::url( array( 'vetpress_import_err' => '1' ) ) );
+		if ( empty( $_FILES['kennelflow_vet_csv']['name'] ) || ! isset( $_FILES['kennelflow_vet_csv']['tmp_name'] ) ) {
+			wp_safe_redirect( self::url( array( 'kennelflow_vet_import_err' => '1' ) ) );
 			exit;
 		}
 
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- File array passed to wp_handle_upload().
-		$file = wp_unslash( $_FILES['vetpress_csv'] );
+		$file = wp_unslash( $_FILES['kennelflow_vet_csv'] );
 		if ( ! empty( $file['error'] ) ) {
-			wp_safe_redirect( self::url( array( 'vetpress_import_err' => '1' ) ) );
+			wp_safe_redirect( self::url( array( 'kennelflow_vet_import_err' => '1' ) ) );
 			exit;
 		}
 
@@ -201,7 +201,7 @@ class KennelFlow_Vet_Admin_Import {
 		remove_filter( 'upload_mimes', array( __CLASS__, 'allow_csv_mime' ) );
 
 		if ( isset( $move['error'] ) ) {
-			wp_safe_redirect( self::url( array( 'vetpress_import_err' => '1' ) ) );
+			wp_safe_redirect( self::url( array( 'kennelflow_vet_import_err' => '1' ) ) );
 			exit;
 		}
 
@@ -209,19 +209,19 @@ class KennelFlow_Vet_Admin_Import {
 		$ud   = wp_get_upload_dir();
 		$base = isset( $ud['basedir'] ) ? trailingslashit( $ud['basedir'] ) : '';
 		if ( '' === $base || 0 !== strpos( wp_normalize_path( $path ), wp_normalize_path( $base ) ) ) {
-			wp_safe_redirect( self::url( array( 'vetpress_import_err' => '1' ) ) );
+			wp_safe_redirect( self::url( array( 'kennelflow_vet_import_err' => '1' ) ) );
 			exit;
 		}
 
 		if ( '' === $path || ! is_readable( $path ) ) {
-			wp_safe_redirect( self::url( array( 'vetpress_import_err' => '1' ) ) );
+			wp_safe_redirect( self::url( array( 'kennelflow_vet_import_err' => '1' ) ) );
 			exit;
 		}
 
 		$parsed = KennelFlow_Vet_Import_Csv::parse_file( $path );
 		if ( is_wp_error( $parsed ) ) {
 			wp_delete_file( $path );
-			wp_safe_redirect( self::url( array( 'vetpress_import_err' => '1' ) ) );
+			wp_safe_redirect( self::url( array( 'kennelflow_vet_import_err' => '1' ) ) );
 			exit;
 		}
 
@@ -235,7 +235,7 @@ class KennelFlow_Vet_Admin_Import {
 			HOUR_IN_SECONDS
 		);
 
-		wp_safe_redirect( self::url( array( 'vetpress_import_token' => $token ) ) );
+		wp_safe_redirect( self::url( array( 'kennelflow_vet_import_token' => $token ) ) );
 		exit;
 	}
 
@@ -265,7 +265,7 @@ class KennelFlow_Vet_Admin_Import {
 			wp_die( esc_html__( 'You do not have permission to import data.', 'kennelflow-vet' ) );
 		}
 
-		$token = isset( $_POST['vetpress_import_token'] ) ? sanitize_text_field( wp_unslash( $_POST['vetpress_import_token'] ) ) : '';
+		$token = isset( $_POST['kennelflow_vet_import_token'] ) ? sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_import_token'] ) ) : '';
 		if ( '' === $token ) {
 			wp_safe_redirect( self::url() );
 			exit;
@@ -273,7 +273,7 @@ class KennelFlow_Vet_Admin_Import {
 
 		$data = get_transient( self::TRANSIENT_PREFIX . get_current_user_id() . '_' . $token );
 		if ( ! is_array( $data ) || empty( $data['path'] ) ) {
-			wp_safe_redirect( self::url( array( 'vetpress_import_err' => 'expired' ) ) );
+			wp_safe_redirect( self::url( array( 'kennelflow_vet_import_err' => 'expired' ) ) );
 			exit;
 		}
 
@@ -281,12 +281,12 @@ class KennelFlow_Vet_Admin_Import {
 		$ud   = wp_get_upload_dir();
 		$base = isset( $ud['basedir'] ) ? trailingslashit( $ud['basedir'] ) : '';
 		if ( '' === $base || 0 !== strpos( wp_normalize_path( $path ), wp_normalize_path( $base ) ) ) {
-			wp_safe_redirect( self::url( array( 'vetpress_import_err' => 'expired' ) ) );
+			wp_safe_redirect( self::url( array( 'kennelflow_vet_import_err' => 'expired' ) ) );
 			exit;
 		}
 
 		if ( ! is_readable( $path ) ) {
-			wp_safe_redirect( self::url( array( 'vetpress_import_err' => 'expired' ) ) );
+			wp_safe_redirect( self::url( array( 'kennelflow_vet_import_err' => 'expired' ) ) );
 			exit;
 		}
 
@@ -307,11 +307,11 @@ class KennelFlow_Vet_Admin_Import {
 		if ( is_wp_error( $parsed ) ) {
 			delete_transient( self::TRANSIENT_PREFIX . get_current_user_id() . '_' . $token );
 			wp_delete_file( $path );
-			wp_safe_redirect( self::url( array( 'vetpress_import_err' => '1' ) ) );
+			wp_safe_redirect( self::url( array( 'kennelflow_vet_import_err' => '1' ) ) );
 			exit;
 		}
 
-		$dry = isset( $_POST['vetpress_dry_run'] ) && '1' === $_POST['vetpress_dry_run'];
+		$dry = isset( $_POST['kennelflow_vet_dry_run'] ) && '1' === $_POST['kennelflow_vet_dry_run'];
 
 		if ( ! $dry && ! current_user_can( 'create_users' ) ) {
 			wp_die( esc_html__( 'You need permission to create users to run a live import.', 'kennelflow-vet' ) );
@@ -330,19 +330,19 @@ class KennelFlow_Vet_Admin_Import {
 
 		if ( is_wp_error( $result ) ) {
 			set_transient(
-				'vetpress_import_result_' . get_current_user_id(),
+				'kennelflow_vet_import_result_' . get_current_user_id(),
 				array(
 					'error'   => $result->get_error_message(),
 					'dry_run' => $dry,
 				),
 				120
 			);
-			wp_safe_redirect( self::url( array( 'vetpress_import_done' => '1' ) ) );
+			wp_safe_redirect( self::url( array( 'kennelflow_vet_import_done' => '1' ) ) );
 			exit;
 		}
 
 		set_transient(
-			'vetpress_import_result_' . get_current_user_id(),
+			'kennelflow_vet_import_result_' . get_current_user_id(),
 			array(
 				'stats'   => $result,
 				'dry_run' => $dry,
@@ -350,7 +350,7 @@ class KennelFlow_Vet_Admin_Import {
 			120
 		);
 
-		wp_safe_redirect( self::url( array( 'vetpress_import_done' => '1' ) ) );
+		wp_safe_redirect( self::url( array( 'kennelflow_vet_import_done' => '1' ) ) );
 		exit;
 	}
 
@@ -365,7 +365,7 @@ class KennelFlow_Vet_Admin_Import {
 			array_merge(
 				array(
 					'post_type' => KennelFlow_Vet_Pet_Types::primary_pet_post_type(),
-					'page'      => 'vetpress-data-import',
+					'page'      => 'kennelflow-vet-data-import',
 				),
 				$args
 			),
@@ -388,13 +388,13 @@ class KennelFlow_Vet_Admin_Import {
 		$force_dry  = ! $can_create;
 
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only wizard step and error display.
-		$token = isset( $_GET['vetpress_import_token'] ) ? sanitize_text_field( wp_unslash( $_GET['vetpress_import_token'] ) ) : '';
+		$token = isset( $_GET['kennelflow_vet_import_token'] ) ? sanitize_text_field( wp_unslash( $_GET['kennelflow_vet_import_token'] ) ) : '';
 		$data  = null;
 		if ( '' !== $token ) {
 			$data = get_transient( self::TRANSIENT_PREFIX . get_current_user_id() . '_' . $token );
 		}
 
-		$err = isset( $_GET['vetpress_import_err'] ) ? sanitize_key( wp_unslash( $_GET['vetpress_import_err'] ) ) : '';
+		$err = isset( $_GET['kennelflow_vet_import_err'] ) ? sanitize_key( wp_unslash( $_GET['kennelflow_vet_import_err'] ) ) : '';
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 		if ( '' !== $err ) {
 			echo '<div class="notice notice-error"><p>';
@@ -422,11 +422,11 @@ class KennelFlow_Vet_Admin_Import {
 			<?php if ( ! is_array( $data ) || empty( $data['headers'] ) ) : ?>
 				<h2><?php esc_html_e( 'Step 1: Upload CSV', 'kennelflow-vet' ); ?></h2>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data">
-					<input type="hidden" name="action" value="vetpress_import_upload" />
+					<input type="hidden" name="action" value="kennelflow_vet_import_upload" />
 					<?php wp_nonce_field( self::NONCE_UPLOAD ); ?>
 					<p>
-						<label for="vetpress_csv"><strong><?php esc_html_e( 'CSV file', 'kennelflow-vet' ); ?></strong></label><br />
-						<input type="file" name="vetpress_csv" id="vetpress_csv" accept=".csv,text/csv,text/plain" required />
+						<label for="kennelflow_vet_csv"><strong><?php esc_html_e( 'CSV file', 'kennelflow-vet' ); ?></strong></label><br />
+						<input type="file" name="kennelflow_vet_csv" id="kennelflow_vet_csv" accept=".csv,text/csv,text/plain" required />
 					</p>
 					<p class="description">
 						<?php
@@ -443,8 +443,8 @@ class KennelFlow_Vet_Admin_Import {
 			<?php else : ?>
 				<h2><?php esc_html_e( 'Step 2: Map columns', 'kennelflow-vet' ); ?></h2>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-					<input type="hidden" name="action" value="vetpress_import_run" />
-					<input type="hidden" name="vetpress_import_token" value="<?php echo esc_attr( $token ); ?>" />
+					<input type="hidden" name="action" value="kennelflow_vet_import_run" />
+					<input type="hidden" name="kennelflow_vet_import_token" value="<?php echo esc_attr( $token ); ?>" />
 					<?php wp_nonce_field( self::NONCE_RUN ); ?>
 
 					<table class="widefat striped">
@@ -480,11 +480,11 @@ class KennelFlow_Vet_Admin_Import {
 
 					<p style="margin-top:1em;">
 						<?php if ( $force_dry ) : ?>
-							<input type="hidden" name="vetpress_dry_run" value="1" />
+							<input type="hidden" name="kennelflow_vet_dry_run" value="1" />
 							<?php esc_html_e( 'Dry run only (preview counts, no data saved).', 'kennelflow-vet' ); ?>
 						<?php else : ?>
 							<label>
-								<input type="checkbox" name="vetpress_dry_run" value="1" checked />
+								<input type="checkbox" name="kennelflow_vet_dry_run" value="1" checked />
 								<?php esc_html_e( 'Dry run only (preview counts, do not save)', 'kennelflow-vet' ); ?>
 							</label>
 						<?php endif; ?>

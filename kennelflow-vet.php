@@ -55,15 +55,6 @@ function kennelflow_vet() {
 }
 
 /**
- * Legacy alias.
- *
- * @return KennelFlow_Vet_Plugin
- */
-function vetpress() {
-	return kennelflow_vet();
-}
-
-/**
  * Boot only when KennelFlow Core (Hub) is active.
  *
  * @return void

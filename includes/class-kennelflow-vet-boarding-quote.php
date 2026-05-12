@@ -2,7 +2,7 @@
 /**
  * Boarding price quote from facility settings (per location term).
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -24,7 +24,7 @@ class KennelFlow_Vet_Boarding_Quote {
 	public static function build( $location_term_id, $start_gmt, $end_gmt, $args = array() ) {
 		$location_term_id = absint( $location_term_id );
 		if ( $location_term_id < 1 ) {
-			return new WP_Error( 'vetpress_bad_loc', __( 'Invalid location.', 'kennelflow-vet' ), array( 'status' => 400 ) );
+			return new WP_Error( 'kennelflow_vet_bad_loc', __( 'Invalid location.', 'kennelflow-vet' ), array( 'status' => 400 ) );
 		}
 
 		$s = KennelFlow_Vet_Availability::parse_gmt_mysql( $start_gmt );
@@ -60,7 +60,7 @@ class KennelFlow_Vet_Boarding_Quote {
 		$start_ts = $start_local->getTimestamp();
 		$end_ts   = $end_local->getTimestamp();
 		if ( $end_ts <= $start_ts ) {
-			return new WP_Error( 'vetpress_bad_interval', __( 'End must be after start.', 'kennelflow-vet' ), array( 'status' => 400 ) );
+			return new WP_Error( 'kennelflow_vet_bad_interval', __( 'End must be after start.', 'kennelflow-vet' ), array( 'status' => 400 ) );
 		}
 
 		$nights = (int) max( 1, ceil( ( $end_ts - $start_ts ) / DAY_IN_SECONDS ) );

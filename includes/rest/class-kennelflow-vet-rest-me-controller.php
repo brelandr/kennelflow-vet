@@ -2,7 +2,7 @@
 /**
  * REST: current user’s pets (booking wizard).
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -45,7 +45,7 @@ class KennelFlow_Vet_REST_Me_Controller extends WP_REST_Controller {
 	public function permissions_logged_in() {
 		if ( ! is_user_logged_in() ) {
 			return new WP_Error(
-				'vetpress_rest_not_logged_in',
+				'kennelflow_vet_rest_not_logged_in',
 				__( 'You must be logged in.', 'kennelflow-vet' ),
 				array( 'status' => 401 )
 			);

@@ -2,7 +2,7 @@
 /**
  * REST: EMR (vaccinations, SOAP notes, clinical appointments, lab results, medical file uploads).
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -265,11 +265,11 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 	protected function validate_pet_route( $pet_id ) {
 		$pet_id = absint( $pet_id );
 		if ( $pet_id < 1 ) {
-			return new WP_Error( 'vetpress_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+			return new WP_Error( 'kennelflow_vet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 		$pt = get_post_type( $pet_id );
-		if ( ! in_array( $pt, array( 'vetpress_pet', 'kf_pet' ), true ) ) {
-			return new WP_Error( 'vetpress_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+		if ( ! in_array( $pt, array( 'kf_pet' ), true ) ) {
+			return new WP_Error( 'kennelflow_vet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 		return true;
 	}
@@ -287,10 +287,10 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 			return $row;
 		}
 		if ( null === $row ) {
-			return new WP_Error( 'vetpress_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+			return new WP_Error( 'kennelflow_vet_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 		if ( absint( $pet_id ) !== (int) $row['pet_post_id'] ) {
-			return new WP_Error( 'vetpress_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+			return new WP_Error( 'kennelflow_vet_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 		return $row;
 	}
@@ -343,7 +343,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 		}
 		$row = KennelFlow_Vet_EMR_Vaccinations::get( $id );
 		if ( is_wp_error( $row ) || null === $row ) {
-			return new WP_Error( 'vetpress_db_error', __( 'Could not load vaccination.', 'kennelflow-vet' ), array( 'status' => 500 ) );
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load vaccination.', 'kennelflow-vet' ), array( 'status' => 500 ) );
 		}
 		$res = rest_ensure_response( $row );
 		$res->set_status( 201 );
@@ -397,7 +397,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 		}
 		$updated = KennelFlow_Vet_EMR_Vaccinations::get( $id );
 		if ( is_wp_error( $updated ) || null === $updated ) {
-			return new WP_Error( 'vetpress_db_error', __( 'Could not load vaccination.', 'kennelflow-vet' ), array( 'status' => 500 ) );
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load vaccination.', 'kennelflow-vet' ), array( 'status' => 500 ) );
 		}
 		return rest_ensure_response( $updated );
 	}
@@ -450,7 +450,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 		}
 		$row = KennelFlow_Vet_EMR_Soap_Notes::get( $id );
 		if ( is_wp_error( $row ) || null === $row ) {
-			return new WP_Error( 'vetpress_db_error', __( 'Could not load SOAP note.', 'kennelflow-vet' ), array( 'status' => 500 ) );
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load SOAP note.', 'kennelflow-vet' ), array( 'status' => 500 ) );
 		}
 		$res = rest_ensure_response( $row );
 		$res->set_status( 201 );
@@ -475,7 +475,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 			return $row;
 		}
 		if ( null === $row || absint( $pet_id ) !== (int) $row['pet_post_id'] ) {
-			return new WP_Error( 'vetpress_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+			return new WP_Error( 'kennelflow_vet_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 		return rest_ensure_response( $row );
 	}
@@ -528,7 +528,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 		}
 		$row = KennelFlow_Vet_EMR_Clinical_Appointments::get( $id );
 		if ( is_wp_error( $row ) || null === $row ) {
-			return new WP_Error( 'vetpress_db_error', __( 'Could not load clinical appointment.', 'kennelflow-vet' ), array( 'status' => 500 ) );
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load clinical appointment.', 'kennelflow-vet' ), array( 'status' => 500 ) );
 		}
 		$res = rest_ensure_response( $row );
 		$res->set_status( 201 );
@@ -553,7 +553,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 			return $row;
 		}
 		if ( null === $row || absint( $pet_id ) !== (int) $row['pet_post_id'] ) {
-			return new WP_Error( 'vetpress_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+			return new WP_Error( 'kennelflow_vet_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 		return rest_ensure_response( $row );
 	}
@@ -576,7 +576,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 			return $ex;
 		}
 		if ( null === $ex || absint( $pet_id ) !== (int) $ex['pet_post_id'] ) {
-			return new WP_Error( 'vetpress_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+			return new WP_Error( 'kennelflow_vet_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 		$params = $request->get_json_params();
 		if ( ! is_array( $params ) ) {
@@ -588,7 +588,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 		}
 		$out = KennelFlow_Vet_EMR_Clinical_Appointments::get( $id );
 		if ( is_wp_error( $out ) || null === $out ) {
-			return new WP_Error( 'vetpress_db_error', __( 'Could not load clinical appointment.', 'kennelflow-vet' ), array( 'status' => 500 ) );
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load clinical appointment.', 'kennelflow-vet' ), array( 'status' => 500 ) );
 		}
 		return rest_ensure_response( $out );
 	}
@@ -611,7 +611,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 			return $ex;
 		}
 		if ( null === $ex || absint( $pet_id ) !== (int) $ex['pet_post_id'] ) {
-			return new WP_Error( 'vetpress_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+			return new WP_Error( 'kennelflow_vet_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 		$del = KennelFlow_Vet_EMR_Clinical_Appointments::delete( $id );
 		if ( is_wp_error( $del ) ) {
@@ -673,7 +673,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 		}
 		$row = KennelFlow_Vet_EMR_Encounters::get( $id );
 		if ( is_wp_error( $row ) || null === $row ) {
-			return new WP_Error( 'vetpress_db_error', __( 'Could not load encounter.', 'kennelflow-vet' ), array( 'status' => 500 ) );
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load encounter.', 'kennelflow-vet' ), array( 'status' => 500 ) );
 		}
 		$res = rest_ensure_response( $row );
 		$res->set_status( 201 );
@@ -732,7 +732,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 		}
 		$row = KennelFlow_Vet_EMR_Lab_Results::get( $id );
 		if ( is_wp_error( $row ) || null === $row ) {
-			return new WP_Error( 'vetpress_db_error', __( 'Could not load lab result.', 'kennelflow-vet' ), array( 'status' => 500 ) );
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load lab result.', 'kennelflow-vet' ), array( 'status' => 500 ) );
 		}
 		$res = rest_ensure_response( $row );
 		$res->set_status( 201 );
@@ -836,7 +836,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 			return $row;
 		}
 		if ( null === $row || absint( $pet_id ) !== (int) $row['pet_post_id'] ) {
-			return new WP_Error( 'vetpress_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+			return new WP_Error( 'kennelflow_vet_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 		return rest_ensure_response( $row );
 	}
@@ -857,7 +857,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 		$files = $request->get_file_params();
 		if ( empty( $files['file'] ) || ! is_array( $files['file'] ) ) {
 			return new WP_Error(
-				'vetpress_no_file',
+				'kennelflow_vet_no_file',
 				__( 'Missing file; use multipart field name "file".', 'kennelflow-vet' ),
 				array( 'status' => 400 )
 			);

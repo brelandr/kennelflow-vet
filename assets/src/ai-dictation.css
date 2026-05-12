@@ -1,4 +1,4 @@
-.vetpress-ai-dictation {
+.kennelflow-vet-ai-dictation {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -10,7 +10,7 @@
 	border-radius: 4px;
 }
 
-.vetpress-ai-dictation__btn {
+.kennelflow-vet-ai-dictation__btn {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -25,35 +25,35 @@
 	color: #fff;
 }
 
-.vetpress-ai-dictation__btn:hover:not(:disabled) {
+.kennelflow-vet-ai-dictation__btn:hover:not(:disabled) {
 	background: #135e96;
 	border-color: #135e96;
 	color: #fff;
 }
 
-.vetpress-ai-dictation__btn:disabled {
+.kennelflow-vet-ai-dictation__btn:disabled {
 	opacity: 0.55;
 	cursor: not-allowed;
 }
 
-.vetpress-ai-dictation__btn--recording {
+.kennelflow-vet-ai-dictation__btn--recording {
 	background: #d63638;
 	border-color: #d63638;
 }
 
-.vetpress-ai-dictation__btn--recording:hover:not(:disabled) {
+.kennelflow-vet-ai-dictation__btn--recording:hover:not(:disabled) {
 	background: #b32d2e;
 	border-color: #b32d2e;
 }
 
-.vetpress-ai-dictation__status {
+.kennelflow-vet-ai-dictation__status {
 	margin: 0;
 	font-size: 13px;
 	color: #1d2327;
 	flex: 1 1 100%;
 }
 
-.vetpress-ai-dictation__error {
+.kennelflow-vet-ai-dictation__error {
 	color: #b32d2e;
 	font-weight: 600;
 }

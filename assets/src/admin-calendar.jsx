@@ -17,7 +17,7 @@ function mysqlUtcToIso( s ) {
 }
 
 function AdminCalendarApp() {
-	const cfg = typeof window !== 'undefined' ? window.vetpressCalendar || {} : {};
+	const cfg = typeof window !== 'undefined' ? window.kennelflowVetCalendar || {} : {};
 	const [ events, setEvents ] = React.useState( [] );
 	const [ err, setErr ] = React.useState( null );
 
@@ -62,7 +62,7 @@ function AdminCalendarApp() {
 	);
 
 	return (
-		<div className="vetpress-fc-wrap">
+		<div className="kennelflow-vet-fc-wrap">
 			{ err && (
 				<div className="notice notice-error">
 					<p>{ err }</p>
@@ -94,7 +94,7 @@ function AdminCalendarApp() {
 	);
 }
 
-const rootEl = document.getElementById( 'vetpress-calendar-root' );
+const rootEl = document.getElementById( 'kennelflow-vet-calendar-root' );
 if ( rootEl ) {
 	createRoot( rootEl ).render( <AdminCalendarApp /> );
 }

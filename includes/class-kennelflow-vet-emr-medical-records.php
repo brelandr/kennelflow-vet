@@ -2,9 +2,9 @@
 /**
  * Pet medical records (custom table; not post meta).
  *
- * CPTs remain for vetpress_pet and admin UI; high-volume clinical rows live here.
+ * CPTs remain for kf_pet and admin UI; high-volume clinical rows live here.
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -27,7 +27,7 @@ class KennelFlow_Vet_EMR_Medical_Records {
 	 * Insert a record (user_id must exist in wp_users when FK is enforced).
 	 *
 	 * @param array $args {
-	 *     @type int    $pet_post_id vetpress_pet ID.
+	 *     @type int    $pet_post_id kf_pet ID.
 	 *     @type int    $user_id     Author or subject user (FK when enabled).
 	 *     @type string $record_type Slug e.g. visit_summary, lab_note.
 	 *     @type string $title       Optional.

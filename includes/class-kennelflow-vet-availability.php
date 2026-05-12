@@ -2,7 +2,7 @@
 /**
  * Room availability queries (half-open intervals, GMT strings).
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -27,7 +27,7 @@ class KennelFlow_Vet_Availability {
 		 *
 		 * @param string[] $statuses Status slugs.
 		 */
-		return apply_filters( 'vetpress_availability_blocking_statuses', $statuses );
+		return apply_filters( 'kennelflow_vet_availability_blocking_statuses', $statuses );
 	}
 
 	/**
@@ -45,7 +45,7 @@ class KennelFlow_Vet_Availability {
 		 *
 		 * @param string[] $kinds Kind slugs (empty string = legacy rows without meta).
 		 */
-		return apply_filters( 'vetpress_availability_blocking_booking_kinds', $kinds );
+		return apply_filters( 'kennelflow_vet_availability_blocking_booking_kinds', $kinds );
 	}
 
 	/**
@@ -59,7 +59,7 @@ class KennelFlow_Vet_Availability {
 	public static function parse_gmt_mysql( $value ) {
 		$value = trim( (string) $value );
 		if ( '' === $value ) {
-			return new WP_Error( 'vetpress_empty_datetime', __( 'Empty datetime.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_empty_datetime', __( 'Empty datetime.', 'kennelflow-vet' ) );
 		}
 
 		$utc = new DateTimeZone( 'UTC' );
@@ -71,7 +71,7 @@ class KennelFlow_Vet_Availability {
 				$d = new DateTimeImmutable( $value, $utc );
 			}
 		} catch ( Exception $e ) {
-			return new WP_Error( 'vetpress_bad_datetime', __( 'Invalid datetime.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_bad_datetime', __( 'Invalid datetime.', 'kennelflow-vet' ) );
 		}
 
 		return $d->setTimezone( $utc )->format( 'Y-m-d H:i:s' );
@@ -88,10 +88,10 @@ class KennelFlow_Vet_Availability {
 		$s = strtotime( $start_gmt . ' UTC' );
 		$e = strtotime( $end_gmt . ' UTC' );
 		if ( false === $s || false === $e ) {
-			return new WP_Error( 'vetpress_bad_interval', __( 'Invalid interval.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_bad_interval', __( 'Invalid interval.', 'kennelflow-vet' ) );
 		}
 		if ( $e <= $s ) {
-			return new WP_Error( 'vetpress_end_before_start', __( 'End must be after start.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_end_before_start', __( 'End must be after start.', 'kennelflow-vet' ) );
 		}
 		return true;
 	}
@@ -100,10 +100,10 @@ class KennelFlow_Vet_Availability {
 	 * Room post IDs in a location term available for [start, end).
 	 *
 	 * When `$clinician_id` is a user ID, returns no rooms unless the clinician passes Hub roster checks (when a
-	 * `kf_location` is mapped for this VetPress term), has no overlapping row in `kf_bookings` as global resource,
+	 * `kf_location` is mapped for this KennelFlow Vet term), has no overlapping row in `kf_bookings` as global resource,
 	 * and has no overlapping EMR clinical appointment, even when physical rooms are free.
 	 *
-	 * @param int    $location_term_id Term ID for vetpress_location.
+	 * @param int    $location_term_id Term ID for kennelflow_vet_location.
 	 * @param string $start_gmt        Start Y-m-d H:i:s UTC.
 	 * @param string $end_gmt          End Y-m-d H:i:s UTC.
 	 * @param int    $clinician_id     Optional provider user ID (public wizard preference).
@@ -112,7 +112,7 @@ class KennelFlow_Vet_Availability {
 	public static function get_available_room_ids( $location_term_id, $start_gmt, $end_gmt, $clinician_id = 0 ) {
 		$location_term_id = absint( $location_term_id );
 		if ( $location_term_id < 1 ) {
-			return new WP_Error( 'vetpress_bad_location', __( 'Invalid location.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_bad_location', __( 'Invalid location.', 'kennelflow-vet' ) );
 		}
 
 		$ok = self::validate_interval( $start_gmt, $end_gmt );
@@ -123,8 +123,8 @@ class KennelFlow_Vet_Availability {
 		$clinician_id = absint( $clinician_id );
 		if ( $clinician_id > 0 ) {
 			$hub_id = 0;
-			if ( function_exists( 'ltkf_get_hub_location_id_for_vetpress_term' ) ) {
-				$hub_id = absint( ltkf_get_hub_location_id_for_vetpress_term( $location_term_id ) );
+			if ( function_exists( 'ltkf_get_hub_location_id_for_kennelflow_vet_location_term' ) ) {
+				$hub_id = absint( ltkf_get_hub_location_id_for_kennelflow_vet_location_term( $location_term_id ) );
 			}
 			if ( $hub_id > 0 && class_exists( \Landtech\KennelFlow\Core\AdminClinicianProfiles::class ) ) {
 				if ( ! \Landtech\KennelFlow\Core\AdminClinicianProfiles::is_clinician_interval_within_roster_at_location( $clinician_id, $hub_id, $start_gmt, $end_gmt ) ) {
@@ -151,7 +151,7 @@ class KennelFlow_Vet_Availability {
 
 		$bust   = KennelFlow_Vet_Cache::get_query_bust();
 		$sig    = md5( (string) $location_term_id . '|' . $start_gmt . '|' . $end_gmt . '|' . wp_json_encode( $statuses ) . '|' . wp_json_encode( $kinds ) . '|c:' . $clinician_id );
-		$key    = 'vetpress_availability_ids_' . $bust . '_' . $sig;
+		$key    = 'kennelflow_vet_availability_ids_' . $bust . '_' . $sig;
 		$cached = wp_cache_get( $key, KennelFlow_Vet_Cache::OBJECT_CACHE_GROUP_AVAILABILITY );
 		if ( false !== $cached && is_array( $cached ) ) {
 			return array_map( 'absint', $cached );
@@ -168,9 +168,9 @@ class KennelFlow_Vet_Availability {
 			FROM {$wpdb->posts} AS p
 			INNER JOIN {$wpdb->term_relationships} AS tr ON tr.object_id = p.ID
 			INNER JOIN {$wpdb->term_taxonomy} AS tt ON tt.term_taxonomy_id = tr.term_taxonomy_id
-			WHERE p.post_type = 'vetpress_room'
+			WHERE p.post_type = 'kennelflow_vet_room'
 			AND p.post_status = 'publish'
-			AND tt.taxonomy = 'vetpress_location'
+			AND tt.taxonomy = 'kennelflow_vet_location'
 			AND tt.term_id = %d
 			AND NOT EXISTS (
 				SELECT 1
@@ -197,7 +197,7 @@ class KennelFlow_Vet_Availability {
 		$ids = $wpdb->get_col( $query );
 
 		if ( ! is_array( $ids ) ) {
-			return new WP_Error( 'vetpress_db_error', __( 'Could not load availability.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load availability.', 'kennelflow-vet' ) );
 		}
 
 		$ids = array_map( 'absint', $ids );
@@ -219,7 +219,7 @@ class KennelFlow_Vet_Availability {
 		}
 
 		$bust   = KennelFlow_Vet_Cache::get_query_bust();
-		$key    = 'vetpress_loc_rooms_' . $bust . '_' . $location_term_id;
+		$key    = 'kennelflow_vet_loc_rooms_' . $bust . '_' . $location_term_id;
 		$cached = wp_cache_get( $key, KennelFlow_Vet_Cache::OBJECT_CACHE_GROUP_AVAILABILITY );
 		if ( false !== $cached && is_array( $cached ) ) {
 			return array_map( 'absint', $cached );
@@ -228,7 +228,7 @@ class KennelFlow_Vet_Availability {
 		// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Filter by location term; small result sets.
 		$q = new WP_Query(
 			array(
-				'post_type'              => 'vetpress_room',
+				'post_type'              => 'kennelflow_vet_room',
 				'post_status'            => 'publish',
 				'fields'                 => 'ids',
 				'posts_per_page'         => -1,
@@ -237,7 +237,7 @@ class KennelFlow_Vet_Availability {
 				'update_post_term_cache' => false,
 				'tax_query'              => array(
 					array(
-						'taxonomy' => 'vetpress_location',
+						'taxonomy' => 'kennelflow_vet_location',
 						'field'    => 'term_id',
 						'terms'    => $location_term_id,
 					),
@@ -270,7 +270,7 @@ class KennelFlow_Vet_Availability {
 	public static function pet_has_overlapping_boarding_booking( $pet_id, $start_gmt, $end_gmt, $booking_kinds = null ) {
 		$pet_id = absint( $pet_id );
 		if ( $pet_id < 1 ) {
-			return new WP_Error( 'vetpress_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
 		}
 
 		$ok = self::validate_interval( $start_gmt, $end_gmt );

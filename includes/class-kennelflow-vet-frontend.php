@@ -19,7 +19,6 @@ class KennelFlow_Vet_Frontend {
 	 */
 	public static function init() {
 		add_shortcode( 'kennelflow_vet_booking', array( __CLASS__, 'shortcode_booking_wizard' ) );
-		add_shortcode( 'vetpress_booking', array( __CLASS__, 'shortcode_booking_wizard' ) );
 	}
 
 	/**
@@ -32,11 +31,11 @@ class KennelFlow_Vet_Frontend {
 		unset( $atts );
 		$path_js = KENNELFLOW_VET_PLUGIN_DIR . 'assets/dist/booking-wizard.js';
 		if ( ! is_readable( $path_js ) ) {
-			return '<p class="vetpress-booking-wizard-missing">' . esc_html__( 'Booking form assets are missing. From the KennelFlow Vet plugin folder run: npm install && npm run build', 'kennelflow-vet' ) . '</p>';
+			return '<p class="kennelflow-vet-booking-wizard-missing">' . esc_html__( 'Booking form assets are missing. From the KennelFlow Vet plugin folder run: npm install && npm run build', 'kennelflow-vet' ) . '</p>';
 		}
 		self::enqueue_wizard_assets();
 
-		return '<div id="vetpress-booking-wizard-root" class="vetpress-booking-wizard-root" aria-live="polite"></div>';
+		return '<div id="kennelflow-vet-booking-wizard-root" class="kennelflow-vet-booking-wizard-root" aria-live="polite"></div>';
 	}
 
 	/**
@@ -55,15 +54,15 @@ class KennelFlow_Vet_Frontend {
 		$path_css = KENNELFLOW_VET_PLUGIN_DIR . 'assets/dist/booking-wizard.css';
 		if ( is_readable( $path_js ) ) {
 			wp_enqueue_script(
-				'vetpress-booking-wizard',
+				'kennelflow-vet-booking-wizard',
 				KENNELFLOW_VET_PLUGIN_URL . 'assets/dist/booking-wizard.js',
 				array(),
 				KENNELFLOW_VET_VERSION,
 				true
 			);
 			wp_localize_script(
-				'vetpress-booking-wizard',
-				'vetpressBookingWizard',
+				'kennelflow-vet-booking-wizard',
+				'kennelflowVetBookingWizard',
 				array(
 					'restUrl'                      => esc_url_raw( rest_url( 'kennelflow-vet/v1/' ) ),
 					'kennelflowRestUrl'            => esc_url_raw( rest_url( 'kennelflow/v1/' ) ),
@@ -84,7 +83,7 @@ class KennelFlow_Vet_Frontend {
 		}
 		if ( is_readable( $path_css ) ) {
 			wp_enqueue_style(
-				'vetpress-booking-wizard',
+				'kennelflow-vet-booking-wizard',
 				KENNELFLOW_VET_PLUGIN_URL . 'assets/dist/booking-wizard.css',
 				array(),
 				KENNELFLOW_VET_VERSION

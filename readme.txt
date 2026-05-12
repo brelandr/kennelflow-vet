@@ -17,7 +17,7 @@ KennelFlow Vet provides clinical scheduling and record-keeping building blocks t
 == Installation ==
 
 1. Install and activate **KennelFlow Core** first.
-2. Upload the plugin to `/wp-content/plugins/vetpress`, or install the zip from the Plugins screen.
+2. Upload the plugin to `/wp-content/plugins/kennelflow-vet`, or install the zip from the Plugins screen.
 3. Activate KennelFlow Vet through the Plugins menu.
 4. Configure rooms, locations, and staff roles per your clinic workflow.
 
@@ -36,7 +36,7 @@ The `build` script runs `npm run vendor:cornerstone` first (DICOM viewer vendor 
 
 == User guide ==
 
-Platform-wide instructions (activation order, VetPress vs KennelPress kennels, provider roles, clinic booking → encounter behavior, shortcodes) are in **docs/PLATFORM_GUIDE.md** at the KennelFlow repository root.
+Platform-wide instructions (activation order, KennelFlow Vet vs KennelPress kennels, provider roles, clinic booking → encounter behavior, shortcodes) are in **docs/PLATFORM_GUIDE.md** at the KennelFlow repository root.
 
 == Frequently Asked Questions ==
 

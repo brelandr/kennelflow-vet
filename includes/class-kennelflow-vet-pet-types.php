@@ -1,8 +1,8 @@
 <?php
 /**
- * Pet post types shared by EMR (Hub `kf_pet` and legacy `vetpress_pet`).
+ * Pet post types shared by EMR (Hub `kf_pet` and legacy `kf_pet`).
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
 class KennelFlow_Vet_Pet_Types {
 
 	/**
-	 * Canonical pet CPT: Hub `kf_pet` when present, else legacy `vetpress_pet`.
+	 * Canonical pet CPT: Hub `kf_pet` when present, else legacy `kf_pet`.
 	 *
 	 * @return string
 	 */
@@ -21,8 +21,8 @@ class KennelFlow_Vet_Pet_Types {
 		if ( function_exists( 'ltkf_get_pet_post_type' ) && post_type_exists( ltkf_get_pet_post_type() ) ) {
 			return ltkf_get_pet_post_type();
 		}
-		if ( post_type_exists( 'vetpress_pet' ) ) {
-			return 'vetpress_pet';
+		if ( post_type_exists( 'kf_pet' ) ) {
+			return 'kf_pet';
 		}
 		return 'kf_pet';
 	}
@@ -30,7 +30,7 @@ class KennelFlow_Vet_Pet_Types {
 	/**
 	 * Parent admin menu slug for the Pets list and boarding / scheduling submenus.
 	 *
-	 * @return string e.g. kennelflow-hub or edit.php?post_type=vetpress_pet
+	 * @return string e.g. kennelflow-hub or edit.php?post_type=kf_pet
 	 */
 	public static function admin_pets_parent_slug() {
 		if ( function_exists( 'ltkf_get_hub_menu_slug' ) && post_type_exists( ltkf_get_pet_post_type() ) ) {
@@ -40,36 +40,36 @@ class KennelFlow_Vet_Pet_Types {
 	}
 
 	/**
-	 * Parent admin menu slug for EMR and clinical tools (VetPress Clinical top-level menu).
+	 * Parent admin menu slug for EMR and clinical tools (KennelFlow Vet Clinical top-level menu).
 	 *
-	 * @return string e.g. vetpress-clinic
+	 * @return string e.g. kennelflow-vet-clinic
 	 */
 	public static function admin_clinical_parent_slug() {
-		if ( function_exists( 'vetpress_get_clinic_menu_slug' ) ) {
-			return vetpress_get_clinic_menu_slug();
+		if ( function_exists( 'kennelflow_vet_get_clinic_menu_slug' ) ) {
+			return kennelflow_vet_get_clinic_menu_slug();
 		}
 		return self::admin_pets_parent_slug();
 	}
 
 	/**
-	 * Post types that may carry VetPress EMR data.
+	 * Post types that may carry KennelFlow Vet EMR data.
 	 *
 	 * @return string[]
 	 */
 	public static function emr_pet_post_types() {
-		$types = array( 'vetpress_pet' );
+		$types = array( 'kf_pet' );
 		if ( post_type_exists( 'kf_pet' ) ) {
 			$types[] = 'kf_pet';
 		}
 
 		/**
-		 * Filters pet post types that use VetPress EMR meta boxes and tables.
+		 * Filters pet post types that use KennelFlow Vet EMR meta boxes and tables.
 		 *
 		 * @since 0.1.0
 		 *
 		 * @param string[] $types Post type names.
 		 */
-		return apply_filters( 'vetpress_emr_pet_post_types', array_values( array_unique( $types ) ) );
+		return apply_filters( 'kennelflow_vet_emr_pet_post_types', array_values( array_unique( $types ) ) );
 	}
 
 	/**

@@ -13,7 +13,7 @@ export default defineConfig(
 			emptyOutDir: false,
 			lib: {
 				entry: 'assets/src/facility-settings.jsx',
-				name: 'VetPressFacilitySettings',
+				name: 'KennelFlowVetFacilitySettings',
 				formats: [ 'iife' ],
 				fileName: () => 'facility-settings.js',
 			},

@@ -2,7 +2,7 @@
 /**
  * SOAP notes — append-only rows (revise by inserting with parent_id).
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -21,7 +21,7 @@ class KennelFlow_Vet_EMR_Soap_Notes {
 	public static function get_for_pet( $pet_post_id ) {
 		$pet_post_id = absint( $pet_post_id );
 		if ( $pet_post_id < 1 ) {
-			return new WP_Error( 'vetpress_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
 		}
 
 		global $wpdb;
@@ -37,7 +37,7 @@ class KennelFlow_Vet_EMR_Soap_Notes {
 		$rows = $wpdb->get_results( $sql, ARRAY_A );
 
 		if ( ! is_array( $rows ) ) {
-			return new WP_Error( 'vetpress_db_error', __( 'Could not load SOAP notes.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load SOAP notes.', 'kennelflow-vet' ) );
 		}
 
 		return $rows;
@@ -100,7 +100,7 @@ class KennelFlow_Vet_EMR_Soap_Notes {
 		$rows = $wpdb->get_results( $sql, ARRAY_A );
 
 		if ( ! is_array( $rows ) ) {
-			return new WP_Error( 'vetpress_db_error', __( 'Could not load SOAP notes.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load SOAP notes.', 'kennelflow-vet' ) );
 		}
 
 		return array(
@@ -118,7 +118,7 @@ class KennelFlow_Vet_EMR_Soap_Notes {
 	public static function get( $id ) {
 		$id = absint( $id );
 		if ( $id < 1 ) {
-			return new WP_Error( 'vetpress_bad_id', __( 'Invalid record.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_bad_id', __( 'Invalid record.', 'kennelflow-vet' ) );
 		}
 
 		global $wpdb;
@@ -146,12 +146,12 @@ class KennelFlow_Vet_EMR_Soap_Notes {
 	public static function insert( $args ) {
 		$pet_post_id = isset( $args['pet_post_id'] ) ? absint( $args['pet_post_id'] ) : 0;
 		if ( ! KennelFlow_Vet_Pet_Types::is_emr_pet_post_id( $pet_post_id ) ) {
-			return new WP_Error( 'vetpress_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
 		}
 
 		$body = isset( $args['body'] ) ? wp_kses_post( (string) $args['body'] ) : '';
 		if ( '' === trim( $body ) ) {
-			return new WP_Error( 'vetpress_bad_input', __( 'Note body is required.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_bad_input', __( 'Note body is required.', 'kennelflow-vet' ) );
 		}
 
 		$encounter_id = isset( $args['encounter_id'] ) ? absint( $args['encounter_id'] ) : 0;
@@ -161,10 +161,10 @@ class KennelFlow_Vet_EMR_Soap_Notes {
 		if ( $parent_id > 0 ) {
 			$parent = self::get( $parent_id );
 			if ( null === $parent || is_wp_error( $parent ) ) {
-				return new WP_Error( 'vetpress_bad_parent', __( 'Invalid parent note.', 'kennelflow-vet' ) );
+				return new WP_Error( 'kennelflow_vet_bad_parent', __( 'Invalid parent note.', 'kennelflow-vet' ) );
 			}
 			if ( (int) $parent['pet_post_id'] !== $pet_post_id ) {
-				return new WP_Error( 'vetpress_bad_parent', __( 'Parent note belongs to another pet.', 'kennelflow-vet' ) );
+				return new WP_Error( 'kennelflow_vet_bad_parent', __( 'Parent note belongs to another pet.', 'kennelflow-vet' ) );
 			}
 		} else {
 			$parent_id = null;
@@ -172,7 +172,7 @@ class KennelFlow_Vet_EMR_Soap_Notes {
 
 		$uid = get_current_user_id();
 		if ( $uid < 1 ) {
-			return new WP_Error( 'vetpress_no_user', __( 'A logged-in user is required.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_no_user', __( 'A logged-in user is required.', 'kennelflow-vet' ) );
 		}
 
 		global $wpdb;
@@ -231,13 +231,13 @@ class KennelFlow_Vet_EMR_Soap_Notes {
 		}
 
 		if ( false === $ok ) {
-			return new WP_Error( 'vetpress_db_error', __( 'Could not save SOAP note.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not save SOAP note.', 'kennelflow-vet' ) );
 		}
 
 		$new_id = (int) $wpdb->insert_id;
 		$new    = self::get( $new_id );
 		if ( is_wp_error( $new ) || null === $new ) {
-			return new WP_Error( 'vetpress_db_error', __( 'Could not load new SOAP note.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load new SOAP note.', 'kennelflow-vet' ) );
 		}
 
 		$audit_new         = $new;

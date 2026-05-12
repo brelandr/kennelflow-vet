@@ -2,7 +2,7 @@
 /**
  * REST: list rooms by location (paginated).
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -80,7 +80,7 @@ class KennelFlow_Vet_REST_Rooms_Controller extends WP_REST_Controller {
 		// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_tax_query
 		$query = new WP_Query(
 			array(
-				'post_type'              => 'vetpress_room',
+				'post_type'              => 'kennelflow_vet_room',
 				'post_status'            => 'publish',
 				'posts_per_page'         => $per_page,
 				'paged'                  => $page,
@@ -91,7 +91,7 @@ class KennelFlow_Vet_REST_Rooms_Controller extends WP_REST_Controller {
 				'update_post_term_cache' => true,
 				'tax_query'              => array(
 					array(
-						'taxonomy' => 'vetpress_location',
+						'taxonomy' => 'kennelflow_vet_location',
 						'field'    => 'term_id',
 						'terms'    => (int) $term->term_id,
 					),
@@ -136,7 +136,7 @@ class KennelFlow_Vet_REST_Rooms_Controller extends WP_REST_Controller {
 		 * @param WP_Term         $term    Location term.
 		 * @param WP_REST_Request $request Request.
 		 */
-		$data = apply_filters( 'vetpress_rest_rooms_response', $data, $term, $request );
+		$data = apply_filters( 'kennelflow_vet_rest_rooms_response', $data, $term, $request );
 
 		return rest_ensure_response( $data );
 	}

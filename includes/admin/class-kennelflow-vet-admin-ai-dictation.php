@@ -2,7 +2,7 @@
 /**
  * Admin: AI SOAP dictation (React + MediaRecorder) on pet EMR screens.
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -15,7 +15,7 @@ class KennelFlow_Vet_Admin_AI_Dictation {
 	/**
 	 * Script handle for the built React bundle.
 	 */
-	const SCRIPT_HANDLE = 'vetpress-ai-dictation';
+	const SCRIPT_HANDLE = 'kennelflow-vet-ai-dictation';
 
 	/**
 	 * Register hooks.
@@ -55,7 +55,7 @@ class KennelFlow_Vet_Admin_AI_Dictation {
 				static function () {
 					printf(
 						'<div class="notice notice-warning"><p>%s</p></div>',
-						esc_html__( 'AI dictation assets are missing. From the vetpress plugin folder run: npm install && npm run build', 'kennelflow-vet' )
+						esc_html__( 'AI dictation assets are missing. From the kennelflow_vet plugin folder run: npm install && npm run build', 'kennelflow-vet' )
 					);
 				}
 			);
@@ -72,7 +72,7 @@ class KennelFlow_Vet_Admin_AI_Dictation {
 
 		wp_localize_script(
 			self::SCRIPT_HANDLE,
-			'vetpressAiDictation',
+			'kennelflowVetAiDictation',
 			array(
 				'restUrl' => esc_url_raw( rest_url( 'kennelflow-vet/v1/ai/soap-parse' ) ),
 				'nonce'   => wp_create_nonce( 'wp_rest' ),
@@ -90,7 +90,7 @@ class KennelFlow_Vet_Admin_AI_Dictation {
 
 		if ( is_readable( $css ) ) {
 			wp_enqueue_style(
-				'vetpress-ai-dictation',
+				'kennelflow-vet-ai-dictation',
 				KENNELFLOW_VET_PLUGIN_URL . 'assets/dist/ai-dictation.css',
 				array(),
 				KENNELFLOW_VET_VERSION

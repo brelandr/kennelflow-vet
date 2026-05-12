@@ -1,4 +1,4 @@
-.vetpress-booking-wizard-root {
+.kennelflow-vet-booking-wizard-root {
 	max-width: 36rem;
 	margin: 0 auto 2rem;
 	padding: 1rem;
@@ -7,7 +7,7 @@
 	background: #fff;
 }
 
-.vetpress-bw-steps {
+.kennelflow-vet-bw-steps {
 	display: flex;
 	gap: 0.5rem;
 	flex-wrap: wrap;
@@ -16,78 +16,78 @@
 	color: #50575e;
 }
 
-.vetpress-bw-steps span {
+.kennelflow-vet-bw-steps span {
 	padding: 0.25rem 0.5rem;
 	border-radius: 3px;
 	background: #f0f0f1;
 }
 
-.vetpress-bw-steps span.is-active {
+.kennelflow-vet-bw-steps span.is-active {
 	background: #2271b1;
 	color: #fff;
 }
 
-.vetpress-bw-step h3 {
+.kennelflow-vet-bw-step h3 {
 	margin-top: 0;
 }
 
-.vetpress-bw-field {
+.kennelflow-vet-bw-field {
 	margin-bottom: 0.75rem;
 }
 
-.vetpress-bw-field label {
+.kennelflow-vet-bw-field label {
 	display: block;
 	font-weight: 600;
 	margin-bottom: 0.25rem;
 }
 
-.vetpress-bw-field input[type='text'],
-.vetpress-bw-field input[type='datetime-local'],
-.vetpress-bw-field select,
-.vetpress-bw-field textarea {
+.kennelflow-vet-bw-field input[type='text'],
+.kennelflow-vet-bw-field input[type='datetime-local'],
+.kennelflow-vet-bw-field select,
+.kennelflow-vet-bw-field textarea {
 	width: 100%;
 	max-width: 100%;
 	box-sizing: border-box;
 }
 
-.vetpress-bw-actions {
+.kennelflow-vet-bw-actions {
 	display: flex;
 	gap: 0.5rem;
 	flex-wrap: wrap;
 	margin-top: 1rem;
 }
 
-.vetpress-bw-actions .button {
+.kennelflow-vet-bw-actions .button {
 	cursor: pointer;
 }
 
-.vetpress-bw-room-list label {
+.kennelflow-vet-bw-room-list label {
 	display: block;
 	margin: 0.35rem 0;
 	font-weight: normal;
 }
 
-.vetpress-bw-msg-error {
+.kennelflow-vet-bw-msg-error {
 	color: #b32d2e;
 }
 
-.vetpress-bw-msg-ok {
+.kennelflow-vet-bw-msg-ok {
 	color: #00a32a;
 }
 
-.vetpress-bw-muted {
+.kennelflow-vet-bw-muted {
 	color: #646970;
 	font-size: 13px;
 }
 
-.vetpress-bw-provider-grid {
+.kennelflow-vet-bw-provider-grid {
 	display: grid;
 	grid-template-columns: repeat( auto-fill, minmax( 11rem, 1fr ) );
 	gap: 0.75rem;
 	margin-top: 0.75rem;
 }
 
-.vetpress-bw-provider-card {
+.kennelflow-vet-bw-provider-card {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
@@ -104,36 +104,36 @@
 	transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.vetpress-bw-provider-card:hover {
+.kennelflow-vet-bw-provider-card:hover {
 	border-color: #2271b1;
 }
 
-.vetpress-bw-provider-card.is-selected {
+.kennelflow-vet-bw-provider-card.is-selected {
 	border-color: #2271b1;
 	box-shadow: 0 0 0 1px #2271b1;
 	background: #f0f6fc;
 }
 
 /* “Any available” — visually separate from named clinicians */
-.vetpress-bw-provider-card--any {
+.kennelflow-vet-bw-provider-card--any {
 	border-style: dashed;
 	background: #f6f7f7;
 }
 
-.vetpress-bw-provider-card--any:hover {
+.kennelflow-vet-bw-provider-card--any:hover {
 	background: #f0f0f1;
 }
 
-.vetpress-bw-provider-card--any.is-selected {
+.kennelflow-vet-bw-provider-card--any.is-selected {
 	background: #f0f6fc;
 }
 
-.vetpress-bw-provider-card--clinician {
+.kennelflow-vet-bw-provider-card--clinician {
 	align-items: flex-start;
 	text-align: left;
 }
 
-.vetpress-bw-provider-specialties {
+.kennelflow-vet-bw-provider-specialties {
 	display: inline-block;
 	margin-top: 0.15rem;
 	padding: 0.15rem 0.45rem;
@@ -145,7 +145,7 @@
 	border-radius: 999px;
 }
 
-.vetpress-bw-provider-bio-preview {
+.kennelflow-vet-bw-provider-bio-preview {
 	margin: 0.35rem 0 0;
 	font-size: 12px;
 	line-height: 1.4;
@@ -153,7 +153,7 @@
 	font-weight: normal;
 }
 
-.vetpress-bw-provider-read-bio {
+.kennelflow-vet-bw-provider-read-bio {
 	margin-top: 0.35rem;
 	padding: 0;
 	border: none;
@@ -167,11 +167,11 @@
 	align-self: flex-start;
 }
 
-.vetpress-bw-provider-read-bio:hover {
+.kennelflow-vet-bw-provider-read-bio:hover {
 	color: #135e96;
 }
 
-.vetpress-bw-provider-bio-modal {
+.kennelflow-vet-bw-provider-bio-modal {
 	position: fixed;
 	inset: 0;
 	z-index: 100000;
@@ -182,7 +182,7 @@
 	box-sizing: border-box;
 }
 
-.vetpress-bw-provider-bio-modal-backdrop {
+.kennelflow-vet-bw-provider-bio-modal-backdrop {
 	position: absolute;
 	inset: 0;
 	margin: 0;
@@ -192,7 +192,7 @@
 	cursor: pointer;
 }
 
-.vetpress-bw-provider-bio-modal-panel {
+.kennelflow-vet-bw-provider-bio-modal-panel {
 	position: relative;
 	z-index: 1;
 	max-width: 28rem;
@@ -204,46 +204,46 @@
 	box-shadow: 0 4px 24px rgba( 0, 0, 0, 0.18 );
 }
 
-.vetpress-bw-provider-bio-modal-title {
+.kennelflow-vet-bw-provider-bio-modal-title {
 	margin: 0 0 0.75rem;
 	font-size: 1.1rem;
 }
 
-.vetpress-bw-provider-bio-modal-body {
+.kennelflow-vet-bw-provider-bio-modal-body {
 	font-size: 14px;
 	line-height: 1.55;
 	color: #1d2327;
 }
 
-.vetpress-bw-provider-bio-modal-body p:first-child {
+.kennelflow-vet-bw-provider-bio-modal-body p:first-child {
 	margin-top: 0;
 }
 
-.vetpress-bw-provider-bio-modal-body p:last-child {
+.kennelflow-vet-bw-provider-bio-modal-body p:last-child {
 	margin-bottom: 0;
 }
 
-.vetpress-bw-provider-bio-modal-actions {
+.kennelflow-vet-bw-provider-bio-modal-actions {
 	margin-top: 1rem;
 }
 
-.vetpress-bw-provider-card-title {
+.kennelflow-vet-bw-provider-card-title {
 	font-weight: 600;
 	font-size: 14px;
 }
 
-.vetpress-bw-provider-card-sub {
+.kennelflow-vet-bw-provider-card-sub {
 	font-size: 12px;
 	color: #646970;
 	font-weight: normal;
 }
 
-.vetpress-bw-provider-avatar {
+.kennelflow-vet-bw-provider-avatar {
 	border-radius: 50%;
 	object-fit: cover;
 }
 
-.vetpress-bw-provider-avatar-placeholder {
+.kennelflow-vet-bw-provider-avatar-placeholder {
 	display: inline-block;
 	width: 48px;
 	height: 48px;
@@ -251,34 +251,34 @@
 	background: #dcdcde;
 }
 
-.vetpress-bw-add-pet {
+.kennelflow-vet-bw-add-pet {
 	margin-top: 1rem;
 	padding-top: 1rem;
 	border-top: 1px solid #dcdcde;
 }
 
-.vetpress-bw-compliance {
+.kennelflow-vet-bw-compliance {
 	margin-top: 1rem;
 	padding-top: 1rem;
 	border-top: 1px solid #dcdcde;
 }
 
-.vetpress-bw-compliance-heading {
+.kennelflow-vet-bw-compliance-heading {
 	margin: 0 0 0.5rem;
 	font-size: 1rem;
 }
 
-.vetpress-bw-compliance-empty {
+.kennelflow-vet-bw-compliance-empty {
 	margin-top: 0.35rem;
 }
 
-.vetpress-bw-compliance-list {
+.kennelflow-vet-bw-compliance-list {
 	margin: 0.5rem 0 0;
 	padding: 0;
 	list-style: none;
 }
 
-.vetpress-bw-compliance-row {
+.kennelflow-vet-bw-compliance-row {
 	margin-bottom: 0.75rem;
 	padding: 0.5rem 0.65rem;
 	border: 1px solid #dcdcde;
@@ -286,7 +286,7 @@
 	background: #f6f7f7;
 }
 
-.vetpress-bw-compliance-row-head {
+.kennelflow-vet-bw-compliance-row-head {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -295,11 +295,11 @@
 	margin-bottom: 0.35rem;
 }
 
-.vetpress-bw-compliance-label {
+.kennelflow-vet-bw-compliance-label {
 	font-weight: 600;
 }
 
-.vetpress-bw-compliance-badge {
+.kennelflow-vet-bw-compliance-badge {
 	font-size: 11px;
 	font-weight: 600;
 	padding: 0.15rem 0.45rem;
@@ -307,69 +307,69 @@
 	text-transform: capitalize;
 }
 
-.vetpress-bw-compliance-badge--valid {
+.kennelflow-vet-bw-compliance-badge--valid {
 	background: #d5f0dd;
 	color: #1e4620;
 }
 
-.vetpress-bw-compliance-badge--expired {
+.kennelflow-vet-bw-compliance-badge--expired {
 	background: #f0d6d6;
 	color: #6b1e1e;
 }
 
-.vetpress-bw-compliance-badge--pending-review {
+.kennelflow-vet-bw-compliance-badge--pending-review {
 	background: #e8ecf1;
 	color: #1d2327;
 }
 
-.vetpress-bw-compliance-badge--missing {
+.kennelflow-vet-bw-compliance-badge--missing {
 	background: #fcf0e3;
 	color: #6a3b00;
 }
 
-.vetpress-bw-compliance-upload {
+.kennelflow-vet-bw-compliance-upload {
 	display: flex;
 	align-items: center;
 	gap: 0.5rem;
 	flex-wrap: wrap;
 }
 
-.vetpress-bw-compliance-file {
+.kennelflow-vet-bw-compliance-file {
 	font-size: 13px;
 	max-width: 100%;
 }
 
-.vetpress-bw-muted {
+.kennelflow-vet-bw-muted {
 	color: #646970;
 	font-size: 13px;
 }
 
-.vetpress-bw-boarding,
-.vetpress-bw-intake,
-.vetpress-bw-interview {
+.kennelflow-vet-bw-boarding,
+.kennelflow-vet-bw-intake,
+.kennelflow-vet-bw-interview {
 	margin-bottom: 1.25rem;
 	padding-bottom: 1rem;
 	border-bottom: 1px solid #dcdcde;
 }
 
-.vetpress-bw-quote-lines {
+.kennelflow-vet-bw-quote-lines {
 	margin: 0.5rem 0 0 1.1rem;
 	padding: 0;
 	list-style: disc;
 }
 
-.vetpress-bw-quote-total {
+.kennelflow-vet-bw-quote-total {
 	margin-top: 0.75rem;
 	font-size: 1.05em;
 }
 
-.vetpress-bw-register {
+.kennelflow-vet-bw-register {
 	margin-top: 1.5rem;
 	padding-top: 1.25rem;
 	border-top: 1px solid #dcdcde;
 }
 
-.vetpress-bw-honeypot {
+.kennelflow-vet-bw-honeypot {
 	position: absolute;
 	width: 1px;
 	height: 1px;

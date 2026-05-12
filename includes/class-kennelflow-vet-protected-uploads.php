@@ -2,10 +2,10 @@
 /**
  * Medical attachments: non-public URLs and gated download.
  *
- * Files live under wp-content/uploads/{subdir}/ (default: vetpress-medical). Apache .htaccess
+ * Files live under wp-content/uploads/{subdir}/ (default: kennelflow-vet-medical). Apache .htaccess
  * denies direct HTTP; Nginx must deny that location separately. Delivery is via admin-ajax.
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -15,19 +15,19 @@ defined( 'ABSPATH' ) || exit;
  */
 class KennelFlow_Vet_Protected_Uploads {
 
-	const META_PROTECTED = '_vetpress_protected_attachment';
+	const META_PROTECTED = '_kennelflow_vet_protected_attachment';
 
 	/**
 	 * Linked pet for owner access (optional).
 	 */
-	const META_PET_POST_ID = '_vetpress_medical_pet_id';
+	const META_PET_POST_ID = '_kennelflow_vet_medical_pet_id';
 
 	/**
 	 * Default uploads subdirectory (no leading/trailing slashes).
 	 */
-	const SUBDIR = 'vetpress-medical';
+	const SUBDIR = 'kennelflow-vet-medical';
 
-	const NONCE_ACTION = 'vetpress_medical_download';
+	const NONCE_ACTION = 'kennelflow_vet_medical_download';
 
 	/**
 	 * Register hooks.
@@ -38,7 +38,7 @@ class KennelFlow_Vet_Protected_Uploads {
 		add_action( 'init', array( __CLASS__, 'register_attachment_meta' ), 20 );
 		add_filter( 'wp_get_attachment_url', array( __CLASS__, 'filter_attachment_url' ), 10, 2 );
 		add_action( 'admin_init', array( __CLASS__, 'maybe_create_htaccess' ) );
-		add_action( 'wp_ajax_vetpress_download_medical', array( __CLASS__, 'ajax_download_medical' ) );
+		add_action( 'wp_ajax_kennelflow_vet_download_medical', array( __CLASS__, 'ajax_download_medical' ) );
 	}
 
 	/**
@@ -52,13 +52,13 @@ class KennelFlow_Vet_Protected_Uploads {
 		);
 
 		/**
-		 * Filters extra MIME types allowed for VetPress protected medical uploads.
+		 * Filters extra MIME types allowed for KennelFlow Vet protected medical uploads.
 		 *
 		 * @since 0.2.0
 		 *
 		 * @param array<string, string> $mimes Extension => MIME.
 		 */
-		return (array) apply_filters( 'vetpress_allowed_medical_upload_mimes', $mimes );
+		return (array) apply_filters( 'kennelflow_vet_allowed_medical_upload_mimes', $mimes );
 	}
 
 	/**
@@ -122,7 +122,7 @@ class KennelFlow_Vet_Protected_Uploads {
 	 * Mark an attachment as protected (call after upload to medical subtree).
 	 *
 	 * @param int $attachment_id Attachment ID.
-	 * @param int $pet_post_id     Optional vetpress_pet ID for owner access.
+	 * @param int $pet_post_id     Optional kf_pet ID for owner access.
 	 * @return void
 	 */
 	public static function mark_attachment_protected( $attachment_id, $pet_post_id = 0 ) {
@@ -134,7 +134,7 @@ class KennelFlow_Vet_Protected_Uploads {
 
 		$pet_post_id = absint( $pet_post_id );
 		$pet_pt      = $pet_post_id > 0 ? get_post_type( $pet_post_id ) : '';
-		if ( $pet_post_id > 0 && ( 'vetpress_pet' === $pet_pt || 'kf_pet' === $pet_pt ) ) {
+		if ( $pet_post_id > 0 && 'kf_pet' === $pet_pt ) {
 			update_post_meta( $attachment_id, self::META_PET_POST_ID, $pet_post_id );
 		} else {
 			delete_post_meta( $attachment_id, self::META_PET_POST_ID );
@@ -197,7 +197,7 @@ class KennelFlow_Vet_Protected_Uploads {
 
 		$pet_id = self::get_attachment_pet_post_id( $attachment_id );
 		$pet_pt = $pet_id > 0 ? get_post_type( $pet_id ) : '';
-		if ( $pet_id > 0 && ( 'vetpress_pet' === $pet_pt || 'kf_pet' === $pet_pt ) ) {
+		if ( $pet_id > 0 && 'kf_pet' === $pet_pt ) {
 			if ( 'kf_pet' === $pet_pt && function_exists( 'ltkf_get_pet_owner_user_id' ) ) {
 				$owner_id = ltkf_get_pet_owner_user_id( $pet_id );
 			} else {
@@ -215,7 +215,7 @@ class KennelFlow_Vet_Protected_Uploads {
 		 * @param int  $attachment_id   Attachment ID.
 		 * @param int  $user_id         User ID.
 		 */
-		return (bool) apply_filters( 'vetpress_user_can_access_medical_attachment', false, $attachment_id, $user_id );
+		return (bool) apply_filters( 'kennelflow_vet_user_can_access_medical_attachment', false, $attachment_id, $user_id );
 	}
 
 	/**
@@ -231,7 +231,7 @@ class KennelFlow_Vet_Protected_Uploads {
 		}
 		return add_query_arg(
 			array(
-				'action'        => 'vetpress_download_medical',
+				'action'        => 'kennelflow_vet_download_medical',
 				'attachment_id' => absint( $attachment_id ),
 				'_wpnonce'      => wp_create_nonce( self::NONCE_ACTION ),
 			),
@@ -267,7 +267,7 @@ class KennelFlow_Vet_Protected_Uploads {
 			return;
 		}
 
-		$rules = "# Vet Press — deny direct access to medical uploads\nDeny from all\n";
+		$rules = "# KennelFlow Vet — deny direct access to medical uploads\nDeny from all\n";
 
 		global $wp_filesystem;
 		if ( empty( $wp_filesystem ) ) {
@@ -282,13 +282,13 @@ class KennelFlow_Vet_Protected_Uploads {
 	/**
 	 * Absolute path to medical uploads directory.
 	 *
-	 * Filter `vetpress_medical_upload_subdir` (legacy) or `ltkf_medical_upload_subdir` (preferred).
+	 * Filter `kennelflow_vet_medical_upload_subdir` (legacy) or `ltkf_medical_upload_subdir` (preferred).
 	 *
 	 * @return string
 	 */
 	public static function get_medical_dir() {
 		$upload = wp_upload_dir();
-		$subdir = apply_filters( 'ltkf_medical_upload_subdir', apply_filters( 'vetpress_medical_upload_subdir', self::SUBDIR ) );
+		$subdir = apply_filters( 'ltkf_medical_upload_subdir', apply_filters( 'kennelflow_vet_medical_upload_subdir', self::SUBDIR ) );
 		$subdir = trim( str_replace( array( '..', '\\' ), '', (string) $subdir ), '/' );
 		if ( '' === $subdir ) {
 			$subdir = self::SUBDIR;
@@ -307,7 +307,7 @@ class KennelFlow_Vet_Protected_Uploads {
 			return $dirs;
 		}
 
-		$subdir = apply_filters( 'ltkf_medical_upload_subdir', apply_filters( 'vetpress_medical_upload_subdir', self::SUBDIR ) );
+		$subdir = apply_filters( 'ltkf_medical_upload_subdir', apply_filters( 'kennelflow_vet_medical_upload_subdir', self::SUBDIR ) );
 		$subdir = trim( str_replace( array( '..', '\\' ), '', (string) $subdir ), '/' );
 		if ( '' === $subdir ) {
 			$subdir = self::SUBDIR;
@@ -324,7 +324,7 @@ class KennelFlow_Vet_Protected_Uploads {
 	 * Upload a file into the medical directory, create an attachment, and mark it protected.
 	 *
 	 * @param array $file        Single file from $_FILES (name, type, tmp_name, error, size).
-	 * @param int   $pet_post_id vetpress_pet post ID for owner access (optional).
+	 * @param int   $pet_post_id kf_pet post ID for owner access (optional).
 	 * @return array|WP_Error {
 	 *     @type int    $attachment_id Attachment post ID.
 	 *     @type string $url           Gated download URL (admin-ajax).
@@ -333,18 +333,18 @@ class KennelFlow_Vet_Protected_Uploads {
 	 */
 	public static function handle_upload_for_pet( $file, $pet_post_id = 0 ) {
 		if ( ! is_array( $file ) || ! isset( $file['tmp_name'] ) ) {
-			return new WP_Error( 'vetpress_upload_no_file', __( 'No file was uploaded.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_upload_no_file', __( 'No file was uploaded.', 'kennelflow-vet' ) );
 		}
 
 		if ( ! empty( $file['error'] ) && UPLOAD_ERR_OK !== (int) $file['error'] ) {
-			return new WP_Error( 'vetpress_upload_php_error', __( 'File upload failed.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_upload_php_error', __( 'File upload failed.', 'kennelflow-vet' ) );
 		}
 
 		$pet_post_id = absint( $pet_post_id );
 		if ( $pet_post_id > 0 ) {
 			$ppt = get_post_type( $pet_post_id );
-			if ( ! in_array( $ppt, array( 'vetpress_pet', 'kf_pet' ), true ) ) {
-				return new WP_Error( 'vetpress_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
+			if ( ! in_array( $ppt, array( 'kf_pet' ), true ) ) {
+				return new WP_Error( 'kennelflow_vet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
 			}
 		}
 
@@ -375,14 +375,14 @@ class KennelFlow_Vet_Protected_Uploads {
 		 * @param array                 $file         Single file from $_FILES.
 		 * @param int                   $pet_post_id  Pet post ID (0 if none).
 		 */
-		$merged_mimes = apply_filters( 'vetpress_handle_upload_medical_mimes', $merged_mimes, $file, $pet_post_id );
+		$merged_mimes = apply_filters( 'kennelflow_vet_handle_upload_medical_mimes', $merged_mimes, $file, $pet_post_id );
 
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations -- Core uploader.
 		$upload = wp_handle_upload(
 			$file,
 			array(
 				'test_form' => false,
-				'action'    => 'vetpress_medical_upload',
+				'action'    => 'kennelflow_vet_medical_upload',
 				'mimes'     => $merged_mimes,
 			)
 		);
@@ -392,11 +392,11 @@ class KennelFlow_Vet_Protected_Uploads {
 		remove_filter( 'upload_dir', array( __CLASS__, 'filter_upload_dir_to_medical' ) );
 
 		if ( isset( $upload['error'] ) && '' !== $upload['error'] ) {
-			return new WP_Error( 'vetpress_upload_error', $upload['error'] );
+			return new WP_Error( 'kennelflow_vet_upload_error', $upload['error'] );
 		}
 
 		if ( empty( $upload['file'] ) || empty( $upload['type'] ) ) {
-			return new WP_Error( 'vetpress_upload_error', __( 'Upload did not return a file path.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_upload_error', __( 'Upload did not return a file path.', 'kennelflow-vet' ) );
 		}
 
 		$filename = wp_basename( $upload['file'] );
@@ -421,7 +421,7 @@ class KennelFlow_Vet_Protected_Uploads {
 			if ( file_exists( $upload['file'] ) ) {
 				wp_delete_file( $upload['file'] );
 			}
-			return new WP_Error( 'vetpress_attachment_failed', __( 'Could not create attachment.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_attachment_failed', __( 'Could not create attachment.', 'kennelflow-vet' ) );
 		}
 
 		$attach_id = absint( $attach_id );

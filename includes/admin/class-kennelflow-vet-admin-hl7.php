@@ -2,7 +2,7 @@
 /**
  * Admin: paste HL7 for lab import (dev / QA without Postman).
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -12,11 +12,11 @@ defined( 'ABSPATH' ) || exit;
  */
 class KennelFlow_Vet_Admin_Hl7 {
 
-	const PAGE_SLUG = 'vetpress-hl7-paste';
+	const PAGE_SLUG = 'kennelflow-vet-hl7-paste';
 
-	const NONCE_ACTION = 'vetpress_hl7_paste';
+	const NONCE_ACTION = 'kennelflow_vet_hl7_paste';
 
-	const TRANSIENT_KEY = 'vetpress_hl7_paste_result_';
+	const TRANSIENT_KEY = 'kennelflow_vet_hl7_paste_result_';
 
 	/**
 	 * Hooks.
@@ -25,12 +25,12 @@ class KennelFlow_Vet_Admin_Hl7 {
 	 */
 	public static function init() {
 		add_action( 'admin_menu', array( __CLASS__, 'register_menu' ), 28 );
-		add_action( 'admin_post_vetpress_hl7_paste', array( __CLASS__, 'handle_post' ) );
+		add_action( 'admin_post_kennelflow_vet_hl7_paste', array( __CLASS__, 'handle_post' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'maybe_notice' ) );
 	}
 
 	/**
-	 * Submenu under VetPress Clinical.
+	 * Submenu under KennelFlow Vet Clinical.
 	 *
 	 * @return void
 	 */
@@ -55,7 +55,7 @@ class KennelFlow_Vet_Admin_Hl7 {
 		if ( ! isset( $_GET['page'] ) || self::PAGE_SLUG !== $_GET['page'] ) {
 			return;
 		}
-		if ( ! isset( $_GET['vetpress_hl7_done'] ) ) {
+		if ( ! isset( $_GET['kennelflow_vet_hl7_done'] ) ) {
 			return;
 		}
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
@@ -119,15 +119,15 @@ class KennelFlow_Vet_Admin_Hl7 {
 			wp_die( esc_html__( 'You do not have permission to import HL7.', 'kennelflow-vet' ) );
 		}
 
-		$pet_id = isset( $_POST['vetpress_hl7_pet_id'] ) ? absint( wp_unslash( $_POST['vetpress_hl7_pet_id'] ) ) : 0;
+		$pet_id = isset( $_POST['kennelflow_vet_hl7_pet_id'] ) ? absint( wp_unslash( $_POST['kennelflow_vet_hl7_pet_id'] ) ) : 0;
 		// Raw HL7 must not be passed through sanitize_textarea_field() (would corrupt segments).
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Parsed/validated in KennelFlow_Vet_HL7_Parser::parse_message().
-		$raw = isset( $_POST['vetpress_hl7_raw'] ) ? wp_unslash( $_POST['vetpress_hl7_raw'] ) : '';
+		$raw = isset( $_POST['kennelflow_vet_hl7_raw'] ) ? wp_unslash( $_POST['kennelflow_vet_hl7_raw'] ) : '';
 		if ( ! is_string( $raw ) ) {
 			$raw = '';
 		}
 
-		$create_mr = ! isset( $_POST['vetpress_hl7_skip_medical'] ) || '1' !== $_POST['vetpress_hl7_skip_medical'];
+		$create_mr = ! isset( $_POST['kennelflow_vet_hl7_skip_medical'] ) || '1' !== $_POST['kennelflow_vet_hl7_skip_medical'];
 
 		$result = KennelFlow_Vet_HL7_Ingest::import_lab_results(
 			$pet_id,
@@ -156,7 +156,7 @@ class KennelFlow_Vet_Admin_Hl7 {
 				array(
 					'post_type'         => KennelFlow_Vet_Pet_Types::primary_pet_post_type(),
 					'page'              => self::PAGE_SLUG,
-					'vetpress_hl7_done' => '1',
+					'kennelflow_vet_hl7_done' => '1',
 				),
 				admin_url( 'edit.php' )
 			)
@@ -192,13 +192,13 @@ class KennelFlow_Vet_Admin_Hl7 {
 			</p>
 
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="max-width:960px;">
-				<input type="hidden" name="action" value="vetpress_hl7_paste" />
+				<input type="hidden" name="action" value="kennelflow_vet_hl7_paste" />
 				<?php wp_nonce_field( self::NONCE_ACTION ); ?>
 
 				<table class="form-table" role="presentation">
 					<tr>
 						<th scope="row">
-							<label for="vetpress_hl7_pet_id"><?php esc_html_e( 'Patient (pet)', 'kennelflow-vet' ); ?></label>
+							<label for="kennelflow_vet_hl7_pet_id"><?php esc_html_e( 'Patient (pet)', 'kennelflow-vet' ); ?></label>
 						</th>
 						<td>
 							<?php self::render_pet_select(); ?>
@@ -206,10 +206,10 @@ class KennelFlow_Vet_Admin_Hl7 {
 					</tr>
 					<tr>
 						<th scope="row">
-							<label for="vetpress_hl7_raw"><?php esc_html_e( 'HL7 message', 'kennelflow-vet' ); ?></label>
+							<label for="kennelflow_vet_hl7_raw"><?php esc_html_e( 'HL7 message', 'kennelflow-vet' ); ?></label>
 						</th>
 						<td>
-							<textarea name="vetpress_hl7_raw" id="vetpress_hl7_raw" class="large-text code" rows="18" cols="80" required></textarea>
+							<textarea name="kennelflow_vet_hl7_raw" id="kennelflow_vet_hl7_raw" class="large-text code" rows="18" cols="80" required></textarea>
 							<p class="description"><?php esc_html_e( 'MSH, PID, OBR, OBX segments; UTF-8 BOM is stripped automatically.', 'kennelflow-vet' ); ?></p>
 						</td>
 					</tr>
@@ -217,7 +217,7 @@ class KennelFlow_Vet_Admin_Hl7 {
 						<th scope="row"><?php esc_html_e( 'Options', 'kennelflow-vet' ); ?></th>
 						<td>
 							<label>
-								<input type="checkbox" name="vetpress_hl7_skip_medical" value="1" />
+								<input type="checkbox" name="kennelflow_vet_hl7_skip_medical" value="1" />
 								<?php esc_html_e( 'Do not create the “HL7 diagnostic import” medical record stub row', 'kennelflow-vet' ); ?>
 							</label>
 						</td>
@@ -257,7 +257,7 @@ class KennelFlow_Vet_Admin_Hl7 {
 		);
 		// phpcs:enable WordPress.WP.PostsPerPage.posts_per_page_posts_per_page
 
-		echo '<select name="vetpress_hl7_pet_id" id="vetpress_hl7_pet_id">';
+		echo '<select name="kennelflow_vet_hl7_pet_id" id="kennelflow_vet_hl7_pet_id">';
 		printf(
 			'<option value="0">%s</option>',
 			esc_html__( '— Select —', 'kennelflow-vet' )

@@ -1,8 +1,8 @@
 <?php
 /**
- * Parse CSV / JSON lab exports and insert into vetpress_emr_lab_results.
+ * Parse CSV / JSON lab exports and insert into kennelflow_vet_emr_lab_results.
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -22,8 +22,8 @@ class KennelFlow_Vet_EMR_Lab_Importer {
 	 */
 	public static function import( $pet_post_id, $format_slug, $payload ) {
 		$pet_post_id = absint( $pet_post_id );
-		if ( $pet_post_id < 1 || 'vetpress_pet' !== get_post_type( $pet_post_id ) ) {
-			return new WP_Error( 'vetpress_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
+		if ( $pet_post_id < 1 || 'kf_pet' !== get_post_type( $pet_post_id ) ) {
+			return new WP_Error( 'kennelflow_vet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
 		}
 
 		$format_slug = sanitize_key( (string) $format_slug );
@@ -33,11 +33,11 @@ class KennelFlow_Vet_EMR_Lab_Importer {
 
 		$payload = (string) $payload;
 		if ( strlen( $payload ) > 500000 ) {
-			return new WP_Error( 'vetpress_lab_too_large', __( 'Import data is too large.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_lab_too_large', __( 'Import data is too large.', 'kennelflow-vet' ) );
 		}
 
 		if ( ! current_user_can( KennelFlow_Vet_Capabilities::CAP_EDIT_EMR ) ) {
-			return new WP_Error( 'vetpress_forbidden', __( 'You are not allowed to import lab data.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_forbidden', __( 'You are not allowed to import lab data.', 'kennelflow-vet' ) );
 		}
 
 		$rows = null;
@@ -60,9 +60,9 @@ class KennelFlow_Vet_EMR_Lab_Importer {
 		 * @param string  $format_slug Import format.
 		 * @param int     $pet_post_id Pet ID.
 		 */
-		$rows = apply_filters( 'vetpress_lab_import_rows', $rows, $format_slug, $pet_post_id );
+		$rows = apply_filters( 'kennelflow_vet_lab_import_rows', $rows, $format_slug, $pet_post_id );
 		if ( ! is_array( $rows ) ) {
-			return new WP_Error( 'vetpress_lab_bad_rows', __( 'Lab import produced no rows.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_lab_bad_rows', __( 'Lab import produced no rows.', 'kennelflow-vet' ) );
 		}
 
 		$inserted = 0;
@@ -78,7 +78,7 @@ class KennelFlow_Vet_EMR_Lab_Importer {
 				$row_pet = absint( $row['pet_id'] );
 			}
 			$target = $row_pet > 0 ? $row_pet : $pet_post_id;
-			if ( $target < 1 || 'vetpress_pet' !== get_post_type( $target ) ) {
+			if ( $target < 1 || 'kf_pet' !== get_post_type( $target ) ) {
 				continue;
 			}
 
@@ -94,7 +94,7 @@ class KennelFlow_Vet_EMR_Lab_Importer {
 		}
 
 		if ( $inserted < 1 ) {
-			return new WP_Error( 'vetpress_lab_nothing_imported', __( 'No valid lab rows were imported.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_lab_nothing_imported', __( 'No valid lab rows were imported.', 'kennelflow-vet' ) );
 		}
 
 		return $inserted;
@@ -122,7 +122,7 @@ class KennelFlow_Vet_EMR_Lab_Importer {
 
 		$name = sanitize_text_field( $name );
 		if ( '' === $name ) {
-			return new WP_Error( 'vetpress_lab_skip', __( 'Skip row.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_lab_skip', __( 'Skip row.', 'kennelflow-vet' ) );
 		}
 
 		$val = '';
@@ -175,9 +175,9 @@ class KennelFlow_Vet_EMR_Lab_Importer {
 		 * @param array  $args        Insert args for KennelFlow_Vet_EMR_Lab_Results::insert().
 		 * @param string $format_slug Format slug.
 		 */
-		$args = apply_filters( 'vetpress_lab_import_mapped_row', $args, $format_slug );
+		$args = apply_filters( 'kennelflow_vet_lab_import_mapped_row', $args, $format_slug );
 		if ( ! is_array( $args ) || empty( $args['analyte_name'] ) ) {
-			return new WP_Error( 'vetpress_lab_skip', __( 'Skip row.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_lab_skip', __( 'Skip row.', 'kennelflow-vet' ) );
 		}
 
 		return $args;
@@ -196,7 +196,7 @@ class KennelFlow_Vet_EMR_Lab_Importer {
 		$lines   = array_filter( $lines, 'strlen' );
 		$lines   = array_values( $lines );
 		if ( count( $lines ) < 2 ) {
-			return new WP_Error( 'vetpress_lab_csv_short', __( 'CSV must include a header row and at least one data row.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_lab_csv_short', __( 'CSV must include a header row and at least one data row.', 'kennelflow-vet' ) );
 		}
 
 		$header = str_getcsv( array_shift( $lines ) );
@@ -235,7 +235,7 @@ class KennelFlow_Vet_EMR_Lab_Importer {
 	public static function parse_generic_json( $json_raw ) {
 		$data = json_decode( (string) $json_raw, true );
 		if ( JSON_ERROR_NONE !== json_last_error() || ! is_array( $data ) ) {
-			return new WP_Error( 'vetpress_lab_json', __( 'Invalid JSON.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_lab_json', __( 'Invalid JSON.', 'kennelflow-vet' ) );
 		}
 
 		$rows = array();
@@ -265,7 +265,7 @@ class KennelFlow_Vet_EMR_Lab_Importer {
 		}
 
 		if ( empty( $normalized ) ) {
-			return new WP_Error( 'vetpress_lab_json_empty', __( 'No lab rows found in JSON.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kennelflow_vet_lab_json_empty', __( 'No lab rows found in JSON.', 'kennelflow-vet' ) );
 		}
 
 		return $normalized;

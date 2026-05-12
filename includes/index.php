@@ -2,5 +2,5 @@
 /**
  * Silence is golden.
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */

@@ -23,8 +23,8 @@
 	}
 
 	function initPicker( $wrap ) {
-		var $hidden  = $wrap.find( '.vetpress-emr-pet-id' );
-		var $search  = $wrap.find( '.vetpress-emr-pet-search' );
+		var $hidden  = $wrap.find( '.kennelflow-vet-emr-pet-id' );
+		var $search  = $wrap.find( '.kennelflow-vet-emr-pet-search' );
 		var allowAll = $wrap.data( 'allow-all' ) === 1 || $wrap.data( 'allow-all' ) === '1';
 		var required = $wrap.data( 'required' ) === 1 || $wrap.data( 'required' ) === '1';
 		var minLen   = 2;
@@ -46,7 +46,7 @@
 						return;
 					}
 					var url = restUrlWithArgs(
-						vetpressEmrPetSearch.restUrl,
+						kennelflowVetEmrPetSearch.restUrl,
 						{
 							search: term,
 							include: include,
@@ -57,7 +57,7 @@
 							{
 								url: url,
 								headers: {
-									'X-WP-Nonce': vetpressEmrPetSearch.nonce
+									'X-WP-Nonce': kennelflowVetEmrPetSearch.nonce
 								}
 							}
 						)
@@ -99,7 +99,7 @@
 			}
 		);
 
-		$wrap.find( '.vetpress-emr-pet-clear' ).on(
+		$wrap.find( '.kennelflow-vet-emr-pet-clear' ).on(
 			'click',
 			function ( e ) {
 				e.preventDefault();
@@ -129,7 +129,7 @@
 				if ( ! v || '0' === String( v ) ) {
 					e.preventDefault();
 					if ( window.KFToast ) {
-						KFToast.show( vetpressEmrPetSearch.i18n.selectPet, { type: 'warning' } );
+						KFToast.show( kennelflowVetEmrPetSearch.i18n.selectPet, { type: 'warning' } );
 					}
 				}
 			}
@@ -138,7 +138,7 @@
 
 	$(
 		function () {
-			$( '.vetpress-emr-pet-picker' ).each(
+			$( '.kennelflow-vet-emr-pet-picker' ).each(
 				function () {
 					initPicker( $( this ) );
 				}

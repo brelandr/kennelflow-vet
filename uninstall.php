@@ -2,7 +2,7 @@
 /**
  * Fired when the plugin is uninstalled.
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;

@@ -2,7 +2,7 @@
 /**
  * REST: facility rules per location (hours, holidays, blackouts).
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -84,7 +84,7 @@ class KennelFlow_Vet_REST_Facility_Settings_Controller extends WP_REST_Controlle
 		unset( $request );
 		$terms = get_terms(
 			array(
-				'taxonomy'   => 'vetpress_location',
+				'taxonomy'   => 'kennelflow_vet_location',
 				'hide_empty' => false,
 			)
 		);
@@ -127,7 +127,7 @@ class KennelFlow_Vet_REST_Facility_Settings_Controller extends WP_REST_Controlle
 		$params = $request->get_json_params();
 		if ( ! is_array( $params ) || empty( $params['locations'] ) || ! is_array( $params['locations'] ) ) {
 			return new WP_Error(
-				'vetpress_facility_bad_payload',
+				'kennelflow_vet_facility_bad_payload',
 				__( 'Expected JSON object with a "locations" map.', 'kennelflow-vet' ),
 				array( 'status' => 400 )
 			);
@@ -156,11 +156,11 @@ class KennelFlow_Vet_REST_Facility_Settings_Controller extends WP_REST_Controlle
 		 *
 		 * @param array<string,array> $updated Sanitized settings per location ID string.
 		 */
-		do_action( 'vetpress_facility_settings_saved', $updated );
+		do_action( 'kennelflow_vet_facility_settings_saved', $updated );
 
 		$terms_after = get_terms(
 			array(
-				'taxonomy'   => 'vetpress_location',
+				'taxonomy'   => 'kennelflow_vet_location',
 				'hide_empty' => false,
 			)
 		);

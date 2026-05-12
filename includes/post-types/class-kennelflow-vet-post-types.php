@@ -2,11 +2,11 @@
 /**
  * Register custom post types and taxonomies.
  *
- * Pet profiles use KennelFlow Hub (`kf_pet` from KennelFlow Core). VetPress only
+ * Pet profiles use KennelFlow Hub (`kf_pet` from KennelFlow Core). KennelFlow Vet only
  * registers rooms, bookings, and the location taxonomy (boarding stays under KennelFlow Hub).
- * Clinical EMR menus use `vetpress-clinic` (see `vetpress_get_clinic_menu_slug()`); add-on prescription CPTs should use that parent.
+ * Clinical EMR menus use `kennelflow-vet-clinic` (see `kennelflow_vet_get_clinic_menu_slug()`); add-on prescription CPTs should use that parent.
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -31,7 +31,7 @@ class KennelFlow_Vet_Post_Types {
 		 *
 		 * @since 0.1.0
 		 */
-		do_action( 'vetpress_after_register_post_types' );
+		do_action( 'kennelflow_vet_after_register_post_types' );
 	}
 
 	/**
@@ -74,7 +74,7 @@ class KennelFlow_Vet_Post_Types {
 			),
 		);
 
-		register_taxonomy( 'vetpress_location', array( 'vetpress_room' ), $args );
+		register_taxonomy( 'kennelflow_vet_location', array( 'kennelflow_vet_room' ), $args );
 	}
 
 	/**
@@ -107,12 +107,12 @@ class KennelFlow_Vet_Post_Types {
 			'supports'        => array( 'title', 'editor' ),
 			'has_archive'     => false,
 			'show_in_rest'    => true,
-			'rest_base'       => 'vetpress-rooms',
-			'taxonomies'      => array( 'vetpress_location' ),
+			'rest_base'       => 'kennelflow-vet-rooms',
+			'taxonomies'      => array( 'kennelflow_vet_location' ),
 			'rewrite'         => false,
 		);
 
-		register_post_type( 'vetpress_room', $args );
+		register_post_type( 'kennelflow_vet_room', $args );
 	}
 
 	/**
@@ -161,10 +161,10 @@ class KennelFlow_Vet_Post_Types {
 			'supports'        => array( 'title', 'editor' ),
 			'has_archive'     => false,
 			'show_in_rest'    => true,
-			'rest_base'       => 'vetpress-bookings',
+			'rest_base'       => 'kennelflow-vet-bookings',
 			'rewrite'         => false,
 		);
 
-		register_post_type( 'vetpress_booking', $args );
+		register_post_type( 'kennelflow_vet_booking', $args );
 	}
 }

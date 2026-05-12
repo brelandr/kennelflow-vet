@@ -12,7 +12,7 @@ export default defineConfig(
 			emptyOutDir: false,
 			lib: {
 				entry: 'assets/src/ai-dictation.js',
-				name: 'VetPressAIDictation',
+				name: 'KennelFlowVetAIDictation',
 				formats: [ 'iife' ],
 				fileName: () => 'ai-dictation.js',
 			},

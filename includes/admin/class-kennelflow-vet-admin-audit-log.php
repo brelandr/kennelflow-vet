@@ -2,7 +2,7 @@
 /**
  * Admin: read-only EMR audit log (custom table).
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class KennelFlow_Vet_Admin_Audit_Log {
 
-	const PAGE_SLUG = 'vetpress-audit-log';
+	const PAGE_SLUG = 'kennelflow-vet-audit-log';
 
 	/**
 	 * Hooks.
@@ -24,7 +24,7 @@ class KennelFlow_Vet_Admin_Audit_Log {
 	}
 
 	/**
-	 * Submenu under VetPress Clinical.
+	 * Submenu under KennelFlow Vet Clinical.
 	 *
 	 * @return void
 	 */
@@ -50,8 +50,8 @@ class KennelFlow_Vet_Admin_Audit_Log {
 		}
 
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only filter query args.
-		$entity_type = isset( $_GET['vetpress_audit_type'] ) ? sanitize_key( wp_unslash( $_GET['vetpress_audit_type'] ) ) : '';
-		$per_page    = isset( $_GET['vetpress_audit_per_page'] ) ? absint( wp_unslash( $_GET['vetpress_audit_per_page'] ) ) : 50;
+		$entity_type = isset( $_GET['kennelflow_vet_audit_type'] ) ? sanitize_key( wp_unslash( $_GET['kennelflow_vet_audit_type'] ) ) : '';
+		$per_page    = isset( $_GET['kennelflow_vet_audit_per_page'] ) ? absint( wp_unslash( $_GET['kennelflow_vet_audit_per_page'] ) ) : 50;
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		if ( $per_page < 1 ) {
@@ -80,20 +80,20 @@ class KennelFlow_Vet_Admin_Audit_Log {
 				<?php esc_html_e( 'Read-only, append-only history of medical record and related changes. Use the patient screen for a per-pet trail.', 'kennelflow-vet' ); ?>
 			</p>
 
-			<form method="get" action="<?php echo esc_url( admin_url( 'edit.php' ) ); ?>" class="vetpress-audit-filters">
+			<form method="get" action="<?php echo esc_url( admin_url( 'edit.php' ) ); ?>" class="kennelflow-vet-audit-filters">
 				<input type="hidden" name="post_type" value="<?php echo esc_attr( KennelFlow_Vet_Pet_Types::primary_pet_post_type() ); ?>" />
 				<input type="hidden" name="page" value="<?php echo esc_attr( self::PAGE_SLUG ); ?>" />
 
-				<label for="vetpress_audit_type" class="screen-reader-text"><?php esc_html_e( 'Entity type', 'kennelflow-vet' ); ?></label>
-				<select name="vetpress_audit_type" id="vetpress_audit_type">
+				<label for="kennelflow_vet_audit_type" class="screen-reader-text"><?php esc_html_e( 'Entity type', 'kennelflow-vet' ); ?></label>
+				<select name="kennelflow_vet_audit_type" id="kennelflow_vet_audit_type">
 					<option value=""><?php esc_html_e( 'All entity types', 'kennelflow-vet' ); ?></option>
 					<?php foreach ( $types as $t ) : ?>
 						<option value="<?php echo esc_attr( $t ); ?>" <?php selected( $entity_type, $t ); ?>><?php echo esc_html( $t ); ?></option>
 					<?php endforeach; ?>
 				</select>
 
-				<label for="vetpress_audit_per_page"><?php esc_html_e( 'Per page', 'kennelflow-vet' ); ?></label>
-				<select name="vetpress_audit_per_page" id="vetpress_audit_per_page">
+				<label for="kennelflow_vet_audit_per_page"><?php esc_html_e( 'Per page', 'kennelflow-vet' ); ?></label>
+				<select name="kennelflow_vet_audit_per_page" id="kennelflow_vet_audit_per_page">
 					<?php foreach ( array( 25, 50, 100 ) as $n ) : ?>
 						<option value="<?php echo esc_attr( (string) $n ); ?>" <?php selected( $per_page, $n ); ?>><?php echo esc_html( (string) $n ); ?></option>
 					<?php endforeach; ?>

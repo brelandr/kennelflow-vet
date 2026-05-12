@@ -2,7 +2,7 @@
 /**
  * KennelFlow portal: Medications tab + refill AJAX + email + audit.
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -12,9 +12,9 @@ defined( 'ABSPATH' ) || exit;
  */
 class KennelFlow_Vet_Portal_Prescriptions {
 
-	const AJAX_ACTION = 'vetpress_rx_refill';
+	const AJAX_ACTION = 'kennelflow_vet_rx_refill';
 
-	const NONCE_ACTION = 'vetpress_rx_refill';
+	const NONCE_ACTION = 'kennelflow_vet_rx_refill';
 
 	/**
 	 * Register hooks.
@@ -84,7 +84,7 @@ class KennelFlow_Vet_Portal_Prescriptions {
 			echo '<td>' . esc_html( $dose ) . '</td>';
 			echo '<td>' . esc_html( $inst ) . '</td>';
 			echo '<td>' . esc_html( (string) $ref ) . '</td>';
-			echo '<td><button type="button" class="button" data-vetpress-refill="' . esc_attr( (string) $rid ) . '">';
+			echo '<td><button type="button" class="button" data-kennelflow-vet-refill="' . esc_attr( (string) $rid ) . '">';
 			echo esc_html__( 'Request Refill', 'kennelflow-vet' );
 			echo '</button></td>';
 			echo '</tr>';
@@ -182,7 +182,7 @@ class KennelFlow_Vet_Portal_Prescriptions {
 			home_url( '/' )
 		);
 
-		$recipients = apply_filters( 'vetpress_rx_refill_email_recipients', array( get_option( 'admin_email' ) ) );
+		$recipients = apply_filters( 'kennelflow_vet_rx_refill_email_recipients', array( get_option( 'admin_email' ) ) );
 		if ( ! is_array( $recipients ) ) {
 			$recipients = array( get_option( 'admin_email' ) );
 		}

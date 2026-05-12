@@ -2,7 +2,7 @@
 /**
  * Admin: AI SOAP note generator — OpenAI API key (Settings API).
  *
- * @package VetPress
+ * @package KennelFlow_Vet
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -12,11 +12,11 @@ defined( 'ABSPATH' ) || exit;
  */
 class KennelFlow_Vet_Admin_AI_Settings {
 
-	const PAGE_SLUG = 'vetpress-ai-configuration';
+	const PAGE_SLUG = 'kennelflow-vet-ai-configuration';
 
-	const OPTION_GROUP = 'vetpress_ai_settings';
+	const OPTION_GROUP = 'kennelflow_vet_ai_settings';
 
-	const OPTION_KEY = 'vetpress_openai_api_key';
+	const OPTION_KEY = 'kennelflow_vet_openai_api_key';
 
 	/**
 	 * Hooks.
@@ -29,12 +29,12 @@ class KennelFlow_Vet_Admin_AI_Settings {
 	}
 
 	/**
-	 * Submenu under VetPress Clinical.
+	 * Submenu under KennelFlow Vet Clinical.
 	 *
 	 * @return void
 	 */
 	public static function register_menu() {
-		$parent = function_exists( 'vetpress_get_clinic_menu_slug' ) ? vetpress_get_clinic_menu_slug() : ( function_exists( 'ltkf_get_hub_menu_slug' ) ? ltkf_get_hub_menu_slug() : 'edit.php?post_type=kf_pet' );
+		$parent = function_exists( 'kennelflow_vet_get_clinic_menu_slug' ) ? kennelflow_vet_get_clinic_menu_slug() : ( function_exists( 'ltkf_get_hub_menu_slug' ) ? ltkf_get_hub_menu_slug() : 'edit.php?post_type=kf_pet' );
 		add_submenu_page(
 			$parent,
 			__( 'AI Configuration', 'kennelflow-vet' ),
@@ -62,7 +62,7 @@ class KennelFlow_Vet_Admin_AI_Settings {
 		);
 
 		add_settings_section(
-			'vetpress_ai_openai',
+			'kennelflow_vet_ai_openai',
 			__( 'OpenAI', 'kennelflow-vet' ),
 			array( __CLASS__, 'render_section_openai' ),
 			self::PAGE_SLUG
@@ -73,7 +73,7 @@ class KennelFlow_Vet_Admin_AI_Settings {
 			__( 'OpenAI API key', 'kennelflow-vet' ),
 			array( __CLASS__, 'render_field_api_key' ),
 			self::PAGE_SLUG,
-			'vetpress_ai_openai'
+			'kennelflow_vet_ai_openai'
 		);
 	}
 
