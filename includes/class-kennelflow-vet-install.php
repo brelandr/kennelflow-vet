@@ -278,45 +278,82 @@ class KennelFlow_Vet_Install {
 		$rx    = self::prescriptions_table();
 		$posts = $wpdb->posts;
 		$pmeta = $wpdb->postmeta;
-		// Same value as KennelFlow_Vet_Post_Meta::BOOKING_PET_ID (avoid loading meta class during early install).
-		$pk = esc_sql( '_vetpress_pet_id' );
-
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- DDL-style UPDATEs; table names from helpers.
+		// BOOKING_PET_ID meta key matches KennelFlow_Vet_Post_Meta::BOOKING_PET_ID (avoid loading meta class during early install).
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->query(
-			"UPDATE `{$audit}` a INNER JOIN `{$soap}` s ON a.entity_type = 'emr_soap_note' AND a.entity_id = s.id SET a.pet_post_id = s.pet_post_id WHERE a.pet_post_id = 0"
+			$wpdb->prepare(
+				'UPDATE %i a INNER JOIN %i s ON a.entity_type = %s AND a.entity_id = s.id SET a.pet_post_id = s.pet_post_id WHERE a.pet_post_id = 0',
+				$audit,
+				$soap,
+				'emr_soap_note'
+			)
 		);
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->query(
-			"UPDATE `{$audit}` a INNER JOIN `{$appt}` ap ON a.entity_type = 'emr_clinical_appointment' AND a.entity_id = ap.id SET a.pet_post_id = ap.pet_post_id WHERE a.pet_post_id = 0"
+			$wpdb->prepare(
+				'UPDATE %i a INNER JOIN %i ap ON a.entity_type = %s AND a.entity_id = ap.id SET a.pet_post_id = ap.pet_post_id WHERE a.pet_post_id = 0',
+				$audit,
+				$appt,
+				'emr_clinical_appointment'
+			)
 		);
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->query(
-			"UPDATE `{$audit}` a INNER JOIN `{$vac}` v ON a.entity_type = 'emr_vaccination' AND a.entity_id = v.id SET a.pet_post_id = v.pet_post_id WHERE a.pet_post_id = 0"
+			$wpdb->prepare(
+				'UPDATE %i a INNER JOIN %i v ON a.entity_type = %s AND a.entity_id = v.id SET a.pet_post_id = v.pet_post_id WHERE a.pet_post_id = 0',
+				$audit,
+				$vac,
+				'emr_vaccination'
+			)
 		);
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->query(
-			"UPDATE `{$audit}` a INNER JOIN `{$enc}` e ON a.entity_type = 'emr_encounter' AND a.entity_id = e.id SET a.pet_post_id = e.pet_post_id WHERE a.pet_post_id = 0"
+			$wpdb->prepare(
+				'UPDATE %i a INNER JOIN %i e ON a.entity_type = %s AND a.entity_id = e.id SET a.pet_post_id = e.pet_post_id WHERE a.pet_post_id = 0',
+				$audit,
+				$enc,
+				'emr_encounter'
+			)
 		);
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->query(
-			"UPDATE `{$audit}` a INNER JOIN `{$groom}` g ON a.entity_type = 'emr_grooming' AND a.entity_id = g.id SET a.pet_post_id = g.pet_post_id WHERE a.pet_post_id = 0"
+			$wpdb->prepare(
+				'UPDATE %i a INNER JOIN %i g ON a.entity_type = %s AND a.entity_id = g.id SET a.pet_post_id = g.pet_post_id WHERE a.pet_post_id = 0',
+				$audit,
+				$groom,
+				'emr_grooming'
+			)
 		);
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->query(
-			"UPDATE `{$audit}` a INNER JOIN `{$rx}` pr ON a.entity_type = 'emr_prescription' AND a.entity_id = pr.id SET a.pet_post_id = pr.pet_id WHERE a.pet_post_id = 0"
+			$wpdb->prepare(
+				'UPDATE %i a INNER JOIN %i pr ON a.entity_type = %s AND a.entity_id = pr.id SET a.pet_post_id = pr.pet_id WHERE a.pet_post_id = 0',
+				$audit,
+				$rx,
+				'emr_prescription'
+			)
 		);
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->query(
-			"UPDATE `{$audit}` a INNER JOIN `{$posts}` p ON a.entity_type = 'vetpress_booking' AND a.entity_id = p.ID AND p.post_type = 'vetpress_booking' INNER JOIN `{$pmeta}` pm ON pm.post_id = p.ID AND pm.meta_key = '{$pk}' SET a.pet_post_id = CAST( pm.meta_value AS UNSIGNED ) WHERE a.pet_post_id = 0"
+			$wpdb->prepare(
+				'UPDATE %i a INNER JOIN %i p ON a.entity_type = %s AND a.entity_id = p.ID AND p.post_type = %s INNER JOIN %i pm ON pm.post_id = p.ID AND pm.meta_key = %s SET a.pet_post_id = CAST( pm.meta_value AS UNSIGNED ) WHERE a.pet_post_id = 0',
+				$audit,
+				$posts,
+				'vetpress_booking',
+				'vetpress_booking',
+				$pmeta,
+				'_vetpress_pet_id'
+			)
 		);
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->query(
-			"UPDATE `{$audit}` a SET a.pet_post_id = a.entity_id WHERE a.entity_type = 'kf_pet' AND a.pet_post_id = 0"
+			$wpdb->prepare(
+				'UPDATE %i a SET a.pet_post_id = a.entity_id WHERE a.entity_type = %s AND a.pet_post_id = 0',
+				$audit,
+				'kf_pet'
+			)
 		);
-
-		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 		update_option( 'vetpress_audit_pet_backfill_v9', '1' );
 	}
@@ -348,14 +385,22 @@ class KennelFlow_Vet_Install {
 
 		$table = self::kf_medical_records_table();
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from prefix + literal; not user input.
-		$rows = $wpdb->get_results( "SHOW COLUMNS FROM `{$table}` LIKE 'expiration_gmt'", ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results(
+			$wpdb->prepare( 'SHOW COLUMNS FROM %i LIKE %s', $table, 'expiration_gmt' ),
+			ARRAY_A
+		);
 		if ( ! empty( $rows ) ) {
 			return;
 		}
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- DDL; table from internal helper.
-		$wpdb->query( "ALTER TABLE `{$table}` ADD COLUMN `expiration_gmt` datetime NULL AFTER `reported_gmt`, ADD KEY `expiration_gmt` (`expiration_gmt`)" );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->query(
+			$wpdb->prepare(
+				'ALTER TABLE %i ADD COLUMN `expiration_gmt` datetime NULL AFTER `reported_gmt`, ADD KEY `expiration_gmt` (`expiration_gmt`)',
+				$table
+			)
+		);
 	}
 
 	/**
@@ -404,10 +449,14 @@ class KennelFlow_Vet_Install {
 			return;
 		}
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- DDL; table names from $wpdb.
-		$sql = "ALTER TABLE `{$table}` ADD CONSTRAINT `vetpress_mr_user_fk` FOREIGN KEY (`user_id`) REFERENCES `{$users}` (`ID`) ON DELETE RESTRICT";
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-		$result = $wpdb->query( $sql );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$result = $wpdb->query(
+			$wpdb->prepare(
+				'ALTER TABLE %i ADD CONSTRAINT `vetpress_mr_user_fk` FOREIGN KEY (`user_id`) REFERENCES %i (`ID`) ON DELETE RESTRICT',
+				$table,
+				$users
+			)
+		);
 
 		if ( false !== $result && '' === $wpdb->last_error ) {
 			update_option( 'vetpress_mr_user_fk_added', '1' );

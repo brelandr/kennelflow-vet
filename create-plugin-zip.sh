@@ -9,7 +9,6 @@ zip -r kennelflow-vet.zip . \
 	-x "*/.git/*" -x "*/.github/*" -x "*/.gitignore" -x "*/.gitattributes" \
 	-x "*/node_modules/*" -x "*/.DS_Store" \
 	-x "vendor/*" \
-	-x "*/assets/src/*" \
 	-x "*/tests/*" -x "*/phpunit.xml" -x "*/phpunit.xml.dist" \
 	-x "*/phpcs.xml" -x "*/phpcs.xml.dist" -x "*/phpcs-security.xml" \
 	-x "extras/*" -x "*/extras/*" \

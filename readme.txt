@@ -1,7 +1,7 @@
 === KennelFlow Vet ===
-Contributors: landtechwebdesigns
+Contributors: landtechwebdesigns, brelandr
 Tags: pets, veterinary, clinic, bookings
-Requires at least: 6.0
+Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
 Stable tag: 0.1.0
@@ -21,6 +21,19 @@ KennelFlow Vet provides clinical scheduling and record-keeping building blocks t
 3. Activate KennelFlow Vet through the Plugins menu.
 4. Configure rooms, locations, and staff roles per your clinic workflow.
 
+== JavaScript source and build (developers) ==
+
+The admin UI bundles under `assets/dist/` are built from the sources in `assets/src/` using Vite. Unminified sources and build configuration are in the public repository:
+
+https://github.com/brelandr/kennelflow-vet
+
+From a checkout of that repository, in the plugin directory run:
+
+1. `npm install`
+2. `npm run build`
+
+The `build` script runs `npm run vendor:cornerstone` first (DICOM viewer vendor assets), then builds all Vite entry points. Use Node.js LTS compatible with the `package.json` engines if specified.
+
 == User guide ==
 
 Platform-wide instructions (activation order, VetPress vs KennelPress kennels, provider roles, clinic booking → encounter behavior, shortcodes) are in **docs/PLATFORM_GUIDE.md** at the KennelFlow repository root.
@@ -35,3 +48,4 @@ Not always. KennelFlow Vet requires KennelFlow Core. Kennel Press is needed for 
 
 = 0.1.0 =
 * Initial release.
+* WordPress.org: contributor slug, public source repository link, and JavaScript rebuild notes; require WordPress 6.2+; install SQL uses prepared statements; hub calendar capability defers to KennelFlow Core when loaded; distribution zip includes `assets/src/` with bundles.

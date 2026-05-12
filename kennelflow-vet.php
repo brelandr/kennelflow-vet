@@ -4,7 +4,7 @@
  * Plugin URI:        https://wordpress.org/plugins/kennelflow-vet/
  * Description:       Clinical foundation: patients, rooms, locations, and bookings with availability checks and REST API.
  * Version:           0.1.0
- * Requires at least: 6.0
+ * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            LandTech Web Designs
  * License:           GPL-2.0-or-later

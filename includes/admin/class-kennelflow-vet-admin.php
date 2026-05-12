@@ -322,7 +322,11 @@ class KennelFlow_Vet_Admin {
 	public static function render_calendar_page() {
 		$hub_calendar_url = '';
 		if ( function_exists( 'ltkf_get_pet_post_type' ) && post_type_exists( ltkf_get_pet_post_type() ) ) {
-			$hub_cap = apply_filters( 'ltkf_admin_calendar_capability', 'edit_posts' );
+			if ( class_exists( '\Landtech\KennelFlow\Core\AdminCalendar' ) && method_exists( '\Landtech\KennelFlow\Core\AdminCalendar', 'required_cap' ) ) {
+				$hub_cap = \Landtech\KennelFlow\Core\AdminCalendar::required_cap();
+			} else {
+				$hub_cap = apply_filters( 'ltkf_admin_calendar_capability', 'edit_posts' );
+			}
 			if ( current_user_can( $hub_cap ) ) {
 				$hub_calendar_url = admin_url( 'admin.php?page=kf-calendar' );
 			}
