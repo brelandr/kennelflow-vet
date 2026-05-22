@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class KennelFlow_Vet_Facility_Settings {
 
-	const OPTION_KEY = 'kennelflow_vet_facility_settings';
+	const OPTION_KEY = 'kfvet_facility_settings';
 
 	/**
 	 * Weekday keys (Monday–Sunday).
@@ -131,11 +131,11 @@ class KennelFlow_Vet_Facility_Settings {
 	public static function update_location( $location_term_id, $payload ) {
 		$location_term_id = absint( $location_term_id );
 		if ( $location_term_id < 1 ) {
-			return new WP_Error( 'kennelflow_vet_bad_location', __( 'Invalid location.', 'kennelflow-vet' ), array( 'status' => 400 ) );
+			return new WP_Error( 'kfvet_bad_location', __( 'Invalid location.', 'kennelflow-vet' ), array( 'status' => 400 ) );
 		}
-		$term = get_term( $location_term_id, 'kennelflow_vet_location' );
+		$term = get_term( $location_term_id, 'kfvet_location' );
 		if ( ! $term || is_wp_error( $term ) ) {
-			return new WP_Error( 'kennelflow_vet_unknown_location', __( 'Unknown location.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+			return new WP_Error( 'kfvet_unknown_location', __( 'Unknown location.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 
 		$sanitized = self::sanitize_location_payload( $payload );
@@ -456,7 +456,7 @@ class KennelFlow_Vet_Facility_Settings {
 		 * @param string        $end_gmt          End UTC.
 		 * @param array         $settings         Sanitized settings.
 		 */
-		$pre = apply_filters( 'kennelflow_vet_facility_validate_interval', true, $location_term_id, $start_gmt, $end_gmt, $settings );
+		$pre = apply_filters( 'kfvet_facility_validate_interval', true, $location_term_id, $start_gmt, $end_gmt, $settings );
 		if ( is_wp_error( $pre ) ) {
 			return $pre;
 		}
@@ -483,7 +483,7 @@ class KennelFlow_Vet_Facility_Settings {
 			$be = new DateTimeImmutable( $b['end_gmt'], new DateTimeZone( 'UTC' ) );
 			if ( $start_utc < $be && $bs < $end_utc ) {
 				return new WP_Error(
-					'kennelflow_vet_facility_blackout',
+					'kfvet_facility_blackout',
 					__( 'That time range is blocked for this location.', 'kennelflow-vet' ),
 					array( 'status' => 409 )
 				);
@@ -506,7 +506,7 @@ class KennelFlow_Vet_Facility_Settings {
 				}
 				if ( strcmp( $d, $h['start'] ) >= 0 && strcmp( $d, $h['end'] ) <= 0 ) {
 					return new WP_Error(
-						'kennelflow_vet_facility_holiday',
+						'kfvet_facility_holiday',
 						__( 'That stay touches a holiday closure for this location.', 'kennelflow-vet' ),
 						array( 'status' => 409 )
 					);
@@ -567,7 +567,7 @@ class KennelFlow_Vet_Facility_Settings {
 		}
 		if ( ! empty( $bd['closed'] ) ) {
 			return new WP_Error(
-				'kennelflow_vet_boarding_closed',
+				'kfvet_boarding_closed',
 				__( 'The facility is closed on the drop-off day.', 'kennelflow-vet' ),
 				array( 'status' => 409 )
 			);
@@ -595,7 +595,7 @@ class KennelFlow_Vet_Facility_Settings {
 		}
 
 		return new WP_Error(
-			'kennelflow_vet_boarding_drop',
+			'kfvet_boarding_drop',
 			__( 'Drop-off is outside the configured boarding window.', 'kennelflow-vet' ),
 			array( 'status' => 409 )
 		);
@@ -615,7 +615,7 @@ class KennelFlow_Vet_Facility_Settings {
 		}
 		if ( ! empty( $bd['closed'] ) ) {
 			return new WP_Error(
-				'kennelflow_vet_boarding_closed',
+				'kfvet_boarding_closed',
 				__( 'The facility is closed on the pick-up day.', 'kennelflow-vet' ),
 				array( 'status' => 409 )
 			);
@@ -636,7 +636,7 @@ class KennelFlow_Vet_Facility_Settings {
 
 		if ( $m < $psm ) {
 			return new WP_Error(
-				'kennelflow_vet_boarding_pick',
+				'kfvet_boarding_pick',
 				__( 'Pick-up is before the configured pick-up window.', 'kennelflow-vet' ),
 				array( 'status' => 409 )
 			);
@@ -661,7 +661,7 @@ class KennelFlow_Vet_Facility_Settings {
 				}
 				if ( $m > $extm && ! $allow_late ) {
 					return new WP_Error(
-						'kennelflow_vet_boarding_pick',
+						'kfvet_boarding_pick',
 						__( 'Pick-up is after the latest allowed time for this location.', 'kennelflow-vet' ),
 						array( 'status' => 409 )
 					);
@@ -675,7 +675,7 @@ class KennelFlow_Vet_Facility_Settings {
 
 		if ( $m > $pem && ! $allow_late ) {
 			return new WP_Error(
-				'kennelflow_vet_boarding_pick',
+				'kfvet_boarding_pick',
 				__( 'Pick-up is outside the configured pick-up window.', 'kennelflow-vet' ),
 				array( 'status' => 409 )
 			);
@@ -700,7 +700,7 @@ class KennelFlow_Vet_Facility_Settings {
 		}
 		if ( ! empty( $daycfg['closed'] ) ) {
 			return new WP_Error(
-				'kennelflow_vet_facility_closed',
+				'kfvet_facility_closed',
 				'start' === $which
 					? __( 'The facility is closed on the drop-off day.', 'kennelflow-vet' )
 					: __( 'The facility is closed on the pick-up day.', 'kennelflow-vet' ),
@@ -713,14 +713,14 @@ class KennelFlow_Vet_Facility_Settings {
 		$now_m   = (int) $local->format( 'H' ) * 60 + (int) $local->format( 'i' );
 		if ( $open_m > $close_m ) {
 			return new WP_Error(
-				'kennelflow_vet_facility_hours',
+				'kfvet_facility_hours',
 				__( 'Invalid facility hours (open after close).', 'kennelflow-vet' ),
 				array( 'status' => 500 )
 			);
 		}
 		if ( $now_m < $open_m || $now_m > $close_m ) {
 			return new WP_Error(
-				'kennelflow_vet_facility_hours',
+				'kfvet_facility_hours',
 				'start' === $which
 					? __( 'Drop-off is outside operating hours for this location.', 'kennelflow-vet' )
 					: __( 'Pick-up is outside operating hours for this location.', 'kennelflow-vet' ),

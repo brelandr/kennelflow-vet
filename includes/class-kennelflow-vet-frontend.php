@@ -19,6 +19,7 @@ class KennelFlow_Vet_Frontend {
 	 */
 	public static function init() {
 		add_shortcode( 'kennelflow_vet_booking', array( __CLASS__, 'shortcode_booking_wizard' ) );
+		add_shortcode( 'kfvet_booking', array( __CLASS__, 'shortcode_booking_wizard' ) );
 	}
 
 	/**
@@ -31,11 +32,11 @@ class KennelFlow_Vet_Frontend {
 		unset( $atts );
 		$path_js = KENNELFLOW_VET_PLUGIN_DIR . 'assets/dist/booking-wizard.js';
 		if ( ! is_readable( $path_js ) ) {
-			return '<p class="kennelflow-vet-booking-wizard-missing">' . esc_html__( 'Booking form assets are missing. From the KennelFlow Vet plugin folder run: npm install && npm run build', 'kennelflow-vet' ) . '</p>';
+			return '<p class="kfvet-booking-wizard-missing">' . esc_html__( 'Booking form assets are missing. From the KennelFlow Vet plugin folder run: npm install && npm run build', 'kennelflow-vet' ) . '</p>';
 		}
 		self::enqueue_wizard_assets();
 
-		return '<div id="kennelflow-vet-booking-wizard-root" class="kennelflow-vet-booking-wizard-root" aria-live="polite"></div>';
+		return '<div id="kfvet-booking-wizard-root" class="kfvet-booking-wizard-root" aria-live="polite"></div>';
 	}
 
 	/**
@@ -54,22 +55,22 @@ class KennelFlow_Vet_Frontend {
 		$path_css = KENNELFLOW_VET_PLUGIN_DIR . 'assets/dist/booking-wizard.css';
 		if ( is_readable( $path_js ) ) {
 			wp_enqueue_script(
-				'kennelflow-vet-booking-wizard',
+				'kfvet-booking-wizard',
 				KENNELFLOW_VET_PLUGIN_URL . 'assets/dist/booking-wizard.js',
 				array(),
 				KENNELFLOW_VET_VERSION,
 				true
 			);
 			wp_localize_script(
-				'kennelflow-vet-booking-wizard',
-				'kennelflowVetBookingWizard',
+				'kfvet-booking-wizard',
+				'kfvetBookingWizard',
 				array(
 					'restUrl'                      => esc_url_raw( rest_url( 'kennelflow-vet/v1/' ) ),
 					'kennelflowRestUrl'            => esc_url_raw( rest_url( 'kennelflow/v1/' ) ),
 					'nonce'                        => wp_create_nonce( 'wp_rest' ),
 					'isLoggedIn'                   => is_user_logged_in(),
 					'loginUrl'                     => esc_url_raw( wp_login_url( get_permalink() ) ),
-					'allowOwnerClinicianSelection' => wp_validate_boolean( get_option( 'ltkf_allow_owner_clinician_selection', '0' ) ),
+					'allowOwnerClinicianSelection' => wp_validate_boolean( get_option( 'kfvet_allow_owner_clinician_selection', '0' ) ),
 					'complianceUploadUrl'          => esc_url_raw( rest_url( 'kennelflow/v1/compliance/upload' ) ),
 					'complianceUploadAvailable'    => true,
 					'i18n'                         => array(
@@ -83,7 +84,7 @@ class KennelFlow_Vet_Frontend {
 		}
 		if ( is_readable( $path_css ) ) {
 			wp_enqueue_style(
-				'kennelflow-vet-booking-wizard',
+				'kfvet-booking-wizard',
 				KENNELFLOW_VET_PLUGIN_URL . 'assets/dist/booking-wizard.css',
 				array(),
 				KENNELFLOW_VET_VERSION

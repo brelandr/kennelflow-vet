@@ -65,7 +65,7 @@ class KennelFlow_Vet_Migration_Runner {
 	 */
 	public static function run( $rows, $mapping, $options = array() ) {
 		if ( ! is_array( $rows ) || ! is_array( $mapping ) ) {
-			return new WP_Error( 'kennelflow_vet_mig_args', __( 'Invalid migration data.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_mig_args', __( 'Invalid migration data.', 'kennelflow-vet' ) );
 		}
 
 		$defaults = array(
@@ -193,7 +193,7 @@ class KennelFlow_Vet_Migration_Runner {
 				++$stats['pets_skipped_dup'];
 			}
 
-			$import_medical = ! empty( $mapped['medical_note'] ) && ( $pet_is_new || apply_filters( 'kennelflow_vet_migration_medical_on_duplicate_pet', false, $pet_id, $mapped ) );
+			$import_medical = ! empty( $mapped['medical_note'] ) && ( $pet_is_new || apply_filters( 'kfvet_migration_medical_on_duplicate_pet', false, $pet_id, $mapped ) );
 			if ( $import_medical ) {
 				$mid = self::maybe_insert_medical( $pet_id, (string) $mapped['medical_note'] );
 				if ( ! is_wp_error( $mid ) && $mid ) {
@@ -211,7 +211,7 @@ class KennelFlow_Vet_Migration_Runner {
 			 * @param array $mapped  Normalized fields.
 			 * @param array $row     Original CSV row.
 			 */
-			do_action( 'kennelflow_vet_migration_row_imported', $pet_id, $owner_id, $mapped, $row );
+			do_action( 'kfvet_migration_row_imported', $pet_id, $owner_id, $mapped, $row );
 		}
 
 		if ( $suppress_notifications ) {
@@ -231,10 +231,10 @@ class KennelFlow_Vet_Migration_Runner {
 	protected static function validate_mapping( $mapping ) {
 		$vals = array_values( $mapping );
 		if ( ! in_array( self::TARGET_PET_NAME, $vals, true ) ) {
-			return new WP_Error( 'kennelflow_vet_mig_map', __( 'Map one column to “Pet name”.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_mig_map', __( 'Map one column to “Pet name”.', 'kennelflow-vet' ) );
 		}
 		if ( ! in_array( self::TARGET_OWNER_EMAIL, $vals, true ) ) {
-			return new WP_Error( 'kennelflow_vet_mig_map', __( 'Map one column to “Owner email”.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_mig_map', __( 'Map one column to “Owner email”.', 'kennelflow-vet' ) );
 		}
 		return true;
 	}
@@ -305,7 +305,7 @@ class KennelFlow_Vet_Migration_Runner {
 	protected static function find_or_create_owner( $mapped ) {
 		$email = isset( $mapped['owner_email'] ) ? $mapped['owner_email'] : '';
 		if ( '' === $email || ! is_email( $email ) ) {
-			return new WP_Error( 'kennelflow_vet_mig_email', __( 'Invalid owner email.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_mig_email', __( 'Invalid owner email.', 'kennelflow-vet' ) );
 		}
 
 		$uid = email_exists( $email );
@@ -372,7 +372,7 @@ class KennelFlow_Vet_Migration_Runner {
 			update_user_meta( $uid, 'last_name', $mapped['owner_last_name'] );
 		}
 		if ( ! empty( $mapped['owner_phone'] ) ) {
-			update_user_meta( $uid, 'kennelflow_vet_owner_phone', $mapped['owner_phone'] );
+			update_user_meta( $uid, 'kfvet_owner_phone', $mapped['owner_phone'] );
 		}
 	}
 
@@ -400,7 +400,7 @@ class KennelFlow_Vet_Migration_Runner {
 		$owner_id = absint( $owner_id );
 		$name     = isset( $mapped['pet_name'] ) ? $mapped['pet_name'] : '';
 		if ( $owner_id < 1 || '' === $name ) {
-			return new WP_Error( 'kennelflow_vet_mig_pet', __( 'Could not create pet.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_mig_pet', __( 'Could not create pet.', 'kennelflow-vet' ) );
 		}
 
 		$ext = isset( $mapped['external_pet_id'] ) ? trim( (string) $mapped['external_pet_id'] ) : '';
@@ -423,9 +423,9 @@ class KennelFlow_Vet_Migration_Runner {
 		 * @param int   $owner_id    Owner user ID.
 		 * @param array $mapped      Fields.
 		 */
-		$pre = apply_filters( 'kennelflow_vet_migration_find_existing_pet', 0, $owner_id, $mapped );
+		$pre = apply_filters( 'kfvet_migration_find_existing_pet', 0, $owner_id, $mapped );
 		$pre = absint( $pre );
-		if ( $pre > 0 && 'kf_pet' === get_post_type( $pre ) ) {
+		if ( $pre > 0 && 'kfvet_pet' === get_post_type( $pre ) ) {
 			return array(
 				'id'      => $pre,
 				'created' => false,
@@ -437,7 +437,7 @@ class KennelFlow_Vet_Migration_Runner {
 
 		$pet_id = wp_insert_post(
 			array(
-				'post_type'    => 'kf_pet',
+				'post_type'    => 'kfvet_pet',
 				'post_status'  => 'publish',
 				'post_title'   => $name,
 				'post_content' => $content,
@@ -452,16 +452,14 @@ class KennelFlow_Vet_Migration_Runner {
 
 		$pet_id = absint( $pet_id );
 		if ( $pet_id < 1 ) {
-			return new WP_Error( 'kennelflow_vet_mig_pet', __( 'Could not create pet.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_mig_pet', __( 'Could not create pet.', 'kennelflow-vet' ) );
 		}
 
 		update_post_meta( $pet_id, KennelFlow_Vet_Post_Meta::PET_OWNER_USER_ID, $owner_id );
-		if ( function_exists( 'ltkf_get_pet_owner_user_meta_key' ) ) {
-			update_post_meta( $pet_id, ltkf_get_pet_owner_user_meta_key(), $owner_id );
-		}
+		update_post_meta( $pet_id, kfvet_hub_owner_user_meta_key(), $owner_id );
 
 		if ( '' !== $ext ) {
-			update_post_meta( $pet_id, '_kennelflow_vet_migration_external_id', $ext );
+			update_post_meta( $pet_id, '_kfvet_migration_external_id', $ext );
 		}
 
 		return array(
@@ -482,27 +480,34 @@ class KennelFlow_Vet_Migration_Runner {
 			return 0;
 		}
 
-		global $wpdb;
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table names from WordPress schema.
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Single migration lookup.
-		$pid = $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT p.ID FROM {$wpdb->posts} p
-				INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID
-				WHERE p.post_type = %s AND p.post_status NOT IN ('trash','auto-draft')
-				AND pm.meta_key = %s AND pm.meta_value = %s
-				LIMIT 1",
-				'kf_pet',
-				'_kennelflow_vet_migration_external_id',
-				$external_id
+		// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Bounded migration resolver (≤1 pet).
+		$q = new WP_Query(
+			array(
+				'post_type'              => 'kfvet_pet',
+				'post_status'            => array( 'publish', 'draft', 'pending', 'future', 'private' ),
+				'posts_per_page'         => 1,
+				'fields'                 => 'ids',
+				'no_found_rows'          => true,
+				'ignore_sticky_posts'    => true,
+				'update_post_meta_cache' => false,
+				'update_post_term_cache' => false,
+				'suppress_filters'       => false,
+				'meta_query'             => array(
+					array(
+						'key'     => '_kfvet_migration_external_id',
+						'value'   => $external_id,
+						'compare' => '=',
+					),
+				),
 			)
 		);
-		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		if ( null === $pid || '' === $pid ) {
+		// phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+
+		if ( ! $q->have_posts() ) {
 			return 0;
 		}
 
-		return absint( $pid );
+		return absint( $q->posts[0] );
 	}
 
 	/**

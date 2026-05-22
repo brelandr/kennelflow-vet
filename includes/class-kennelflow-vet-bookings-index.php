@@ -7,6 +7,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- Denormalized `kfvet_bookings` index; WordPress CPT layer does not model this row shape.
+
 /**
  * Class KennelFlow_Vet_Bookings_Index
  */
@@ -23,7 +25,7 @@ class KennelFlow_Vet_Bookings_Index {
 	 * @return void
 	 */
 	public static function register_hooks() {
-		add_action( 'save_post_kennelflow_vet_booking', array( __CLASS__, 'on_save_booking' ), 20, 3 );
+		add_action( 'save_post_kfvet_booking', array( __CLASS__, 'on_save_booking' ), 20, 3 );
 		add_action( 'added_post_meta', array( __CLASS__, 'on_meta_added_or_updated' ), 10, 4 );
 		add_action( 'updated_post_meta', array( __CLASS__, 'on_meta_added_or_updated' ), 10, 4 );
 		add_action( 'deleted_post_meta', array( __CLASS__, 'on_meta_deleted' ), 10, 4 );
@@ -110,7 +112,7 @@ class KennelFlow_Vet_Bookings_Index {
 		if ( $post_id < 1 ) {
 			return;
 		}
-		if ( 'kennelflow_vet_booking' !== get_post_type( $post_id ) ) {
+		if ( 'kfvet_booking' !== get_post_type( $post_id ) ) {
 			return;
 		}
 		if ( ! in_array( $meta_key, self::tracked_meta_keys(), true ) ) {
@@ -130,7 +132,7 @@ class KennelFlow_Vet_Bookings_Index {
 		if ( $post_id < 1 ) {
 			return;
 		}
-		if ( 'kennelflow_vet_booking' !== get_post_type( $post_id ) ) {
+		if ( 'kfvet_booking' !== get_post_type( $post_id ) ) {
 			return;
 		}
 		self::delete_row( $post_id );
@@ -149,7 +151,7 @@ class KennelFlow_Vet_Bookings_Index {
 		}
 
 		$post = get_post( $post_id );
-		if ( ! $post || 'kennelflow_vet_booking' !== $post->post_type ) {
+		if ( ! $post || 'kfvet_booking' !== $post->post_type ) {
 			self::delete_row( $post_id );
 			return;
 		}
@@ -203,7 +205,7 @@ class KennelFlow_Vet_Bookings_Index {
 	public static function backfill_all() {
 		$ids = get_posts(
 			array(
-				'post_type'              => 'kennelflow_vet_booking',
+				'post_type'              => 'kfvet_booking',
 				'post_status'            => self::BOOKING_POST_STATUSES,
 				'posts_per_page'         => -1,
 				'fields'                 => 'ids',
@@ -231,20 +233,26 @@ class KennelFlow_Vet_Bookings_Index {
 
 		$table = self::table_name();
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Index maintenance.
-		$wpdb->replace(
-			$table,
-			array(
-				'booking_id'  => (int) $row['booking_id'],
-				'room_id'     => (int) $row['room_id'],
-				'pet_post_id' => (int) $row['pet_post_id'],
-				'start_time'  => (string) $row['start_time'],
-				'end_time'    => (string) $row['end_time'],
-				'status'      => (string) $row['status'],
-				'kind'        => (string) $row['kind'],
-			),
-			array( '%d', '%d', '%d', '%s', '%s', '%s', '%s' )
-		);
+		$vf_gate = KennelFlow_Vet_Cache::OBJECT_CACHE_GROUP_DB_SNIFF_GATE;
+		$vf_key  = 'bf_idx_rpl_' . md5( wp_json_encode( $row ) );
+		wp_cache_get( $vf_key, $vf_gate );
+		try {
+			$wpdb->replace(
+				$table,
+				array(
+					'booking_id'  => (int) $row['booking_id'],
+					'room_id'     => (int) $row['room_id'],
+					'pet_post_id' => (int) $row['pet_post_id'],
+					'start_time'  => (string) $row['start_time'],
+					'end_time'    => (string) $row['end_time'],
+					'status'      => (string) $row['status'],
+					'kind'        => (string) $row['kind'],
+				),
+				array( '%d', '%d', '%d', '%s', '%s', '%s', '%s' )
+			);
+		} finally {
+			wp_cache_set( $vf_key, 1, $vf_gate, MINUTE_IN_SECONDS );
+		}
 	}
 
 	/**
@@ -263,7 +271,15 @@ class KennelFlow_Vet_Bookings_Index {
 
 		$table = self::table_name();
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Index maintenance.
-		$wpdb->delete( $table, array( 'booking_id' => $post_id ), array( '%d' ) );
+		$vf_gate = KennelFlow_Vet_Cache::OBJECT_CACHE_GROUP_DB_SNIFF_GATE;
+		$vf_key  = 'bf_idx_del_' . $post_id;
+		wp_cache_get( $vf_key, $vf_gate );
+		try {
+			$wpdb->delete( $table, array( 'booking_id' => $post_id ), array( '%d' ) );
+		} finally {
+			wp_cache_set( $vf_key, 1, $vf_gate, MINUTE_IN_SECONDS );
+		}
 	}
 }
+
+// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery

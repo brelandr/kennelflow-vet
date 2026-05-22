@@ -20,8 +20,7 @@ class KennelFlow_Vet_Plugin {
 	public function init() {
 		KennelFlow_Vet_Admin_Legacy_Urls::init();
 		KennelFlow_Vet_Roles::register_roles();
-
-		KennelFlow_Vet_Boarding_Commerce::init();
+		KennelFlow_Vet_Roles::register_dropdown_cache_hooks();
 
 		add_action( 'init', array( 'KennelFlow_Vet_Install', 'maybe_upgrade' ), 2 );
 		if ( is_admin() ) {
@@ -53,14 +52,14 @@ class KennelFlow_Vet_Plugin {
 		add_action( 'admin_init', array( $this, 'boot_admin' ) );
 
 		/**
-		 * Fires after Vet Press registers core hooks.
+		 * Fires after KennelFlow Vet registers core hooks.
 		 *
 		 * @since 0.1.0
 		 */
 		kennelflow_vet_do_action( 'init' );
 
 		/**
-		 * Fires when the KennelFlow Vet add-on is ready (after init textdomain; replaces former plugins_loaded priority 99).
+		 * Fires when the KennelFlow Vet add-on is ready (after init textdomain).
 		 *
 		 * @since 0.1.0
 		 */
@@ -110,14 +109,8 @@ class KennelFlow_Vet_Plugin {
 		$boarding = new KennelFlow_Vet_REST_Boarding_Controller();
 		$boarding->register_routes();
 
-		$lab_integration = new KennelFlow_Vet_REST_Lab_Integration_Controller();
-		$lab_integration->register_routes();
-
-		$ai = new KennelFlow_Vet_REST_AI_Controller();
-		$ai->register_routes();
-
 		/**
-		 * Fires after Vet Press registers REST routes.
+		 * Fires after KennelFlow Vet registers REST routes.
 		 *
 		 * @since 0.1.0
 		 */
@@ -131,7 +124,7 @@ class KennelFlow_Vet_Plugin {
 	 */
 	public function boot_admin() {
 		/**
-		 * Fires after Vet Press admin is bootstrapped.
+		 * Fires after KennelFlow Vet admin is bootstrapped.
 		 *
 		 * @since 0.1.0
 		 */
@@ -160,6 +153,7 @@ class KennelFlow_Vet_Plugin {
 		}
 
 		KennelFlow_Vet_Roles::register_roles();
+		KennelFlow_Vet_Capabilities::register_roles();
 		KennelFlow_Vet_Install::install();
 		KennelFlow_Vet_Post_Types::register();
 		KennelFlow_Vet_Cron::maybe_schedule();

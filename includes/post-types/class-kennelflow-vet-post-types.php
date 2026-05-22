@@ -4,7 +4,7 @@
  *
  * Pet profiles use KennelFlow Hub (`kf_pet` from KennelFlow Core). KennelFlow Vet only
  * registers rooms, bookings, and the location taxonomy (boarding stays under KennelFlow Hub).
- * Clinical EMR menus use `kennelflow-vet-clinic` (see `kennelflow_vet_get_clinic_menu_slug()`); add-on prescription CPTs should use that parent.
+ * Clinical EMR menus use `kfvet-clinic` (see `kfvet_get_clinic_menu_slug()`); add-on prescription CPTs should use that parent.
  *
  * @package KennelFlow_Vet
  */
@@ -27,11 +27,11 @@ class KennelFlow_Vet_Post_Types {
 		self::register_booking();
 
 		/**
-		 * Fires after Vet Press post types and taxonomy are registered.
+		 * Fires after KennelFlow Vet post types and taxonomy are registered.
 		 *
 		 * @since 0.1.0
 		 */
-		do_action( 'kennelflow_vet_after_register_post_types' );
+		do_action( 'kfvet_after_register_post_types' );
 	}
 
 	/**
@@ -74,7 +74,7 @@ class KennelFlow_Vet_Post_Types {
 			),
 		);
 
-		register_taxonomy( 'kennelflow_vet_location', array( 'kennelflow_vet_room' ), $args );
+		register_taxonomy( 'kfvet_location', array( 'kfvet_room' ), $args );
 	}
 
 	/**
@@ -100,19 +100,19 @@ class KennelFlow_Vet_Post_Types {
 			'labels'          => $labels,
 			'public'          => false,
 			'show_ui'         => true,
-			'show_in_menu'    => function_exists( 'ltkf_get_hub_menu_slug' ) ? ltkf_get_hub_menu_slug() : 'edit.php?post_type=kf_pet',
+			'show_in_menu'    => kfvet_get_hub_menu_slug(),
 			'menu_icon'       => 'dashicons-admin-home',
 			'capability_type' => 'post',
 			'map_meta_cap'    => true,
 			'supports'        => array( 'title', 'editor' ),
 			'has_archive'     => false,
 			'show_in_rest'    => true,
-			'rest_base'       => 'kennelflow-vet-rooms',
-			'taxonomies'      => array( 'kennelflow_vet_location' ),
+			'rest_base'       => 'kfvet-rooms',
+			'taxonomies'      => array( 'kfvet_location' ),
 			'rewrite'         => false,
 		);
 
-		register_post_type( 'kennelflow_vet_room', $args );
+		register_post_type( 'kfvet_room', $args );
 	}
 
 	/**
@@ -138,7 +138,7 @@ class KennelFlow_Vet_Post_Types {
 			'labels'          => $labels,
 			'public'          => false,
 			'show_ui'         => true,
-			'show_in_menu'    => function_exists( 'ltkf_get_hub_menu_slug' ) ? ltkf_get_hub_menu_slug() : 'edit.php?post_type=kf_pet',
+			'show_in_menu'    => kfvet_get_hub_menu_slug(),
 			'capability_type' => 'post',
 			'map_meta_cap'    => true,
 			'capabilities'    => array(
@@ -161,10 +161,10 @@ class KennelFlow_Vet_Post_Types {
 			'supports'        => array( 'title', 'editor' ),
 			'has_archive'     => false,
 			'show_in_rest'    => true,
-			'rest_base'       => 'kennelflow-vet-bookings',
+			'rest_base'       => 'kfvet-bookings',
 			'rewrite'         => false,
 		);
 
-		register_post_type( 'kennelflow_vet_booking', $args );
+		register_post_type( 'kfvet_booking', $args );
 	}
 }

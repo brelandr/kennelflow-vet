@@ -34,9 +34,10 @@ class KennelFlow_Vet_REST_Boarding_Controller extends WP_REST_Controller {
 				'permission_callback' => array( $this, 'permissions_logged_in' ),
 				'args'                => array(
 					'location_id' => array(
-						'description' => __( 'Location term ID.', 'kennelflow-vet' ),
-						'type'        => 'integer',
-						'required'    => true,
+						'description'       => __( 'Location term ID.', 'kennelflow-vet' ),
+						'type'              => 'integer',
+						'required'          => true,
+						'sanitize_callback' => 'absint',
 					),
 				),
 			)
@@ -50,17 +51,50 @@ class KennelFlow_Vet_REST_Boarding_Controller extends WP_REST_Controller {
 				'callback'            => array( $this, 'post_quote' ),
 				'permission_callback' => array( $this, 'permissions_logged_in' ),
 				'args'                => array(
-					'location_id' => array(
-						'type'     => 'integer',
-						'required' => true,
+					'location_id'              => array(
+						'type'              => 'integer',
+						'required'          => true,
+						'sanitize_callback' => 'absint',
 					),
-					'start'       => array(
-						'type'     => 'string',
-						'required' => true,
+					'start'                    => array(
+						'type'              => 'string',
+						'required'          => true,
+						'sanitize_callback' => 'sanitize_text_field',
 					),
-					'end'         => array(
-						'type'     => 'string',
-						'required' => true,
+					'end'                      => array(
+						'type'              => 'string',
+						'required'          => true,
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'pet_size'                 => array(
+						'type'              => 'string',
+						'required'          => false,
+						'sanitize_callback' => 'sanitize_key',
+					),
+					'pet_count'                => array(
+						'type'              => 'integer',
+						'required'          => false,
+						'sanitize_callback' => 'absint',
+					),
+					'emergency_drop'           => array(
+						'type'              => 'boolean',
+						'required'          => false,
+						'sanitize_callback' => 'rest_sanitize_boolean',
+					),
+					'extended_pickup'          => array(
+						'type'              => 'boolean',
+						'required'          => false,
+						'sanitize_callback' => 'rest_sanitize_boolean',
+					),
+					'kennel_food'              => array(
+						'type'              => 'boolean',
+						'required'          => false,
+						'sanitize_callback' => 'rest_sanitize_boolean',
+					),
+					'extra_day_after_extended' => array(
+						'type'              => 'boolean',
+						'required'          => false,
+						'sanitize_callback' => 'rest_sanitize_boolean',
 					),
 				),
 			)
@@ -68,12 +102,18 @@ class KennelFlow_Vet_REST_Boarding_Controller extends WP_REST_Controller {
 	}
 
 	/**
-	 * @return bool|WP_Error
+	 * Authenticated boarding wizard routes (quotes + config) require logged-in subscribers with `read` capability.
+	 *
+	 * Anonymous requests receive a deterministic `WP_Error`; same-origin SPA calls must send `Cookie` + `_wp_nonce`/`X-WP-Nonce` consistent with REST guidance.
+	 *
+	 * @param WP_REST_Request $request Incoming request (unused — permission is global for this controller).
+	 * @return true|WP_Error
 	 */
-	public function permissions_logged_in() {
+	public function permissions_logged_in( $request = null ) {
+		unset( $request );
 		if ( ! is_user_logged_in() ) {
 			return new WP_Error(
-				'kennelflow_vet_rest_not_logged_in',
+				'kfvet_rest_not_logged_in',
 				__( 'You must be logged in.', 'kennelflow-vet' ),
 				array( 'status' => 401 )
 			);
@@ -90,11 +130,11 @@ class KennelFlow_Vet_REST_Boarding_Controller extends WP_REST_Controller {
 	public function get_config( $request ) {
 		$id = absint( $request->get_param( 'location_id' ) );
 		if ( $id < 1 ) {
-			return new WP_Error( 'kennelflow_vet_bad_location', __( 'Invalid location.', 'kennelflow-vet' ), array( 'status' => 400 ) );
+			return new WP_Error( 'kfvet_bad_location', __( 'Invalid location.', 'kennelflow-vet' ), array( 'status' => 400 ) );
 		}
-		$term = get_term( $id, 'kennelflow_vet_location' );
+		$term = get_term( $id, 'kfvet_location' );
 		if ( ! $term instanceof WP_Term || is_wp_error( $term ) ) {
-			return new WP_Error( 'kennelflow_vet_unknown_location', __( 'Unknown location.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+			return new WP_Error( 'kfvet_unknown_location', __( 'Unknown location.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 
 		$s = KennelFlow_Vet_Facility_Settings::get_for_location( $id );
@@ -150,11 +190,11 @@ class KennelFlow_Vet_REST_Boarding_Controller extends WP_REST_Controller {
 	public function post_quote( $request ) {
 		$id = absint( $request->get_param( 'location_id' ) );
 		if ( $id < 1 ) {
-			return new WP_Error( 'kennelflow_vet_bad_location', __( 'Invalid location.', 'kennelflow-vet' ), array( 'status' => 400 ) );
+			return new WP_Error( 'kfvet_bad_location', __( 'Invalid location.', 'kennelflow-vet' ), array( 'status' => 400 ) );
 		}
-		$term = get_term( $id, 'kennelflow_vet_location' );
+		$term = get_term( $id, 'kfvet_location' );
 		if ( ! $term instanceof WP_Term || is_wp_error( $term ) ) {
-			return new WP_Error( 'kennelflow_vet_unknown_location', __( 'Unknown location.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+			return new WP_Error( 'kfvet_unknown_location', __( 'Unknown location.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 
 		$start = $request->get_param( 'start' );

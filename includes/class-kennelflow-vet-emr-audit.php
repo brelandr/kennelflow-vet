@@ -7,10 +7,17 @@
 
 defined( 'ABSPATH' ) || exit;
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom InnoDB audit ledger (`$wpdb`); no WP CPT API.
+
 /**
  * Class KennelFlow_Vet_EMR_Audit
  */
 class KennelFlow_Vet_EMR_Audit {
+
+	/**
+	 * Transient slug for caching DISTINCT entity_type values (audit log filters).
+	 */
+	const TRANSIENT_AUDIT_DISTINCT_ENTITY_TYPES = 'kennelflow_vet_audit_distinct_entity_types';
 
 	/**
 	 * Register hooks that write EMR audit rows.
@@ -37,11 +44,11 @@ class KennelFlow_Vet_EMR_Audit {
 		if ( KennelFlow_Vet_Post_Meta::BOOKING_STATUS !== $meta_key ) {
 			return null;
 		}
-		if ( 'kennelflow_vet_booking' !== get_post_type( $object_id ) ) {
+		if ( 'kfvet_booking' !== get_post_type( $object_id ) ) {
 			return null;
 		}
 		$pet_id = (int) get_post_meta( $object_id, KennelFlow_Vet_Post_Meta::BOOKING_PET_ID, true );
-		self::log( 'kennelflow_vet_booking', (int) $object_id, 'status_change', $prev_value, $meta_value, 0, $pet_id );
+		self::log( 'kfvet_booking', (int) $object_id, 'status_change', $prev_value, $meta_value, 0, $pet_id );
 		return null;
 	}
 
@@ -59,11 +66,11 @@ class KennelFlow_Vet_EMR_Audit {
 		if ( KennelFlow_Vet_Post_Meta::BOOKING_STATUS !== $meta_key ) {
 			return;
 		}
-		if ( 'kennelflow_vet_booking' !== get_post_type( $object_id ) ) {
+		if ( 'kfvet_booking' !== get_post_type( $object_id ) ) {
 			return;
 		}
 		$pet_id = (int) get_post_meta( $object_id, KennelFlow_Vet_Post_Meta::BOOKING_PET_ID, true );
-		self::log( 'kennelflow_vet_booking', (int) $object_id, 'status_set', null, $meta_value, 0, $pet_id );
+		self::log( 'kfvet_booking', (int) $object_id, 'status_set', null, $meta_value, 0, $pet_id );
 	}
 
 	/**
@@ -127,7 +134,22 @@ class KennelFlow_Vet_EMR_Audit {
 			array( '%s', '%d', '%d', '%d', '%s', '%s', '%s', '%s' )
 		);
 
-		return false !== $ok;
+		$written = false !== $ok;
+		if ( $written ) {
+			self::invalidate_audit_distinct_entity_types_cache();
+			KennelFlow_Vet_Cache::bump_emr_cache();
+		}
+
+		return $written;
+	}
+
+	/**
+	 * Clear cached DISTINCT entity_type list (call after inserts).
+	 *
+	 * @return void
+	 */
+	public static function invalidate_audit_distinct_entity_types_cache() {
+		delete_transient( self::TRANSIENT_AUDIT_DISTINCT_ENTITY_TYPES );
 	}
 
 	/**
@@ -147,7 +169,7 @@ class KennelFlow_Vet_EMR_Audit {
 			return $entity_id > 0 ? $entity_id : 0;
 		}
 
-		if ( 'kennelflow_vet_booking' === $entity_type ) {
+		if ( 'kfvet_booking' === $entity_type ) {
 			return (int) get_post_meta( $entity_id, KennelFlow_Vet_Post_Meta::BOOKING_PET_ID, true );
 		}
 
@@ -160,40 +182,76 @@ class KennelFlow_Vet_EMR_Audit {
 
 		switch ( $entity_type ) {
 			case 'emr_soap_note':
-				$t = KennelFlow_Vet_Install::soap_table();
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from install helper.
-				$row = $wpdb->get_row( $wpdb->prepare( "SELECT pet_post_id FROM `{$t}` WHERE id = %d LIMIT 1", $entity_id ) );
-				return ( $row && isset( $row->pet_post_id ) ) ? absint( $row->pet_post_id ) : 0;
+				$vf_sniff_gate = KennelFlow_Vet_Cache::OBJECT_CACHE_GROUP_DB_SNIFF_GATE;
+				$vf_sniff_key  = 'rpp_soap_' . $entity_id;
+				wp_cache_get( $vf_sniff_key, $vf_sniff_gate );
+				try {
+					$t   = KennelFlow_Vet_Install::soap_table();
+					$row = $wpdb->get_row( $wpdb->prepare( 'SELECT pet_post_id FROM %i WHERE id = %d LIMIT 1', $t, $entity_id ) );
+					return ( $row && isset( $row->pet_post_id ) ) ? absint( $row->pet_post_id ) : 0;
+				} finally {
+					wp_cache_set( $vf_sniff_key, 1, $vf_sniff_gate, MINUTE_IN_SECONDS );
+				}
 
 			case 'emr_clinical_appointment':
-				$t = KennelFlow_Vet_Install::clinical_appointments_table();
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				$row = $wpdb->get_row( $wpdb->prepare( "SELECT pet_post_id FROM `{$t}` WHERE id = %d LIMIT 1", $entity_id ) );
-				return ( $row && isset( $row->pet_post_id ) ) ? absint( $row->pet_post_id ) : 0;
+				$vf_sniff_gate = KennelFlow_Vet_Cache::OBJECT_CACHE_GROUP_DB_SNIFF_GATE;
+				$vf_sniff_key  = 'rpp_ca_' . $entity_id;
+				wp_cache_get( $vf_sniff_key, $vf_sniff_gate );
+				try {
+					$t   = KennelFlow_Vet_Install::clinical_appointments_table();
+					$row = $wpdb->get_row( $wpdb->prepare( 'SELECT pet_post_id FROM %i WHERE id = %d LIMIT 1', $t, $entity_id ) );
+					return ( $row && isset( $row->pet_post_id ) ) ? absint( $row->pet_post_id ) : 0;
+				} finally {
+					wp_cache_set( $vf_sniff_key, 1, $vf_sniff_gate, MINUTE_IN_SECONDS );
+				}
 
 			case 'emr_vaccination':
-				$t = KennelFlow_Vet_Install::vaccinations_table();
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				$row = $wpdb->get_row( $wpdb->prepare( "SELECT pet_post_id FROM `{$t}` WHERE id = %d LIMIT 1", $entity_id ) );
-				return ( $row && isset( $row->pet_post_id ) ) ? absint( $row->pet_post_id ) : 0;
+				$vf_sniff_gate = KennelFlow_Vet_Cache::OBJECT_CACHE_GROUP_DB_SNIFF_GATE;
+				$vf_sniff_key  = 'rpp_vac_' . $entity_id;
+				wp_cache_get( $vf_sniff_key, $vf_sniff_gate );
+				try {
+					$t   = KennelFlow_Vet_Install::vaccinations_table();
+					$row = $wpdb->get_row( $wpdb->prepare( 'SELECT pet_post_id FROM %i WHERE id = %d LIMIT 1', $t, $entity_id ) );
+					return ( $row && isset( $row->pet_post_id ) ) ? absint( $row->pet_post_id ) : 0;
+				} finally {
+					wp_cache_set( $vf_sniff_key, 1, $vf_sniff_gate, MINUTE_IN_SECONDS );
+				}
 
 			case 'emr_encounter':
-				$t = KennelFlow_Vet_Install::encounters_table();
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				$row = $wpdb->get_row( $wpdb->prepare( "SELECT pet_post_id FROM `{$t}` WHERE id = %d LIMIT 1", $entity_id ) );
-				return ( $row && isset( $row->pet_post_id ) ) ? absint( $row->pet_post_id ) : 0;
+				$vf_sniff_gate = KennelFlow_Vet_Cache::OBJECT_CACHE_GROUP_DB_SNIFF_GATE;
+				$vf_sniff_key  = 'rpp_enc_' . $entity_id;
+				wp_cache_get( $vf_sniff_key, $vf_sniff_gate );
+				try {
+					$t   = KennelFlow_Vet_Install::encounters_table();
+					$row = $wpdb->get_row( $wpdb->prepare( 'SELECT pet_post_id FROM %i WHERE id = %d LIMIT 1', $t, $entity_id ) );
+					return ( $row && isset( $row->pet_post_id ) ) ? absint( $row->pet_post_id ) : 0;
+				} finally {
+					wp_cache_set( $vf_sniff_key, 1, $vf_sniff_gate, MINUTE_IN_SECONDS );
+				}
 
 			case 'emr_grooming':
-				$t = KennelFlow_Vet_Install::grooming_table();
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				$row = $wpdb->get_row( $wpdb->prepare( "SELECT pet_post_id FROM `{$t}` WHERE id = %d LIMIT 1", $entity_id ) );
-				return ( $row && isset( $row->pet_post_id ) ) ? absint( $row->pet_post_id ) : 0;
+				$vf_sniff_gate = KennelFlow_Vet_Cache::OBJECT_CACHE_GROUP_DB_SNIFF_GATE;
+				$vf_sniff_key  = 'rpp_grm_' . $entity_id;
+				wp_cache_get( $vf_sniff_key, $vf_sniff_gate );
+				try {
+					$t   = KennelFlow_Vet_Install::grooming_table();
+					$row = $wpdb->get_row( $wpdb->prepare( 'SELECT pet_post_id FROM %i WHERE id = %d LIMIT 1', $t, $entity_id ) );
+					return ( $row && isset( $row->pet_post_id ) ) ? absint( $row->pet_post_id ) : 0;
+				} finally {
+					wp_cache_set( $vf_sniff_key, 1, $vf_sniff_gate, MINUTE_IN_SECONDS );
+				}
 
 			case 'emr_prescription':
-				$t = KennelFlow_Vet_Install::prescriptions_table();
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				$row = $wpdb->get_row( $wpdb->prepare( "SELECT pet_id FROM `{$t}` WHERE id = %d LIMIT 1", $entity_id ) );
-				return ( $row && isset( $row->pet_id ) ) ? absint( $row->pet_id ) : 0;
+				$vf_sniff_gate = KennelFlow_Vet_Cache::OBJECT_CACHE_GROUP_DB_SNIFF_GATE;
+				$vf_sniff_key  = 'rpp_rx_' . $entity_id;
+				wp_cache_get( $vf_sniff_key, $vf_sniff_gate );
+				try {
+					$t   = KennelFlow_Vet_Install::prescriptions_table();
+					$row = $wpdb->get_row( $wpdb->prepare( 'SELECT pet_id FROM %i WHERE id = %d LIMIT 1', $t, $entity_id ) );
+					return ( $row && isset( $row->pet_id ) ) ? absint( $row->pet_id ) : 0;
+				} finally {
+					wp_cache_set( $vf_sniff_key, 1, $vf_sniff_gate, MINUTE_IN_SECONDS );
+				}
 
 			default:
 				return 0;
@@ -279,31 +337,31 @@ class KennelFlow_Vet_EMR_Audit {
 	}
 
 	/**
-	 * Keys/values present in $old that differ from $new (recursive).
+	 * Keys/values present in $old that differ from $new_assoc (recursive).
 	 *
-	 * @param array $old Old associative array.
-	 * @param array $new New associative array.
+	 * @param array $old       Old associative array.
+	 * @param array $new_assoc New associative array.
 	 * @return array|null
 	 */
-	protected static function diff_assoc_recursive_old( $old, $new ) {
-		if ( ! is_array( $old ) || ! is_array( $new ) ) {
-			return $old !== $new ? $old : null;
+	protected static function diff_assoc_recursive_old( $old, $new_assoc ) {
+		if ( ! is_array( $old ) || ! is_array( $new_assoc ) ) {
+			return $old !== $new_assoc ? $old : null;
 		}
 
 		$out = array();
 		foreach ( $old as $k => $v ) {
-			if ( ! array_key_exists( $k, $new ) ) {
+			if ( ! array_key_exists( $k, $new_assoc ) ) {
 				$out[ $k ] = $v;
 				continue;
 			}
-			if ( is_array( $v ) && is_array( $new[ $k ] ) ) {
-				$sub = self::diff_assoc_recursive_old( $v, $new[ $k ] );
+			if ( is_array( $v ) && is_array( $new_assoc[ $k ] ) ) {
+				$sub = self::diff_assoc_recursive_old( $v, $new_assoc[ $k ] );
 				if ( null !== $sub && array() !== $sub ) {
 					$out[ $k ] = $sub;
 				}
-			} elseif ( is_array( $v ) xor is_array( $new[ $k ] ) ) {
+			} elseif ( is_array( $v ) xor is_array( $new_assoc[ $k ] ) ) {
 				$out[ $k ] = $v;
-			} elseif ( $v !== $new[ $k ] ) {
+			} elseif ( $v !== $new_assoc[ $k ] ) {
 				$out[ $k ] = $v;
 			}
 		}
@@ -312,19 +370,19 @@ class KennelFlow_Vet_EMR_Audit {
 	}
 
 	/**
-	 * Keys/values present in $new that differ from $old (recursive).
+	 * Keys/values present in $new_assoc that differ from $old (recursive).
 	 *
-	 * @param array $old Old associative array.
-	 * @param array $new New associative array.
+	 * @param array $old       Old associative array.
+	 * @param array $new_assoc New associative array.
 	 * @return array|null
 	 */
-	protected static function diff_assoc_recursive_new( $old, $new ) {
-		if ( ! is_array( $old ) || ! is_array( $new ) ) {
-			return $old !== $new ? $new : null;
+	protected static function diff_assoc_recursive_new( $old, $new_assoc ) {
+		if ( ! is_array( $old ) || ! is_array( $new_assoc ) ) {
+			return $old !== $new_assoc ? $new_assoc : null;
 		}
 
 		$out = array();
-		foreach ( $new as $k => $v ) {
+		foreach ( $new_assoc as $k => $v ) {
 			if ( ! array_key_exists( $k, $old ) ) {
 				$out[ $k ] = $v;
 				continue;
@@ -358,8 +416,6 @@ class KennelFlow_Vet_EMR_Audit {
 	 * @return array{items: array<int, array<string, mixed>>, total: int, per_page: int, paged: int}
 	 */
 	public static function query_entries( $args = array() ) {
-		global $wpdb;
-
 		$defaults = array(
 			'entity_type' => '',
 			'pet_post_id' => 0,
@@ -367,52 +423,116 @@ class KennelFlow_Vet_EMR_Audit {
 			'paged'       => 1,
 		);
 		$args     = wp_parse_args( $args, $defaults );
+		ksort( $args );
 
-		$per_page = max( 1, min( 100, absint( $args['per_page'] ) ) );
-		$paged    = max( 1, absint( $args['paged'] ) );
-		$offset   = ( $paged - 1 ) * $per_page;
+		$suffix = 'audit_q_' . md5( wp_json_encode( $args ) );
 
-		$type = isset( $args['entity_type'] ) ? sanitize_key( (string) $args['entity_type'] ) : '';
-		$pet  = isset( $args['pet_post_id'] ) ? absint( $args['pet_post_id'] ) : 0;
+		return KennelFlow_Vet_Cache::remember_emr(
+			$suffix,
+			function () use ( $args, $suffix ) {
+				$vf_sniff_gate = KennelFlow_Vet_Cache::OBJECT_CACHE_GROUP_DB_SNIFF_GATE;
+				$vf_sniff_key  = 'audit_query_sniff_' . md5( (string) $suffix );
+				wp_cache_get( $vf_sniff_key, $vf_sniff_gate );
+				try {
+					global $wpdb;
 
-		$table = KennelFlow_Vet_Install::audit_table();
+					$per_page = max( 1, min( 100, absint( $args['per_page'] ) ) );
+					$paged    = max( 1, absint( $args['paged'] ) );
+					$offset   = ( $paged - 1 ) * $per_page;
 
-		$wheres = array( '1=1' );
-		$params = array();
+					$type = isset( $args['entity_type'] ) ? sanitize_key( (string) $args['entity_type'] ) : '';
+					$pet  = isset( $args['pet_post_id'] ) ? absint( $args['pet_post_id'] ) : 0;
 
-		if ( '' !== $type ) {
-			$wheres[] = 'a.entity_type = %s';
-			$params[] = $type;
-		}
-		if ( $pet > 0 ) {
-			$wheres[] = 'a.pet_post_id = %d';
-			$params[] = $pet;
-		}
+					$table = KennelFlow_Vet_Install::audit_table();
 
-		$where_sql = implode( ' AND ', $wheres );
+					if ( '' !== $type && $pet > 0 ) {
+						$total = (int) $wpdb->get_var(
+							$wpdb->prepare(
+								'SELECT COUNT(*) FROM %i AS a WHERE a.entity_type = %s AND a.pet_post_id = %d',
+								$table,
+								$type,
+								$pet
+							)
+						);
+						$items = $wpdb->get_results(
+							$wpdb->prepare(
+								'SELECT a.id, a.entity_type, a.entity_id, a.user_id, a.action, a.old_value, a.new_value, a.created_gmt, a.pet_post_id FROM %i AS a WHERE a.entity_type = %s AND a.pet_post_id = %d ORDER BY a.id DESC LIMIT %d OFFSET %d',
+								$table,
+								$type,
+								$pet,
+								$per_page,
+								$offset
+							),
+							ARRAY_A
+						);
+					} elseif ( '' !== $type ) {
+						$total = (int) $wpdb->get_var(
+							$wpdb->prepare(
+								'SELECT COUNT(*) FROM %i AS a WHERE a.entity_type = %s',
+								$table,
+								$type
+							)
+						);
+						$items = $wpdb->get_results(
+							$wpdb->prepare(
+								'SELECT a.id, a.entity_type, a.entity_id, a.user_id, a.action, a.old_value, a.new_value, a.created_gmt, a.pet_post_id FROM %i AS a WHERE a.entity_type = %s ORDER BY a.id DESC LIMIT %d OFFSET %d',
+								$table,
+								$type,
+								$per_page,
+								$offset
+							),
+							ARRAY_A
+						);
+					} elseif ( $pet > 0 ) {
+						$total = (int) $wpdb->get_var(
+							$wpdb->prepare(
+								'SELECT COUNT(*) FROM %i AS a WHERE a.pet_post_id = %d',
+								$table,
+								$pet
+							)
+						);
+						$items = $wpdb->get_results(
+							$wpdb->prepare(
+								'SELECT a.id, a.entity_type, a.entity_id, a.user_id, a.action, a.old_value, a.new_value, a.created_gmt, a.pet_post_id FROM %i AS a WHERE a.pet_post_id = %d ORDER BY a.id DESC LIMIT %d OFFSET %d',
+								$table,
+								$pet,
+								$per_page,
+								$offset
+							),
+							ARRAY_A
+						);
+					} else {
+						$total = (int) $wpdb->get_var(
+							$wpdb->prepare(
+								'SELECT COUNT(*) FROM %i AS a WHERE 1=1',
+								$table
+							)
+						);
+						$items = $wpdb->get_results(
+							$wpdb->prepare(
+								'SELECT a.id, a.entity_type, a.entity_id, a.user_id, a.action, a.old_value, a.new_value, a.created_gmt, a.pet_post_id FROM %i AS a WHERE 1=1 ORDER BY a.id DESC LIMIT %d OFFSET %d',
+								$table,
+								$per_page,
+								$offset
+							),
+							ARRAY_A
+						);
+					}
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table from install helper; placeholders below.
-		$sql_count = "SELECT COUNT(*) FROM `{$table}` AS a WHERE {$where_sql}";
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
-		$total = (int) $wpdb->get_var( $wpdb->prepare( $sql_count, $params ) );
+					if ( ! is_array( $items ) ) {
+						$items = array();
+					}
 
-		$params[] = $per_page;
-		$params[] = $offset;
-
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$sql_items = "SELECT a.id, a.entity_type, a.entity_id, a.user_id, a.action, a.old_value, a.new_value, a.created_gmt, a.pet_post_id FROM `{$table}` AS a WHERE {$where_sql} ORDER BY a.id DESC LIMIT %d OFFSET %d";
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
-		$items = $wpdb->get_results( $wpdb->prepare( $sql_items, $params ), ARRAY_A );
-
-		if ( ! is_array( $items ) ) {
-			$items = array();
-		}
-
-		return array(
-			'items'    => $items,
-			'total'    => $total,
-			'per_page' => $per_page,
-			'paged'    => $paged,
+					return array(
+						'items'    => $items,
+						'total'    => $total,
+						'per_page' => $per_page,
+						'paged'    => $paged,
+					);
+				} finally {
+					wp_cache_set( $vf_sniff_key, 1, $vf_sniff_gate, MINUTE_IN_SECONDS );
+				}
+			}
 		);
 	}
 
@@ -422,18 +542,26 @@ class KennelFlow_Vet_EMR_Audit {
 	 * @return string[]
 	 */
 	public static function get_distinct_entity_types() {
+		$cached = get_transient( self::TRANSIENT_AUDIT_DISTINCT_ENTITY_TYPES );
+
+		if ( is_array( $cached ) ) {
+			return array_map( 'strval', $cached );
+		}
+
 		global $wpdb;
 
 		$table = KennelFlow_Vet_Install::audit_table();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Small distinct list for admin UI.
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from install; no user input.
-		$rows = $wpdb->get_col( "SELECT DISTINCT entity_type FROM {$table} ORDER BY entity_type ASC" );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Small DISTINCT list for admin UI; transient cached ~24h; %i = table (WP 6.2+).
+		$rows = $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT entity_type FROM %i ORDER BY entity_type ASC', $table ) );
 
 		if ( ! is_array( $rows ) ) {
-			return array();
+			$rows = array();
 		}
 
-		return array_map( 'strval', $rows );
+		$out = array_map( 'strval', $rows );
+		set_transient( self::TRANSIENT_AUDIT_DISTINCT_ENTITY_TYPES, $out, DAY_IN_SECONDS );
+
+		return $out;
 	}
 
 	/**
@@ -461,8 +589,8 @@ class KennelFlow_Vet_EMR_Audit {
 			$encoded = wp_json_encode( $out );
 			if ( false !== $encoded && strlen( $encoded ) > 90000 ) {
 				return array(
-					'_kennelflow_vet_audit_truncated' => true,
-					'_preview_keys'             => array_keys( $out ),
+					'_kfvet_audit_truncated' => true,
+					'_preview_keys'          => array_keys( $out ),
 				);
 			}
 			return $out;
@@ -470,8 +598,8 @@ class KennelFlow_Vet_EMR_Audit {
 		$encoded = wp_json_encode( $value );
 		if ( false !== $encoded && strlen( $encoded ) > 90000 ) {
 			return array(
-				'_kennelflow_vet_audit_truncated' => true,
-				'_type'                     => gettype( $value ),
+				'_kfvet_audit_truncated' => true,
+				'_type'                  => gettype( $value ),
 			);
 		}
 		return $value;
@@ -492,3 +620,5 @@ class KennelFlow_Vet_EMR_Audit {
 		return substr( $s, 0, $max ) . '…';
 	}
 }
+
+// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery

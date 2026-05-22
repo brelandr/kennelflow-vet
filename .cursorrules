@@ -1,15 +1,15 @@
 # ⚙️ PROJECT CONFIGURATION
 # ==============================================================================
-# COMPONENT           VALUE
-# -----------------   -----------------------------------------------------------
-# Plugin Name:        KennelFlow Vet
-# Plugin Slug:        kennelflow-vet
-# Text Domain:        kennelflow-vet
-# Function Prefix:    kennelflow_vet_
-# Class Prefix:       KennelFlow_Vet_
-# Constant Prefix:    KENNELFLOW_VET_
-# Main Role:          The Core Foundation (REST API, CPTs, availability, admin meta)
-# Distribution:       wordpress.org (free); also packaged with commercial bundle
+# COMPONENT         VALUE
+# ----------------- -----------------------------------------------------------
+# Plugin Name:      KennelFlow Vet
+# Plugin Slug:      kennelflow-vet
+# Text Domain:      kennelflow-vet
+# Function Prefix:  kennelflow_vet_ / kfvet_* (plugin-owned identifiers)
+# Class Prefix:     KennelFlow_Vet_
+# Constant Prefix:  KENNELFLOW_VET_
+# Main Role:        Veterinary clinical/booking foundation; EMR-style features;
+#                   REST API; KennelFlow Core add-on (Requires Plugins)
 # ==============================================================================
 
 # ⚠️ CRITICAL CONTEXT: PLUGIN VERSION AWARENESS ⚠️
@@ -18,16 +18,15 @@
 # Your first task in EVERY interaction is to verify which version you are editing.
 
 # 📂 Directory Identification:
-# - Path contains: .../kennelflow-vet/     -> 🟢 FREE VERSION context
-# - Path contains: .../kennelflow-vet-pro/ -> 🔴 PREMIUM VERSION context
+# - Path contains: .../kennelflow-vet/ -> 🟢 KENNELFLOW VET plugin context
 
-# ⛔ STOP AND CHECK (FREE CONTEXT):
-# 1. DO NOT add Premium features here (No Licensing, No GitHub Updater, WooCommerce checkout, paid-only integrations).
-# 2. DO NOT include the Premium plugin as a dependency.
-# 3. DO NOT remove `do_action` hooks (The Premium plugin may rely on them).
+# ⛔ STOP AND CHECK (KENNELFLOW VET CONTEXT):
+# 1. DO NOT bootstrap heavy features without **KennelFlow Core** active (gate on `LTKF_CORE_VERSION` / existing load pattern).
+# 2. DO NOT declare Core optional in headers or remove the Core requirement without an explicit product decision.
+# 3. DO NOT remove dual extension hooks (`kennelflow_vet_do_action` / `kennelflow_vet_apply_filters` fire both `kfvet_*` and `kennelflow_vet_*` — add-ons may rely on either).
 
 # 📝 Reporting Requirement:
-# At the end of every code generation, append: "✅ **Context: [FREE / PREMIUM] Version**"
+# At the end of every code generation, append: "✅ **Context: KennelFlow Vet**"
 
 ---
 
@@ -58,7 +57,11 @@ You are a Security Auditor. If you detect ANY violation below, STOP and flag it 
     * ✅ ALWAYS use prepare: `$wpdb->prepare( "SELECT * FROM $table WHERE id = %d", $id )`
     * **Preference:** Use `WP_Query` over direct `$wpdb` calls.
 
-## C. The "Rejection Blacklist"
+## C. Clinical / Sensitive Data
+* Treat booking, patient, prescription, lab, and encounter data as **sensitive**.
+* ❌ Avoid `error_log()`, `print_r()`, or debug dumps that may capture PHI into logs.
+
+## D. The "Rejection Blacklist"
 * ❌ `extract()`, `eval()`, `file_put_contents()`
 * ❌ `print_r()`, `var_dump()`, `error_log()` (Debug code must be removed)
 * ❌ `curl_init()` - Use `wp_remote_get()` / `wp_remote_post()`
@@ -68,12 +71,12 @@ You are a Security Auditor. If you detect ANY violation below, STOP and flag it 
 
 # 🏗️ SECTION 2: PHP CODING STANDARDS (WPCS)
 
-1.  **Prefixing:** ALL functions, classes, and globals must use the **Function Prefix** defined in CONFIG (`kennelflow_vet_`, `KennelFlow_Vet_`, `KENNELFLOW_VET_`).
+1.  **Prefixing:** ALL functions, classes, and globals must use the **Plugin Slug–aligned prefixes** (`kennelflow_vet_*`, `KennelFlow_Vet_*`, `KENNELFLOW_VET_*`).
 2.  **Indentation:** Use **TABS**, not spaces.
 3.  **Conditions:** Use **Yoda Conditions** (`if ( 'value' === $var )`).
 4.  **Text Domain:**
     * Must match **Plugin Slug** exactly (`kennelflow-vet`).
-    * ❌ `__( 'Text', 'wrong-domain' )` -> ✅ `__( 'Text', 'kennelflow-vet' )`
+    * ❌ `__( 'Text', 'kennelflow-core' )` -> ✅ `__( 'Text', 'kennelflow-vet' )`
 5.  **Translation Placeholders:**
     * ❌ `__( "Hello $name" )`
     * ✅ `printf( esc_html__( 'Hello %s', 'kennelflow-vet' ), esc_html( $name ) );`
@@ -82,67 +85,86 @@ You are a Security Auditor. If you detect ANY violation below, STOP and flag it 
 
 # 🏛️ SECTION 3: CORE ARCHITECTURE (EXTENSIBILITY)
 
-**The Free plugin's job is to be a solid foundation for the Premium plugin.**
-
 ## A. Hook Strategy (The "Socket")
-* **Syntax:**
-    * Actions: `do_action( 'kennelflow_vet_after_location_display', $data );`
-    * Filters: `$data = apply_filters( 'kennelflow_vet_rooms_before_display', $data );`
+* **Rule:** Whenever you render a major UI element or finish a logic process, leave a hook.
+* **Dual hooks:** Prefer `kennelflow_vet_do_action( $suffix, ... )` and `kennelflow_vet_apply_filters( $suffix, $value, ... )` so both **`kfvet_{$suffix}`** and **`kennelflow_vet_{$suffix}`** run (`includes/hook-aliases-kennelflow-vet.php`).
+* **Syntax examples:**
+    * `kennelflow_vet_do_action( 'booking_saved', $booking_id, $data );`
+    * `$data = kennelflow_vet_apply_filters( 'rest_payload', $data, $request );`
 
-## B. The "Freemium" Boundary
-* **Rule:** If a requested feature involves **Licensing, GitHub Updates, WooCommerce checkout, paid booking flows**, STOP.
-* **Action:** Tell the user: "This feature belongs in the Premium plugin. Switch context to `kennelflow-vet-pro`."
+## B. Loader & Classes
+* **Main file:** `kennelflow-vet.php`; singleton `kennelflow_vet()` → `KennelFlow_Vet_Plugin`.
+* **Autoload:** `KennelFlow_Vet_*` maps to `class-kennelflow-vet-*.php` under `includes/`, `includes/admin/`, `includes/rest/`, `includes/meta/`, `includes/post-types/`.
 
-## C. Database Integrity
-* **Rule:** If the Free plugin owns any Database Schema (`dbDelta`), the Free plugin maintains it.
+## C. Database / Schema Integrity
+* **Rule:** Schema changes flow through **`KennelFlow_Vet_Install`** / **`KennelFlow_Vet_Migration_Runner`** patterns (bump versions and upgrade routines; never one-off DDL in random files).
 
 ---
 
-# ⚡ SECTION 4: SMART COMMANDS
+# 🛡️ SECTION 4: EXTERNAL SERVICES & API COMPLIANCE
 
-* **"@Audit"**: Scan current file for: 1) Debug code, 2) Nonce issues, 3) SQL Injection risks, 4) Hardcoded API keys.
+**CRITICAL REQUIREMENT:** Any 3rd party/external service (even your own API) must be documented in `readme.txt`.
+
+## A. Detection Rule
+* Whenever you generate code using `wp_remote_get()`, `wp_remote_post()`, or any external URL constant, you MUST prompt the user to update the `readme.txt`.
+
+## B. Documentation Schema
+* **Location:** `readme.txt` under a `== External Services ==` header.
+* **Required Data Points:**
+    1. What the service is and its purpose.
+    2. What data is sent and when.
+    3. Links to the service's Terms of Service and Privacy Policy.
+
+---
+
+# ⚡ SECTION 5: SMART COMMANDS
+
+* **"@Audit"**: Scan current file for: 1) Debug code, 2) Nonce issues, 3) SQL Injection risks, 4) Hardcoded API keys, 5) Undocumented External Service calls (referencing Section 4).
 * **"@Refactor"**: Rewrite function to strictly follow Section 1 (Security) & 2 (Standards).
-* **"@Hook"**: Suggest where to add `do_action` or `apply_filters` in the current function.
+* **"@Hook"**: Suggest where to add `kennelflow_vet_do_action` / `kennelflow_vet_apply_filters` (or raw `do_action`/`apply_filters` where dual firing is inappropriate) for extensibility.
 * **"@Assets"**: Scan for external URLs in `wp_enqueue_script` and suggest local bundling.
 
 ---
 
-# 📦 SECTION 5: DEPLOYMENT
+# 📦 SECTION 6: DEPLOYMENT
 
-**Zip Command Template:**
+**Preferred:** From the plugin root, run **`bash scripts/build-wordpress-org-zip.sh`** — output under `release/`. That archive includes **`assets/src/`**, **`package.json`**, **`package-lock.json`**, **`tsconfig.json`**, and **`scripts/build-assets.mjs`** (readable sources + reproducible build), and excludes **vendor**, **node_modules**, and CI/tooling configs.
+
+**Manual zip template** (only if not using the script above — do **not** exclude `assets/src/` or npm/package/build scripts needed to rebuild bundles):
+
 ```bash
-zip -r kennelflow_vet.zip . \
+zip -r kennelflow-vet.zip . \
   -x "*/.cursorrules" -x "*/.cursor/*" \
   -x "*/.git/*" -x "*/.github/*" -x "*/.gitignore" -x "*/.gitattributes" \
-  -x "*/node_modules/*" -x "*/.DS_Store" \
-  -x "*/vendor/*" -x "*/assets/src/*" \
+  -x "node_modules/*" -x "*/node_modules/*" -x "*/.DS_Store" \
+  -x "*/vendor/*" \
   -x "*/tests/*" -x "*/phpunit.xml" \
   -x "*/phpcs.xml" -x "*/phpcs-security.xml" \
-  -x "extras/*" -x "*/extras/*" \
-  -x "*.zip" -x "*.sh" -x "*.md" \
-  -x "create-plugin-zip.sh"
+  -x "*/.deploy-trigger" -x "*/.deploy-test" \
+  -x "*.zip" -x "*.md" -x "create-plugin-zip.sh"
 ```
 
 ---
 
-# 🔍 SECTION 6: WP.ORG AUDITOR SPECIFIC REQUIREMENTS
-- **No Direct Access:** Every PHP file (except main loader) MUST start with: `if ( ! defined( 'ABSPATH' ) ) exit;`
-- **Asset Loading:** Use `wp_enqueue_script` and `wp_enqueue_style`. Never hardcode `<script>` or `<link>` tags in the header/footer. 
-- **Remote Requests:** Use `wp_safe_remote_get` and `wp_safe_remote_post`. Never use `curl` or `file_get_contents` for external URLs.
+# ✅ GENERAL WORDPRESS GUIDANCE
+I am developing for WordPress. Always follow WordPress Coding Standards (WPCS). Use standard hooks and filters. When suggesting code, assume the 'wordpress' Intelephense stub is active.
+
+---
+
+# 🔍 SECTION 7: WORDPRESS PLUGIN DIRECTORY REQUIREMENTS
+
+- **No Direct Access:** Every PHP file MUST start with: `defined( 'ABSPATH' ) || exit;` (consistent with this plugin).
+- **Asset Loading:** Use `wp_enqueue_script` and `wp_enqueue_style`. Never hardcode `<script>` or `<link>` tags in the header/footer unless matching an established pattern elsewhere in the codebase.
+- **Remote Requests:** Use `wp_safe_remote_get` and `wp_safe_remote_post`. Never use `curl` or `file_get_contents()` for external URLs.
 - **Strict Prefixing:** Prefix ALL:
     - Global variables
     - Function names
     - Class names
     - Constant names
-    - Hook names (actions/filters)
+    - Hook names (actions/filters) — Vet uses dual `kfvet_*`/`kennelflow_vet_*` via aliases where applicable
     - Database Option names
     - Transient names
-- **I18n:** Ensure the text domain `kennelflow-core` is applied to every string. Use `esc_html_e()` for echoed translations.
-
----
-
-GENERAL WORDPRESS GUIDANCE
-I am developing for WordPress. Always follow WordPress Coding Standards (WPCS). Use standard hooks and filters. When suggesting code, assume the 'wordpress' Intelephense stub is active.
+- **I18n:** Ensure the text domain **`kennelflow-vet`** is applied to every user-facing string. Use `esc_html_e()` where appropriate for echoed translations.
 
 ---
 
@@ -159,7 +181,7 @@ I am developing for WordPress. Always follow WordPress Coding Standards (WPCS). 
 
 ## 3. Unique Prefixing (Anti-Collision)
 - **Global Namespace:** All functions, classes, constants, and global variables must be prefixed with a unique identifier (at least 4 characters).
-- **Consolidate Prefixes:** Replace `kennelflow_vet_`, `ltkf_`, and `kennelflow_vet_` with a single, unique prefix like `kfvet_` or `knlv_`.
+- **Consolidate Prefixes:** Replace `vetpress_`, `ltkf_`, and `kennelflow_vet_` with a single, unique prefix like `kfvet_` or `knlv_`.
 - **Reserved Prefixes:** Never use `wp_`, `_`, or `__` as a prefix for custom functions.
 - **Naming Examples:**
   - `knlv_save_data()`

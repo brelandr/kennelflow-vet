@@ -4,9 +4,9 @@
  *
  * When {@see KennelFlow_Vet_Pet_Types::admin_clinical_parent_slug()} is `kennelflow-hub` (or any
  * parent other than `edit.php?post_type=kf_pet`), links such as
- * `admin.php?post_type=kf_pet&page=kennelflow-vet-patient-history` or
- * `edit.php?post_type=kf_pet&page=kennelflow-vet-patient-history` are invalid and WordPress
- * shows “Cannot load …”. The canonical form is `admin.php?page=kennelflow-vet-patient-history&pet_id=…`.
+ * `admin.php?post_type=kf_pet&page=kfvet-patient-history` or
+ * `edit.php?post_type=kf_pet&page=kfvet-patient-history` are invalid and WordPress
+ * shows “Cannot load …”. The canonical form is `admin.php?page=kfvet-patient-history&pet_id=…`.
  *
  * @package KennelFlow_Vet
  */
@@ -35,15 +35,15 @@ class KennelFlow_Vet_Admin_Legacy_Urls {
 		if ( ! is_user_logged_in() || wp_doing_ajax() || wp_doing_cron() ) {
 			return;
 		}
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( ! isset( $_GET['post_type'], $_GET['page'] ) ) {
+		$post_type_raw = filter_input( INPUT_GET, 'post_type', FILTER_UNSAFE_RAW );
+		$page_raw      = filter_input( INPUT_GET, 'page', FILTER_UNSAFE_RAW );
+		if ( ! is_string( $post_type_raw ) || '' === $post_type_raw || ! is_string( $page_raw ) || '' === $page_raw ) {
 			return;
 		}
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$pt   = sanitize_key( wp_unslash( $_GET['post_type'] ) );
-		$page = sanitize_key( wp_unslash( $_GET['page'] ) );
+		$pt   = sanitize_key( wp_unslash( $post_type_raw ) );
+		$page = sanitize_key( wp_unslash( $page_raw ) );
 
-		if ( ! function_exists( 'ltkf_get_pet_post_type' ) || ltkf_get_pet_post_type() !== $pt ) {
+		if ( KennelFlow_Vet_Pet_Types::primary_pet_post_type() !== $pt ) {
 			return;
 		}
 		if ( ! in_array( $page, self::emr_page_slugs(), true ) ) {
@@ -62,14 +62,10 @@ class KennelFlow_Vet_Admin_Legacy_Urls {
 		if ( $under_edit ) {
 			return;
 		}
-		// Build canonical: admin.php?page=…&pet_id=…
-		$q = array( 'page' => $page );
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( isset( $_GET['pet_id'] ) ) {
-			$pet_id = absint( wp_unslash( $_GET['pet_id'] ) );
-			if ( $pet_id > 0 ) {
-				$q['pet_id'] = (string) $pet_id;
-			}
+		$q            = array( 'page' => $page );
+		$pet_from_get = filter_input( INPUT_GET, 'pet_id', FILTER_VALIDATE_INT );
+		if ( is_int( $pet_from_get ) && $pet_from_get > 0 ) {
+			$q['pet_id'] = (string) $pet_from_get;
 		}
 		$dest = add_query_arg( $q, admin_url( 'admin.php' ) );
 		wp_safe_redirect( $dest, 302 );
@@ -83,11 +79,11 @@ class KennelFlow_Vet_Admin_Legacy_Urls {
 	 */
 	protected static function emr_page_slugs() {
 		return array(
-			'kennelflow-vet-emr-vaccinations',
-			'kennelflow-vet-emr-soap',
-			'kennelflow-vet-emr-clinical',
-			'kennelflow-vet-patient-history',
-			'kennelflow-vet-emr-lab-import',
+			'kfvet-emr-vaccinations',
+			'kfvet-emr-soap',
+			'kfvet-emr-clinical',
+			'kfvet-patient-history',
+			'kfvet-emr-lab-import',
 		);
 	}
 }

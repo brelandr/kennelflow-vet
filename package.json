@@ -1,12 +1,9 @@
 {
-	"name": "kennelflow-vet",
+	"name": "kennelflow-vet-assets",
 	"private": true,
-	"type": "module",
 	"scripts": {
-		"vendor:cornerstone": "node scripts/copy-cornerstone-vendor.mjs",
-		"build": "npm run vendor:cornerstone && vite build --config vite.admin.config.js && vite build --config vite.wizard.config.js && vite build --config vite.facility.config.js && vite build --config vite.dicom.config.js && vite build --config vite.ai-dictation.config.js",
-		"postbuild": "node -e \"require('fs').accessSync('assets/dist/facility-settings.js'); require('fs').accessSync('assets/dist/facility-settings.css'); require('fs').accessSync('assets/dist/admin-calendar.js'); require('fs').accessSync('assets/dist/booking-wizard.js'); require('fs').accessSync('assets/dist/dicom-viewer.js'); require('fs').accessSync('assets/dist/dicom-viewer.css'); require('fs').accessSync('assets/dist/ai-dictation.js'); require('fs').accessSync('assets/dist/ai-dictation.css'); console.log('assets/dist OK');\"",
-		"dev": "vite build --config vite.admin.config.js --watch & vite build --config vite.wizard.config.js --watch"
+		"build": "node scripts/build-assets.mjs",
+		"watch": "node scripts/build-assets.mjs --watch"
 	},
 	"dependencies": {
 		"@fullcalendar/core": "^6.1.15",
@@ -19,10 +16,9 @@
 		"react-dom": "^18.3.1"
 	},
 	"devDependencies": {
-		"@vitejs/plugin-react": "^4.3.4",
-		"cornerstone-core": "2.6.1",
-		"cornerstone-wado-image-loader": "4.2.1",
-		"dicom-parser": "1.8.21",
-		"vite": "^5.4.11"
+		"@types/react": "^18.3.12",
+		"@types/react-dom": "^18.3.1",
+		"esbuild": "^0.24.2",
+		"typescript": "^5.7.2"
 	}
 }

@@ -47,14 +47,18 @@ class KennelFlow_Vet_REST_Pets_Controller extends WP_REST_Controller {
 							'sanitize_callback' => 'sanitize_text_field',
 						),
 						'include'  => array(
-							'type'     => 'string',
-							'required' => false,
+							'type'              => 'string',
+							'required'          => false,
+							'description'       => __( 'Comma-separated pet IDs to hoist into results.', 'kennelflow-vet' ),
+							'sanitize_callback' => array( $this, 'sanitize_include_ids_param' ),
 						),
 						'per_page' => array(
-							'type'    => 'integer',
-							'default' => 30,
-							'minimum' => 1,
-							'maximum' => 50,
+							'description'       => __( 'Pet results cap (≤50).', 'kennelflow-vet' ),
+							'type'              => 'integer',
+							'default'           => 30,
+							'minimum'           => 1,
+							'maximum'           => 50,
+							'sanitize_callback' => array( $this, 'sanitize_pet_search_per_page' ),
 						),
 					),
 				),
@@ -92,11 +96,11 @@ class KennelFlow_Vet_REST_Pets_Controller extends WP_REST_Controller {
 
 		$items = array();
 
-		$pet_types = array( 'kf_pet' );
+		$pet_types = array( 'kfvet_pet' );
 		if ( post_type_exists( 'kf_pet' ) ) {
 			$pet_types[] = 'kf_pet';
 		}
-		$pet_types = apply_filters( 'kennelflow_vet_rest_pet_search_post_types', $pet_types );
+		$pet_types = apply_filters( 'kfvet_rest_pet_search_post_types', $pet_types );
 
 		foreach ( $include_ids as $pid ) {
 			if ( $pid < 1 ) {
@@ -116,25 +120,32 @@ class KennelFlow_Vet_REST_Pets_Controller extends WP_REST_Controller {
 
 		$min_search = 2;
 		if ( strlen( $search ) >= $min_search ) {
-			$exclude = array_keys( $items );
+			$exclude_map = array_fill_keys( array_keys( $items ), true );
+			$fetch_size  = min( 50, $per_page + count( $exclude_map ) );
 
 			$q = new WP_Query(
 				array(
 					'post_type'              => $pet_types,
 					'post_status'            => array( 'publish', 'draft', 'pending', 'private' ),
 					's'                      => $search,
-					'posts_per_page'         => $per_page,
+					'posts_per_page'         => max( $per_page, $fetch_size ),
 					'orderby'                => 'title',
 					'order'                  => 'ASC',
 					'no_found_rows'          => true,
 					'update_post_meta_cache' => false,
 					'update_post_term_cache' => false,
-					'post__not_in'           => $exclude,
 				)
 			);
 
+			$added = 0;
 			foreach ( $q->posts as $p ) {
+				if ( $added >= $per_page ) {
+					break;
+				}
 				$pid = (int) $p->ID;
+				if ( $pid < 1 || isset( $exclude_map[ $pid ] ) ) {
+					continue;
+				}
 				if ( ! $this->can_read_pet( $pid ) ) {
 					continue;
 				}
@@ -142,6 +153,7 @@ class KennelFlow_Vet_REST_Pets_Controller extends WP_REST_Controller {
 					'id'    => $pid,
 					'title' => get_the_title( $p ),
 				);
+				++$added;
 			}
 		}
 
@@ -173,5 +185,30 @@ class KennelFlow_Vet_REST_Pets_Controller extends WP_REST_Controller {
 		}
 
 		return current_user_can( 'read_post', $pet_id );
+	}
+
+	/**
+	 * Allow only comma-separated digits for deterministic `WP_Query::__in` lookups.
+	 *
+	 * @param mixed $value Raw `include` query argument.
+	 * @return string
+	 */
+	public function sanitize_include_ids_param( $value ) {
+		$value = sanitize_text_field( wp_unslash( (string) $value ) );
+		return preg_replace( '/[^0-9,]/', '', $value );
+	}
+
+	/**
+	 * Enforce sane upper bound identical to legacy EMR autocomplete expectations.
+	 *
+	 * @param mixed $value Requested page size (query string).
+	 * @return int
+	 */
+	public function sanitize_pet_search_per_page( $value ) {
+		$n = absint( $value );
+		if ( $n < 1 ) {
+			return 30;
+		}
+		return max( 1, min( 50, $n ) );
 	}
 }

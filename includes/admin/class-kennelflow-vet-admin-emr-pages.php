@@ -12,17 +12,22 @@ defined( 'ABSPATH' ) || exit;
  */
 class KennelFlow_Vet_Admin_EMR_Pages {
 
-	const PAGE_VACC = 'kennelflow-vet-emr-vaccinations';
+	const PAGE_VACC = 'kfvet-emr-vaccinations';
 
-	const PAGE_SOAP = 'kennelflow-vet-emr-soap';
+	const PAGE_SOAP = 'kfvet-emr-soap';
 
-	const PAGE_CLINICAL = 'kennelflow-vet-emr-clinical';
+	const PAGE_CLINICAL = 'kfvet-emr-clinical';
 
-	const PAGE_HISTORY = 'kennelflow-vet-patient-history';
+	const PAGE_HISTORY = 'kfvet-patient-history';
 
-	const PAGE_LAB = 'kennelflow-vet-emr-lab-import';
+	const PAGE_LAB = 'kfvet-emr-lab-import';
 
 	const PER_PAGE = 20;
+
+	/** Query argument for transient admin notices after redirect (see {@see self::admin_notice_flash_args()}). */
+	const QUERY_ADMIN_NOTICE_NONCE = '_kfvet_emr_notice';
+
+	const ACTION_ADMIN_NOTICE = 'kfvet_emr_notice_act';
 
 	/**
 	 * Scripts for searchable pet pickers on EMR screens.
@@ -32,7 +37,7 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 	 */
 	public static function enqueue_scripts( $hook_suffix ) {
 		$hook_suffix = (string) $hook_suffix;
-		if ( false === strpos( $hook_suffix, 'kennelflow-vet-emr-' ) && false === strpos( $hook_suffix, 'kennelflow-vet-patient-history' ) ) {
+		if ( false === strpos( $hook_suffix, 'kfvet-emr-' ) && false === strpos( $hook_suffix, 'kfvet-patient-history' ) ) {
 			return;
 		}
 
@@ -46,7 +51,7 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 		}
 
 		wp_enqueue_script(
-			'kennelflow-vet-admin-emr-pet-search',
+			'kfvet-admin-emr-pet-search',
 			KENNELFLOW_VET_PLUGIN_URL . 'assets/js/admin-emr-pet-search.js',
 			$pet_search_deps,
 			KENNELFLOW_VET_VERSION,
@@ -54,8 +59,8 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 		);
 
 		wp_localize_script(
-			'kennelflow-vet-admin-emr-pet-search',
-			'kennelflowVetEmrPetSearch',
+			'kfvet-admin-emr-pet-search',
+			'kfvetEmrPetSearch',
 			array(
 				'restUrl' => esc_url_raw( rest_url( 'kennelflow-vet/v1/pets' ) ),
 				'nonce'   => wp_create_nonce( 'wp_rest' ),
@@ -64,6 +69,29 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 				),
 			)
 		);
+	}
+
+	/**
+	 * Query args appended to redirects that intentionally surface GET-backed admin notices.
+	 *
+	 * @return array<string, string>
+	 */
+	protected static function admin_notice_flash_args() {
+		return array(
+			self::QUERY_ADMIN_NOTICE_NONCE => wp_create_nonce( self::ACTION_ADMIN_NOTICE ),
+		);
+	}
+
+	/**
+	 * Whether the GET notice parameters may be trusted (paired with {@see self::admin_notice_flash_args()}).
+	 *
+	 * @return bool
+	 */
+	protected static function admin_notice_flash_verify() {
+		$raw = filter_input( INPUT_GET, self::QUERY_ADMIN_NOTICE_NONCE, FILTER_UNSAFE_RAW );
+
+		return is_string( $raw )
+			&& wp_verify_nonce( sanitize_text_field( wp_unslash( $raw ) ), self::ACTION_ADMIN_NOTICE );
 	}
 
 	/**
@@ -156,7 +184,7 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 
 		if ( self::PAGE_LAB === $page ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Routed by nonce inside handlers.
-			if ( ! empty( $_POST['kennelflow_vet_kf_manual_nonce'] ) ) {
+			if ( ! empty( $_POST['kfvet_kf_manual_nonce'] ) ) {
 				self::handle_kf_manual_medical_post();
 			} else {
 				self::handle_lab_import_post();
@@ -170,19 +198,19 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 	 * @return void
 	 */
 	protected static function handle_vaccinations_post() {
-		if ( empty( $_POST['kennelflow_vet_emr_vacc_nonce'] ) ) {
+		if ( empty( $_POST['kfvet_emr_vacc_nonce'] ) ) {
 			return;
 		}
 
-		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_emr_vacc_nonce'] ) ), 'kennelflow_vet_emr_standalone_vacc_save' ) ) {
-			wp_die( esc_html__( 'Invalid security token.', 'kennelflow-vet' ) );
+		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['kfvet_emr_vacc_nonce'] ) ), 'kfvet_emr_standalone_vacc_save' ) ) {
+			wp_die( esc_html__( 'Invalid security token.', 'kennelflow-vet' ), '', array( 'response' => 403 ) );
 		}
 
 		if ( ! KennelFlow_Vet_Admin_EMR::can_edit_emr() ) {
 			wp_die( esc_html__( 'You do not have permission to edit EMR data.', 'kennelflow-vet' ) );
 		}
 
-		$pet_id = isset( $_POST['kennelflow_vet_emr_standalone_pet'] ) ? absint( wp_unslash( $_POST['kennelflow_vet_emr_standalone_pet'] ) ) : 0;
+		$pet_id = isset( $_POST['kfvet_emr_standalone_pet'] ) ? absint( wp_unslash( $_POST['kfvet_emr_standalone_pet'] ) ) : 0;
 		if ( $pet_id < 1 || ! current_user_can( 'edit_post', $pet_id ) ) {
 			wp_die( esc_html__( 'Invalid pet or you cannot edit this pet.', 'kennelflow-vet' ) );
 		}
@@ -190,9 +218,12 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 		KennelFlow_Vet_Admin_EMR::save_vaccinations( $pet_id );
 
 		$redirect = add_query_arg(
-			array(
-				'page'    => self::PAGE_VACC,
-				'updated' => '1',
+			array_merge(
+				array(
+					'page'    => self::PAGE_VACC,
+					'updated' => '1',
+				),
+				self::admin_notice_flash_args()
 			),
 			admin_url( 'admin.php' )
 		);
@@ -207,19 +238,19 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 	 * @return void
 	 */
 	protected static function handle_soap_post() {
-		if ( empty( $_POST['kennelflow_vet_emr_soap_nonce'] ) ) {
+		if ( empty( $_POST['kfvet_emr_soap_nonce'] ) ) {
 			return;
 		}
 
-		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_emr_soap_nonce'] ) ), 'kennelflow_vet_emr_standalone_soap_save' ) ) {
-			wp_die( esc_html__( 'Invalid security token.', 'kennelflow-vet' ) );
+		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['kfvet_emr_soap_nonce'] ) ), 'kfvet_emr_standalone_soap_save' ) ) {
+			wp_die( esc_html__( 'Invalid security token.', 'kennelflow-vet' ), '', array( 'response' => 403 ) );
 		}
 
 		if ( ! KennelFlow_Vet_Admin_EMR::can_edit_soap() ) {
 			wp_die( esc_html__( 'You do not have permission to edit SOAP notes.', 'kennelflow-vet' ) );
 		}
 
-		$pet_id = isset( $_POST['kennelflow_vet_emr_standalone_pet'] ) ? absint( wp_unslash( $_POST['kennelflow_vet_emr_standalone_pet'] ) ) : 0;
+		$pet_id = isset( $_POST['kfvet_emr_standalone_pet'] ) ? absint( wp_unslash( $_POST['kfvet_emr_standalone_pet'] ) ) : 0;
 		if ( $pet_id < 1 || ! current_user_can( 'edit_post', $pet_id ) ) {
 			wp_die( esc_html__( 'Invalid pet or you cannot edit this pet.', 'kennelflow-vet' ) );
 		}
@@ -227,9 +258,12 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 		KennelFlow_Vet_Admin_EMR::save_soap( $pet_id );
 
 		$redirect = add_query_arg(
-			array(
-				'page'    => self::PAGE_SOAP,
-				'updated' => '1',
+			array_merge(
+				array(
+					'page'    => self::PAGE_SOAP,
+					'updated' => '1',
+				),
+				self::admin_notice_flash_args()
 			),
 			admin_url( 'admin.php' )
 		);
@@ -244,19 +278,19 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 	 * @return void
 	 */
 	protected static function handle_clinical_post() {
-		if ( empty( $_POST['kennelflow_vet_emr_clinical_nonce'] ) ) {
+		if ( empty( $_POST['kfvet_emr_clinical_nonce'] ) ) {
 			return;
 		}
 
-		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_emr_clinical_nonce'] ) ), 'kennelflow_vet_emr_standalone_clinical_save' ) ) {
-			wp_die( esc_html__( 'Invalid security token.', 'kennelflow-vet' ) );
+		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['kfvet_emr_clinical_nonce'] ) ), 'kfvet_emr_standalone_clinical_save' ) ) {
+			wp_die( esc_html__( 'Invalid security token.', 'kennelflow-vet' ), '', array( 'response' => 403 ) );
 		}
 
 		if ( ! KennelFlow_Vet_Admin_EMR::can_edit_emr() ) {
 			wp_die( esc_html__( 'You do not have permission to edit EMR data.', 'kennelflow-vet' ) );
 		}
 
-		$pet_id = isset( $_POST['kennelflow_vet_emr_standalone_pet'] ) ? absint( wp_unslash( $_POST['kennelflow_vet_emr_standalone_pet'] ) ) : 0;
+		$pet_id = isset( $_POST['kfvet_emr_standalone_pet'] ) ? absint( wp_unslash( $_POST['kfvet_emr_standalone_pet'] ) ) : 0;
 		if ( $pet_id < 1 || ! current_user_can( 'edit_post', $pet_id ) ) {
 			wp_die( esc_html__( 'Invalid pet or you cannot edit this pet.', 'kennelflow-vet' ) );
 		}
@@ -264,9 +298,12 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 		KennelFlow_Vet_Admin_EMR::save_clinical( $pet_id );
 
 		$redirect = add_query_arg(
-			array(
-				'page'    => self::PAGE_CLINICAL,
-				'updated' => '1',
+			array_merge(
+				array(
+					'page'    => self::PAGE_CLINICAL,
+					'updated' => '1',
+				),
+				self::admin_notice_flash_args()
 			),
 			admin_url( 'admin.php' )
 		);
@@ -281,49 +318,54 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 	 * @return void
 	 */
 	protected static function handle_lab_import_post() {
-		if ( empty( $_POST['kennelflow_vet_emr_lab_nonce'] ) ) {
+		if ( empty( $_POST['kfvet_emr_lab_nonce'] ) ) {
 			return;
 		}
 
-		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_emr_lab_nonce'] ) ), 'kennelflow_vet_emr_lab_import_save' ) ) {
-			wp_die( esc_html__( 'Invalid security token.', 'kennelflow-vet' ) );
+		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['kfvet_emr_lab_nonce'] ) ), 'kfvet_emr_lab_import_save' ) ) {
+			wp_die( esc_html__( 'Invalid security token.', 'kennelflow-vet' ), '', array( 'response' => 403 ) );
 		}
 
 		if ( ! current_user_can( KennelFlow_Vet_Capabilities::CAP_EDIT_EMR ) ) {
 			wp_die( esc_html__( 'You do not have permission.', 'kennelflow-vet' ) );
 		}
 
-		$pet_id = isset( $_POST['kennelflow_vet_lab_pet'] ) ? absint( wp_unslash( $_POST['kennelflow_vet_lab_pet'] ) ) : 0;
+		$pet_id = isset( $_POST['kfvet_lab_pet'] ) ? absint( wp_unslash( $_POST['kfvet_lab_pet'] ) ) : 0;
 		if ( $pet_id < 1 || ! current_user_can( 'edit_post', $pet_id ) ) {
 			wp_die( esc_html__( 'Invalid pet.', 'kennelflow-vet' ) );
 		}
 
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Raw payload; importer validates structure.
-		$payload = isset( $_POST['kennelflow_vet_lab_payload'] ) ? wp_unslash( $_POST['kennelflow_vet_lab_payload'] ) : '';
-		$payload = is_string( $payload ) ? $payload : '';
+		// Pasted CSV/JSON/text: sanitize textarea; importer validates structural rows.
+		$payload = isset( $_POST['kfvet_lab_payload'] ) ? sanitize_textarea_field( wp_unslash( $_POST['kfvet_lab_payload'] ) ) : '';
 
-		$format = isset( $_POST['kennelflow_vet_lab_format'] ) ? sanitize_key( wp_unslash( $_POST['kennelflow_vet_lab_format'] ) ) : 'generic_csv';
+		$format = isset( $_POST['kfvet_lab_format'] ) ? sanitize_key( wp_unslash( $_POST['kfvet_lab_format'] ) ) : 'generic_csv';
 
 		$result = KennelFlow_Vet_EMR_Lab_Importer::import( $pet_id, $format, $payload );
 
 		if ( is_wp_error( $result ) ) {
 			set_transient(
-				'kennelflow_vet_lab_import_err_' . get_current_user_id(),
+				'kfvet_lab_import_err_' . get_current_user_id(),
 				$result->get_error_message(),
 				120
 			);
 			$redirect = add_query_arg(
-				array(
-					'page'    => self::PAGE_LAB,
-					'lab_err' => '1',
+				array_merge(
+					array(
+						'page'    => self::PAGE_LAB,
+						'lab_err' => '1',
+					),
+					self::admin_notice_flash_args()
 				),
 				admin_url( 'admin.php' )
 			);
 		} else {
 			$redirect = add_query_arg(
-				array(
-					'page'         => self::PAGE_LAB,
-					'lab_imported' => absint( $result ),
+				array_merge(
+					array(
+						'page'         => self::PAGE_LAB,
+						'lab_imported' => absint( $result ),
+					),
+					self::admin_notice_flash_args()
 				),
 				admin_url( 'admin.php' )
 			);
@@ -339,26 +381,26 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 	 * @return void
 	 */
 	protected static function handle_kf_manual_medical_post() {
-		if ( empty( $_POST['kennelflow_vet_kf_manual_nonce'] ) ) {
+		if ( empty( $_POST['kfvet_kf_manual_nonce'] ) ) {
 			return;
 		}
 
-		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_kf_manual_nonce'] ) ), 'kennelflow_vet_kf_manual_medical_save' ) ) {
-			wp_die( esc_html__( 'Invalid security token.', 'kennelflow-vet' ) );
+		if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['kfvet_kf_manual_nonce'] ) ), 'kfvet_kf_manual_medical_save' ) ) {
+			wp_die( esc_html__( 'Invalid security token.', 'kennelflow-vet' ), '', array( 'response' => 403 ) );
 		}
 
 		if ( ! current_user_can( KennelFlow_Vet_Capabilities::CAP_EDIT_EMR ) ) {
 			wp_die( esc_html__( 'You do not have permission.', 'kennelflow-vet' ) );
 		}
 
-		$pet_id = isset( $_POST['kennelflow_vet_kf_manual_pet'] ) ? absint( wp_unslash( $_POST['kennelflow_vet_kf_manual_pet'] ) ) : 0;
+		$pet_id = isset( $_POST['kfvet_kf_manual_pet'] ) ? absint( wp_unslash( $_POST['kfvet_kf_manual_pet'] ) ) : 0;
 		if ( $pet_id < 1 || ! current_user_can( 'edit_post', $pet_id ) ) {
 			wp_die( esc_html__( 'Invalid pet.', 'kennelflow-vet' ) );
 		}
 
-		$analyte = isset( $_POST['kennelflow_vet_kf_analyte'] ) ? sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_kf_analyte'] ) ) : '';
-		$value   = isset( $_POST['kennelflow_vet_kf_value'] ) ? sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_kf_value'] ) ) : '';
-		$exp_raw = isset( $_POST['kennelflow_vet_kf_expiration_date'] ) ? sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_kf_expiration_date'] ) ) : '';
+		$analyte = isset( $_POST['kfvet_kf_analyte'] ) ? sanitize_text_field( wp_unslash( $_POST['kfvet_kf_analyte'] ) ) : '';
+		$value   = isset( $_POST['kfvet_kf_value'] ) ? sanitize_text_field( wp_unslash( $_POST['kfvet_kf_value'] ) ) : '';
+		$exp_raw = isset( $_POST['kfvet_kf_expiration_date'] ) ? sanitize_text_field( wp_unslash( $_POST['kfvet_kf_expiration_date'] ) ) : '';
 
 		$result = KennelFlow_Vet_HL7_Parser::insert_manual_kf_medical_record(
 			$pet_id,
@@ -371,22 +413,28 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 
 		if ( is_wp_error( $result ) ) {
 			set_transient(
-				'kennelflow_vet_kf_manual_err_' . get_current_user_id(),
+				'kfvet_kf_manual_err_' . get_current_user_id(),
 				$result->get_error_message(),
 				120
 			);
 			$redirect = add_query_arg(
-				array(
-					'page'      => self::PAGE_LAB,
-					'ltkf_mr_err' => '1',
+				array_merge(
+					array(
+						'page'         => self::PAGE_LAB,
+						'kfvet_mr_err' => '1',
+					),
+					self::admin_notice_flash_args()
 				),
 				admin_url( 'admin.php' )
 			);
 		} else {
 			$redirect = add_query_arg(
-				array(
-					'page'        => self::PAGE_LAB,
-					'ltkf_mr_added' => '1',
+				array_merge(
+					array(
+						'page'           => self::PAGE_LAB,
+						'kfvet_mr_added' => '1',
+					),
+					self::admin_notice_flash_args()
 				),
 				admin_url( 'admin.php' )
 			);
@@ -409,10 +457,10 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 		$can_edit = KennelFlow_Vet_Admin_EMR::can_edit_emr();
 
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- List filters and edit routing (GET).
-		$paged      = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1;
-		$pet_filter = isset( $_GET['pet_id'] ) ? absint( $_GET['pet_id'] ) : 0;
+		$paged      = isset( $_GET['paged'] ) ? max( 1, absint( wp_unslash( $_GET['paged'] ) ) ) : 1;
+		$pet_filter = isset( $_GET['pet_id'] ) ? absint( wp_unslash( $_GET['pet_id'] ) ) : 0;
 		$action     = isset( $_GET['action'] ) ? sanitize_key( wp_unslash( $_GET['action'] ) ) : '';
-		$edit_id    = isset( $_GET['id'] ) ? absint( $_GET['id'] ) : 0;
+		$edit_id    = isset( $_GET['id'] ) ? absint( wp_unslash( $_GET['id'] ) ) : 0;
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		if ( 'edit' === $action && $edit_id > 0 && $can_edit ) {
@@ -444,14 +492,14 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 
 			<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" style="margin: 1em 0;">
 				<input type="hidden" name="page" value="<?php echo esc_attr( self::PAGE_VACC ); ?>" />
-				<label for="kennelflow-vet-emr-vacc-pet-filter"><?php esc_html_e( 'Pet', 'kennelflow-vet' ); ?></label>
+				<label for="kfvet-emr-vacc-pet-filter"><?php esc_html_e( 'Pet', 'kennelflow-vet' ); ?></label>
 				<?php
 				self::render_pet_dropdown(
 					'pet_id',
 					$pet_filter,
 					true,
 					array(
-						'id' => 'kennelflow-vet-emr-vacc-pet-filter',
+						'id' => 'kfvet-emr-vacc-pet-filter',
 					)
 				);
 				?>
@@ -475,7 +523,7 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 				<tbody>
 					<?php if ( empty( $rows ) ) : ?>
 						<tr>
-							<td colspan="<?php echo $can_edit ? '7' : '6'; ?>"><?php esc_html_e( 'No vaccination records found.', 'kennelflow-vet' ); ?></td>
+							<td colspan="<?php echo esc_attr( (string) ( $can_edit ? 7 : 6 ) ); ?>"><?php esc_html_e( 'No vaccination records found.', 'kennelflow-vet' ); ?></td>
 						</tr>
 					<?php else : ?>
 						<?php
@@ -537,39 +585,39 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 			<?php if ( $can_edit ) : ?>
 				<h2><?php esc_html_e( 'Add vaccination', 'kennelflow-vet' ); ?></h2>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin.php?page=' . self::PAGE_VACC ) ); ?>">
-					<?php wp_nonce_field( 'kennelflow_vet_emr_standalone_vacc_save', 'kennelflow_vet_emr_vacc_nonce' ); ?>
+					<?php wp_nonce_field( 'kfvet_emr_standalone_vacc_save', 'kfvet_emr_vacc_nonce' ); ?>
 					<p>
-						<label for="kennelflow-vet-emr-vacc-add-pet"><?php esc_html_e( 'Pet', 'kennelflow-vet' ); ?></label><br />
+						<label for="kfvet-emr-vacc-add-pet"><?php esc_html_e( 'Pet', 'kennelflow-vet' ); ?></label><br />
 						<?php
 						self::render_pet_dropdown(
-							'kennelflow_vet_emr_standalone_pet',
+							'kfvet_emr_standalone_pet',
 							0,
 							false,
 							array(
-								'id'       => 'kennelflow-vet-emr-vacc-add-pet',
+								'id'       => 'kfvet-emr-vacc-add-pet',
 								'required' => true,
 							)
 						);
 						?>
 					</p>
 					<p>
-						<label for="kennelflow-vet-new-vacc-name"><?php esc_html_e( 'Vaccine name', 'kennelflow-vet' ); ?></label><br />
-						<input type="text" class="regular-text" id="kennelflow-vet-new-vacc-name" name="kennelflow_vet_new_vacc_name" required />
+						<label for="kfvet-new-vacc-name"><?php esc_html_e( 'Vaccine name', 'kennelflow-vet' ); ?></label><br />
+						<input type="text" class="regular-text" id="kfvet-new-vacc-name" name="kfvet_new_vacc_name" required />
 					</p>
 					<p>
-						<label for="kennelflow-vet-new-vacc-admin"><?php esc_html_e( 'Administered (UTC)', 'kennelflow-vet' ); ?></label><br />
-						<input type="text" class="regular-text" id="kennelflow-vet-new-vacc-admin" name="kennelflow_vet_new_vacc_admin" placeholder="YYYY-MM-DD HH:MM:SS" />
+						<label for="kfvet-new-vacc-admin"><?php esc_html_e( 'Administered (UTC)', 'kennelflow-vet' ); ?></label><br />
+						<input type="text" class="regular-text" id="kfvet-new-vacc-admin" name="kfvet_new_vacc_admin" placeholder="YYYY-MM-DD HH:MM:SS" />
 					</p>
 					<p>
-						<label for="kennelflow-vet-new-vacc-exp"><?php esc_html_e( 'Expires (UTC)', 'kennelflow-vet' ); ?></label><br />
-						<input type="text" class="regular-text" id="kennelflow-vet-new-vacc-exp" name="kennelflow_vet_new_vacc_exp" />
+						<label for="kfvet-new-vacc-exp"><?php esc_html_e( 'Expires (UTC)', 'kennelflow-vet' ); ?></label><br />
+						<input type="text" class="regular-text" id="kfvet-new-vacc-exp" name="kfvet_new_vacc_exp" />
 					</p>
 					<p>
-						<label for="kennelflow-vet-new-vacc-lot"><?php esc_html_e( 'Lot number', 'kennelflow-vet' ); ?></label><br />
-						<input type="text" class="regular-text" id="kennelflow-vet-new-vacc-lot" name="kennelflow_vet_new_vacc_lot" />
+						<label for="kfvet-new-vacc-lot"><?php esc_html_e( 'Lot number', 'kennelflow-vet' ); ?></label><br />
+						<input type="text" class="regular-text" id="kfvet-new-vacc-lot" name="kfvet_new_vacc_lot" />
 					</p>
 					<p>
-						<label><input type="checkbox" name="kennelflow_vet_vaccination_add" value="1" checked />
+						<label><input type="checkbox" name="kfvet_vaccination_add" value="1" checked />
 							<?php esc_html_e( 'Save vaccination', 'kennelflow-vet' ); ?></label>
 					</p>
 					<?php submit_button( __( 'Add vaccination', 'kennelflow-vet' ) ); ?>
@@ -605,24 +653,24 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 				<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::PAGE_VACC ) ); ?>"><?php esc_html_e( '&larr; Back to list', 'kennelflow-vet' ); ?></a>
 			</p>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin.php?page=' . self::PAGE_VACC ) ); ?>">
-				<?php wp_nonce_field( 'kennelflow_vet_emr_standalone_vacc_save', 'kennelflow_vet_emr_vacc_nonce' ); ?>
-				<input type="hidden" name="kennelflow_vet_emr_standalone_pet" value="<?php echo esc_attr( (string) $pet_id ); ?>" />
-				<input type="hidden" name="kennelflow_vet_vaccination_update_id" value="<?php echo esc_attr( (string) $rid ); ?>" />
+				<?php wp_nonce_field( 'kfvet_emr_standalone_vacc_save', 'kfvet_emr_vacc_nonce' ); ?>
+				<input type="hidden" name="kfvet_emr_standalone_pet" value="<?php echo esc_attr( (string) $pet_id ); ?>" />
+				<input type="hidden" name="kfvet_vaccination_update_id" value="<?php echo esc_attr( (string) $rid ); ?>" />
 				<p>
-					<label for="kennelflow-vet-vacc-edit-name"><?php esc_html_e( 'Vaccine name', 'kennelflow-vet' ); ?></label><br />
-					<input type="text" class="regular-text" id="kennelflow-vet-vacc-edit-name" name="kennelflow_vet_vacc_edit_name" value="<?php echo esc_attr( (string) $row['vaccine_name'] ); ?>" required />
+					<label for="kfvet-vacc-edit-name"><?php esc_html_e( 'Vaccine name', 'kennelflow-vet' ); ?></label><br />
+					<input type="text" class="regular-text" id="kfvet-vacc-edit-name" name="kfvet_vacc_edit_name" value="<?php echo esc_attr( (string) $row['vaccine_name'] ); ?>" required />
 				</p>
 				<p>
-					<label for="kennelflow-vet-vacc-edit-admin"><?php esc_html_e( 'Administered (UTC)', 'kennelflow-vet' ); ?></label><br />
-					<input type="text" class="regular-text" id="kennelflow-vet-vacc-edit-admin" name="kennelflow_vet_vacc_edit_administered" value="<?php echo esc_attr( (string) $row['administered_gmt'] ); ?>" placeholder="YYYY-MM-DD HH:MM:SS" />
+					<label for="kfvet-vacc-edit-admin"><?php esc_html_e( 'Administered (UTC)', 'kennelflow-vet' ); ?></label><br />
+					<input type="text" class="regular-text" id="kfvet-vacc-edit-admin" name="kfvet_vacc_edit_administered" value="<?php echo esc_attr( (string) $row['administered_gmt'] ); ?>" placeholder="YYYY-MM-DD HH:MM:SS" />
 				</p>
 				<p>
-					<label for="kennelflow-vet-vacc-edit-exp"><?php esc_html_e( 'Expires (UTC)', 'kennelflow-vet' ); ?></label><br />
-					<input type="text" class="regular-text" id="kennelflow-vet-vacc-edit-exp" name="kennelflow_vet_vacc_edit_expires" value="<?php echo esc_attr( (string) ( null !== $row['expires_gmt'] ? $row['expires_gmt'] : '' ) ); ?>" />
+					<label for="kfvet-vacc-edit-exp"><?php esc_html_e( 'Expires (UTC)', 'kennelflow-vet' ); ?></label><br />
+					<input type="text" class="regular-text" id="kfvet-vacc-edit-exp" name="kfvet_vacc_edit_expires" value="<?php echo esc_attr( (string) ( null !== $row['expires_gmt'] ? $row['expires_gmt'] : '' ) ); ?>" />
 				</p>
 				<p>
-					<label for="kennelflow-vet-vacc-edit-lot"><?php esc_html_e( 'Lot number', 'kennelflow-vet' ); ?></label><br />
-					<input type="text" class="regular-text" id="kennelflow-vet-vacc-edit-lot" name="kennelflow_vet_vacc_edit_lot" value="<?php echo esc_attr( (string) ( null !== $row['lot_number'] ? $row['lot_number'] : '' ) ); ?>" />
+					<label for="kfvet-vacc-edit-lot"><?php esc_html_e( 'Lot number', 'kennelflow-vet' ); ?></label><br />
+					<input type="text" class="regular-text" id="kfvet-vacc-edit-lot" name="kfvet_vacc_edit_lot" value="<?php echo esc_attr( (string) ( null !== $row['lot_number'] ? $row['lot_number'] : '' ) ); ?>" />
 				</p>
 				<?php submit_button( __( 'Save vaccination', 'kennelflow-vet' ) ); ?>
 			</form>
@@ -643,8 +691,8 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 		$can_edit = KennelFlow_Vet_Admin_EMR::can_edit_soap();
 
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- List filters (GET).
-		$paged      = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1;
-		$pet_filter = isset( $_GET['pet_id'] ) ? absint( $_GET['pet_id'] ) : 0;
+		$paged      = isset( $_GET['paged'] ) ? max( 1, absint( wp_unslash( $_GET['paged'] ) ) ) : 1;
+		$pet_filter = isset( $_GET['pet_id'] ) ? absint( wp_unslash( $_GET['pet_id'] ) ) : 0;
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		$data = KennelFlow_Vet_EMR_Soap_Notes::list_all(
@@ -671,14 +719,14 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 
 			<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" style="margin: 1em 0;">
 				<input type="hidden" name="page" value="<?php echo esc_attr( self::PAGE_SOAP ); ?>" />
-				<label for="kennelflow-vet-emr-soap-pet-filter"><?php esc_html_e( 'Pet', 'kennelflow-vet' ); ?></label>
+				<label for="kfvet-emr-soap-pet-filter"><?php esc_html_e( 'Pet', 'kennelflow-vet' ); ?></label>
 				<?php
 				self::render_pet_dropdown(
 					'pet_id',
 					$pet_filter,
 					true,
 					array(
-						'id' => 'kennelflow-vet-emr-soap-pet-filter',
+						'id' => 'kfvet-emr-soap-pet-filter',
 					)
 				);
 				?>
@@ -750,31 +798,31 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 			<?php if ( $can_edit ) : ?>
 				<h2><?php esc_html_e( 'Add SOAP note', 'kennelflow-vet' ); ?></h2>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin.php?page=' . self::PAGE_SOAP ) ); ?>">
-					<?php wp_nonce_field( 'kennelflow_vet_emr_standalone_soap_save', 'kennelflow_vet_emr_soap_nonce' ); ?>
+					<?php wp_nonce_field( 'kfvet_emr_standalone_soap_save', 'kfvet_emr_soap_nonce' ); ?>
 					<p>
-						<label for="kennelflow-vet-emr-soap-add-pet"><?php esc_html_e( 'Pet', 'kennelflow-vet' ); ?></label><br />
+						<label for="kfvet-emr-soap-add-pet"><?php esc_html_e( 'Pet', 'kennelflow-vet' ); ?></label><br />
 						<?php
 						self::render_pet_dropdown(
-							'kennelflow_vet_emr_standalone_pet',
+							'kfvet_emr_standalone_pet',
 							0,
 							false,
 							array(
-								'id'       => 'kennelflow-vet-emr-soap-add-pet',
+								'id'       => 'kfvet-emr-soap-add-pet',
 								'required' => true,
 							)
 						);
 						?>
 					</p>
 					<p>
-						<label for="kennelflow-vet-new-soap-body"><?php esc_html_e( 'Note', 'kennelflow-vet' ); ?></label><br />
-						<textarea class="large-text" rows="8" id="kennelflow-vet-new-soap-body" name="kennelflow_vet_new_soap_body" required></textarea>
+						<label for="kfvet-new-soap-body"><?php esc_html_e( 'Note', 'kennelflow-vet' ); ?></label><br />
+						<textarea class="large-text" rows="8" id="kfvet-new-soap-body" name="kfvet_new_soap_body" required></textarea>
 					</p>
 					<p>
-						<label for="kennelflow-vet-new-soap-parent"><?php esc_html_e( 'Amend note ID (optional)', 'kennelflow-vet' ); ?></label><br />
-						<input type="number" min="0" class="small-text" id="kennelflow-vet-new-soap-parent" name="kennelflow_vet_new_soap_parent" value="" />
+						<label for="kfvet-new-soap-parent"><?php esc_html_e( 'Amend note ID (optional)', 'kennelflow-vet' ); ?></label><br />
+						<input type="number" min="0" class="small-text" id="kfvet-new-soap-parent" name="kfvet_new_soap_parent" value="" />
 					</p>
 					<p>
-						<label><input type="checkbox" name="kennelflow_vet_soap_add" value="1" checked />
+						<label><input type="checkbox" name="kfvet_soap_add" value="1" checked />
 							<?php esc_html_e( 'Save note', 'kennelflow-vet' ); ?></label>
 					</p>
 					<?php submit_button( __( 'Add SOAP note', 'kennelflow-vet' ) ); ?>
@@ -797,10 +845,10 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 		$can_edit = KennelFlow_Vet_Admin_EMR::can_edit_emr();
 
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- List filters and edit routing (GET).
-		$paged      = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1;
-		$pet_filter = isset( $_GET['pet_id'] ) ? absint( $_GET['pet_id'] ) : 0;
+		$paged      = isset( $_GET['paged'] ) ? max( 1, absint( wp_unslash( $_GET['paged'] ) ) ) : 1;
+		$pet_filter = isset( $_GET['pet_id'] ) ? absint( wp_unslash( $_GET['pet_id'] ) ) : 0;
 		$action     = isset( $_GET['action'] ) ? sanitize_key( wp_unslash( $_GET['action'] ) ) : '';
-		$edit_id    = isset( $_GET['id'] ) ? absint( $_GET['id'] ) : 0;
+		$edit_id    = isset( $_GET['id'] ) ? absint( wp_unslash( $_GET['id'] ) ) : 0;
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		if ( 'edit' === $action && $edit_id > 0 && $can_edit ) {
@@ -841,14 +889,14 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 
 			<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" style="margin: 1em 0;">
 				<input type="hidden" name="page" value="<?php echo esc_attr( self::PAGE_CLINICAL ); ?>" />
-				<label for="kennelflow-vet-emr-clinical-pet-filter"><?php esc_html_e( 'Pet', 'kennelflow-vet' ); ?></label>
+				<label for="kfvet-emr-clinical-pet-filter"><?php esc_html_e( 'Pet', 'kennelflow-vet' ); ?></label>
 				<?php
 				self::render_pet_dropdown(
 					'pet_id',
 					$pet_filter,
 					true,
 					array(
-						'id' => 'kennelflow-vet-emr-clinical-pet-filter',
+						'id' => 'kfvet-emr-clinical-pet-filter',
 					)
 				);
 				?>
@@ -874,7 +922,7 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 				<tbody>
 					<?php if ( empty( $rows ) ) : ?>
 						<tr>
-							<td colspan="<?php echo $can_edit ? '9' : '8'; ?>"><?php esc_html_e( 'No clinical appointments found.', 'kennelflow-vet' ); ?></td>
+							<td colspan="<?php echo esc_attr( (string) ( $can_edit ? 9 : 8 ) ); ?>"><?php esc_html_e( 'No clinical appointments found.', 'kennelflow-vet' ); ?></td>
 						</tr>
 					<?php else : ?>
 						<?php
@@ -931,9 +979,9 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 										?>
 										<a href="<?php echo esc_url( $edit_url ); ?>"><?php esc_html_e( 'Edit', 'kennelflow-vet' ); ?></a>
 										<form method="post" action="<?php echo esc_url( admin_url( 'admin.php?page=' . self::PAGE_CLINICAL ) ); ?>" style="display:inline;margin-left:8px;">
-											<?php wp_nonce_field( 'kennelflow_vet_emr_standalone_clinical_save', 'kennelflow_vet_emr_clinical_nonce' ); ?>
-											<input type="hidden" name="kennelflow_vet_emr_standalone_pet" value="<?php echo esc_attr( (string) $petid ); ?>" />
-											<button type="submit" name="kennelflow_vet_clinical_delete" value="<?php echo esc_attr( (string) $rid ); ?>" class="button-link-delete" onclick="return confirm('<?php echo esc_js( __( 'Delete this clinical appointment?', 'kennelflow-vet' ) ); ?>');">
+											<?php wp_nonce_field( 'kfvet_emr_standalone_clinical_save', 'kfvet_emr_clinical_nonce' ); ?>
+											<input type="hidden" name="kfvet_emr_standalone_pet" value="<?php echo esc_attr( (string) $petid ); ?>" />
+											<button type="submit" name="kfvet_clinical_delete" value="<?php echo esc_attr( (string) $rid ); ?>" class="button-link-delete" data-kfvet-confirm="<?php echo esc_attr( __( 'Delete this clinical appointment?', 'kennelflow-vet' ) ); ?>">
 												<?php esc_html_e( 'Delete', 'kennelflow-vet' ); ?>
 											</button>
 										</form>
@@ -963,40 +1011,40 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 			<?php if ( $can_edit ) : ?>
 				<h2><?php esc_html_e( 'Add clinical appointment', 'kennelflow-vet' ); ?></h2>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin.php?page=' . self::PAGE_CLINICAL ) ); ?>">
-					<?php wp_nonce_field( 'kennelflow_vet_emr_standalone_clinical_save', 'kennelflow_vet_emr_clinical_nonce' ); ?>
+					<?php wp_nonce_field( 'kfvet_emr_standalone_clinical_save', 'kfvet_emr_clinical_nonce' ); ?>
 					<p>
-						<label for="kennelflow-vet-emr-clinical-add-pet"><?php esc_html_e( 'Pet', 'kennelflow-vet' ); ?></label><br />
+						<label for="kfvet-emr-clinical-add-pet"><?php esc_html_e( 'Pet', 'kennelflow-vet' ); ?></label><br />
 						<?php
 						self::render_pet_dropdown(
-							'kennelflow_vet_emr_standalone_pet',
+							'kfvet_emr_standalone_pet',
 							0,
 							false,
 							array(
-								'id'       => 'kennelflow-vet-emr-clinical-add-pet',
+								'id'       => 'kfvet-emr-clinical-add-pet',
 								'required' => true,
 							)
 						);
 						?>
 					</p>
 					<p>
-						<label for="kennelflow-vet-new-clinical-start"><?php esc_html_e( 'Start (UTC)', 'kennelflow-vet' ); ?></label><br />
-						<input type="text" class="regular-text" id="kennelflow-vet-new-clinical-start" name="kennelflow_vet_new_clinical_start" placeholder="YYYY-MM-DD HH:MM:SS" required />
+						<label for="kfvet-new-clinical-start"><?php esc_html_e( 'Start (UTC)', 'kennelflow-vet' ); ?></label><br />
+						<input type="text" class="regular-text" id="kfvet-new-clinical-start" name="kfvet_new_clinical_start" placeholder="YYYY-MM-DD HH:MM:SS" required />
 					</p>
 					<p>
-						<label for="kennelflow-vet-new-clinical-end"><?php esc_html_e( 'End (UTC)', 'kennelflow-vet' ); ?></label><br />
-						<input type="text" class="regular-text" id="kennelflow-vet-new-clinical-end" name="kennelflow_vet_new_clinical_end" placeholder="YYYY-MM-DD HH:MM:SS" required />
+						<label for="kfvet-new-clinical-end"><?php esc_html_e( 'End (UTC)', 'kennelflow-vet' ); ?></label><br />
+						<input type="text" class="regular-text" id="kfvet-new-clinical-end" name="kfvet_new_clinical_end" placeholder="YYYY-MM-DD HH:MM:SS" required />
 					</p>
 					<p>
-						<label for="kennelflow-vet-new-clinical-provider"><?php esc_html_e( 'Provider', 'kennelflow-vet' ); ?></label><br />
-						<?php KennelFlow_Vet_Admin_EMR::render_clinical_provider_select( 'kennelflow_vet_new_clinical_provider', 0, 'kennelflow-vet-new-clinical-provider' ); ?>
+						<label for="kfvet-new-clinical-provider"><?php esc_html_e( 'Provider', 'kennelflow-vet' ); ?></label><br />
+						<?php KennelFlow_Vet_Admin_EMR::render_clinical_provider_select( 'kfvet_new_clinical_provider', 0, 'kfvet-new-clinical-provider' ); ?>
 					</p>
 					<p>
-						<label for="kennelflow-vet-new-clinical-exam-room"><?php esc_html_e( 'Exam room', 'kennelflow-vet' ); ?></label><br />
-						<?php KennelFlow_Vet_Admin_EMR::render_clinical_exam_room_select( 'kennelflow_vet_new_clinical_exam_room', 0, 'kennelflow-vet-new-clinical-exam-room' ); ?>
+						<label for="kfvet-new-clinical-exam-room"><?php esc_html_e( 'Exam room', 'kennelflow-vet' ); ?></label><br />
+						<?php KennelFlow_Vet_Admin_EMR::render_clinical_exam_room_select( 'kfvet_new_clinical_exam_room', 0, 'kfvet-new-clinical-exam-room' ); ?>
 					</p>
 					<p>
-						<label for="kennelflow-vet-new-clinical-status"><?php esc_html_e( 'Status', 'kennelflow-vet' ); ?></label><br />
-						<select name="kennelflow_vet_new_clinical_status" id="kennelflow-vet-new-clinical-status">
+						<label for="kfvet-new-clinical-status"><?php esc_html_e( 'Status', 'kennelflow-vet' ); ?></label><br />
+						<select name="kfvet_new_clinical_status" id="kfvet-new-clinical-status">
 							<?php
 							foreach ( $statuses as $st ) {
 								printf(
@@ -1009,11 +1057,11 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 						</select>
 					</p>
 					<p>
-						<label for="kennelflow-vet-new-clinical-notes"><?php esc_html_e( 'Notes', 'kennelflow-vet' ); ?></label><br />
-						<textarea class="large-text" rows="3" id="kennelflow-vet-new-clinical-notes" name="kennelflow_vet_new_clinical_notes"></textarea>
+						<label for="kfvet-new-clinical-notes"><?php esc_html_e( 'Notes', 'kennelflow-vet' ); ?></label><br />
+						<textarea class="large-text" rows="3" id="kfvet-new-clinical-notes" name="kfvet_new_clinical_notes"></textarea>
 					</p>
 					<p>
-						<label><input type="checkbox" name="kennelflow_vet_clinical_add" value="1" checked />
+						<label><input type="checkbox" name="kfvet_clinical_add" value="1" checked />
 							<?php esc_html_e( 'Save appointment', 'kennelflow-vet' ); ?></label>
 					</p>
 					<?php submit_button( __( 'Add appointment', 'kennelflow-vet' ) ); ?>
@@ -1057,40 +1105,40 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 				<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::PAGE_CLINICAL ) ); ?>"><?php esc_html_e( '&larr; Back to list', 'kennelflow-vet' ); ?></a>
 			</p>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin.php?page=' . self::PAGE_CLINICAL ) ); ?>">
-				<?php wp_nonce_field( 'kennelflow_vet_emr_standalone_clinical_save', 'kennelflow_vet_emr_clinical_nonce' ); ?>
-				<input type="hidden" name="kennelflow_vet_emr_standalone_pet" value="<?php echo esc_attr( (string) $pet_id ); ?>" />
-				<input type="hidden" name="kennelflow_vet_clinical_update_id" value="<?php echo esc_attr( (string) $rid ); ?>" />
+				<?php wp_nonce_field( 'kfvet_emr_standalone_clinical_save', 'kfvet_emr_clinical_nonce' ); ?>
+				<input type="hidden" name="kfvet_emr_standalone_pet" value="<?php echo esc_attr( (string) $pet_id ); ?>" />
+				<input type="hidden" name="kfvet_clinical_update_id" value="<?php echo esc_attr( (string) $rid ); ?>" />
 				<p>
-					<label for="kennelflow-vet-clinical-edit-start"><?php esc_html_e( 'Start (UTC)', 'kennelflow-vet' ); ?></label><br />
-					<input type="text" class="regular-text" id="kennelflow-vet-clinical-edit-start" name="kennelflow_vet_clinical_edit_start" value="<?php echo esc_attr( (string) $row['start_gmt'] ); ?>" />
+					<label for="kfvet-clinical-edit-start"><?php esc_html_e( 'Start (UTC)', 'kennelflow-vet' ); ?></label><br />
+					<input type="text" class="regular-text" id="kfvet-clinical-edit-start" name="kfvet_clinical_edit_start" value="<?php echo esc_attr( (string) $row['start_gmt'] ); ?>" />
 				</p>
 				<p>
-					<label for="kennelflow-vet-clinical-edit-end"><?php esc_html_e( 'End (UTC)', 'kennelflow-vet' ); ?></label><br />
-					<input type="text" class="regular-text" id="kennelflow-vet-clinical-edit-end" name="kennelflow_vet_clinical_edit_end" value="<?php echo esc_attr( (string) $row['end_gmt'] ); ?>" />
+					<label for="kfvet-clinical-edit-end"><?php esc_html_e( 'End (UTC)', 'kennelflow-vet' ); ?></label><br />
+					<input type="text" class="regular-text" id="kfvet-clinical-edit-end" name="kfvet_clinical_edit_end" value="<?php echo esc_attr( (string) $row['end_gmt'] ); ?>" />
 				</p>
 				<p>
-					<label for="kennelflow-vet-clinical-edit-provider"><?php esc_html_e( 'Provider', 'kennelflow-vet' ); ?></label><br />
+					<label for="kfvet-clinical-edit-provider"><?php esc_html_e( 'Provider', 'kennelflow-vet' ); ?></label><br />
 					<?php
 					KennelFlow_Vet_Admin_EMR::render_clinical_provider_select(
-						'kennelflow_vet_clinical_edit_provider',
+						'kfvet_clinical_edit_provider',
 						KennelFlow_Vet_EMR_Clinical_Appointments::row_provider_user_id( $row ),
-						'kennelflow-vet-clinical-edit-provider'
+						'kfvet-clinical-edit-provider'
 					);
 					?>
 				</p>
 				<p>
-					<label for="kennelflow-vet-clinical-edit-exam-room"><?php esc_html_e( 'Exam room', 'kennelflow-vet' ); ?></label><br />
+					<label for="kfvet-clinical-edit-exam-room"><?php esc_html_e( 'Exam room', 'kennelflow-vet' ); ?></label><br />
 					<?php
 					KennelFlow_Vet_Admin_EMR::render_clinical_exam_room_select(
-						'kennelflow_vet_clinical_edit_exam_room',
+						'kfvet_clinical_edit_exam_room',
 						KennelFlow_Vet_EMR_Clinical_Appointments::row_exam_room_id( $row ),
-						'kennelflow-vet-clinical-edit-exam-room'
+						'kfvet-clinical-edit-exam-room'
 					);
 					?>
 				</p>
 				<p>
-					<label for="kennelflow-vet-clinical-edit-status"><?php esc_html_e( 'Status', 'kennelflow-vet' ); ?></label><br />
-					<select name="kennelflow_vet_clinical_edit_status" id="kennelflow-vet-clinical-edit-status">
+					<label for="kfvet-clinical-edit-status"><?php esc_html_e( 'Status', 'kennelflow-vet' ); ?></label><br />
+					<select name="kfvet_clinical_edit_status" id="kfvet-clinical-edit-status">
 						<?php
 						foreach ( $statuses as $st ) {
 							printf(
@@ -1104,8 +1152,8 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 					</select>
 				</p>
 				<p>
-					<label for="kennelflow-vet-clinical-edit-notes"><?php esc_html_e( 'Notes', 'kennelflow-vet' ); ?></label><br />
-					<textarea class="large-text" rows="4" id="kennelflow-vet-clinical-edit-notes" name="kennelflow_vet_clinical_edit_notes"><?php echo esc_textarea( (string) $row['notes'] ); ?></textarea>
+					<label for="kfvet-clinical-edit-notes"><?php esc_html_e( 'Notes', 'kennelflow-vet' ); ?></label><br />
+					<textarea class="large-text" rows="4" id="kfvet-clinical-edit-notes" name="kfvet_clinical_edit_notes"><?php echo esc_textarea( (string) $row['notes'] ); ?></textarea>
 				</p>
 				<?php submit_button( __( 'Save appointment', 'kennelflow-vet' ) ); ?>
 			</form>
@@ -1119,17 +1167,23 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 	 * @return void
 	 */
 	protected static function maybe_updated_notice() {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only.
-		if ( isset( $_GET['updated'] ) && '1' === $_GET['updated'] ) {
-			printf(
-				'<div class="notice notice-success is-dismissible"><p>%s</p></div>',
-				esc_html__( 'Saved.', 'kennelflow-vet' )
-			);
+		if ( ! self::admin_notice_flash_verify() ) {
+			return;
+		}
+		$updated = filter_input( INPUT_GET, 'updated', FILTER_UNSAFE_RAW );
+		if ( is_string( $updated ) ) {
+			$updated = sanitize_text_field( wp_unslash( $updated ) );
+			if ( '1' === $updated ) {
+				printf(
+					'<div class="notice notice-success is-dismissible"><p>%s</p></div>',
+					esc_html__( 'Saved.', 'kennelflow-vet' )
+				);
+			}
 		}
 	}
 
 	/**
-	 * Import lab CSV / JSON into kennelflow_vet_emr_lab_results.
+	 * Import lab CSV / JSON into kfvet_emr_lab_results.
 	 *
 	 * @return void
 	 */
@@ -1141,11 +1195,9 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 		echo '<div class="wrap">';
 		echo '<h1>' . esc_html__( 'Lab results import', 'kennelflow-vet' ) . '</h1>';
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotValidated -- Display only.
-		if ( isset( $_GET['lab_imported'] ) ) {
-			// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotValidated -- GET display only.
-			$n = absint( wp_unslash( $_GET['lab_imported'] ) );
-			if ( $n > 0 ) {
+		if ( self::admin_notice_flash_verify() ) {
+			$n = filter_input( INPUT_GET, 'lab_imported', FILTER_VALIDATE_INT );
+			if ( is_int( $n ) && $n > 0 ) {
 				printf(
 					'<div class="notice notice-success is-dismissible"><p>%s</p></div>',
 					esc_html(
@@ -1157,64 +1209,64 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 					)
 				);
 			}
-		}
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only.
-		if ( isset( $_GET['lab_err'] ) && '1' === $_GET['lab_err'] ) {
-			$msg = get_transient( 'kennelflow_vet_lab_import_err_' . get_current_user_id() );
-			delete_transient( 'kennelflow_vet_lab_import_err_' . get_current_user_id() );
-			if ( is_string( $msg ) && '' !== $msg ) {
+			$lab_err = filter_input( INPUT_GET, 'lab_err', FILTER_UNSAFE_RAW );
+			if ( is_string( $lab_err ) && '1' === sanitize_text_field( wp_unslash( $lab_err ) ) ) {
+				$msg = get_transient( 'kfvet_lab_import_err_' . get_current_user_id() );
+				delete_transient( 'kfvet_lab_import_err_' . get_current_user_id() );
+				if ( is_string( $msg ) && '' !== $msg ) {
+					printf(
+						'<div class="notice notice-error is-dismissible"><p>%s</p></div>',
+						esc_html( $msg )
+					);
+				}
+			}
+
+			$mr_added = filter_input( INPUT_GET, 'kfvet_mr_added', FILTER_UNSAFE_RAW );
+			if ( is_string( $mr_added ) && '1' === sanitize_text_field( wp_unslash( $mr_added ) ) ) {
 				printf(
-					'<div class="notice notice-error is-dismissible"><p>%s</p></div>',
-					esc_html( $msg )
+					'<div class="notice notice-success is-dismissible"><p>%s</p></div>',
+					esc_html__( 'Medical record saved to the KennelFlow index (kf_medical_records).', 'kennelflow-vet' )
 				);
 			}
-		}
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only.
-		if ( isset( $_GET['ltkf_mr_added'] ) && '1' === $_GET['ltkf_mr_added'] ) {
-			printf(
-				'<div class="notice notice-success is-dismissible"><p>%s</p></div>',
-				esc_html__( 'Medical record saved to the KennelFlow index (kf_medical_records).', 'kennelflow-vet' )
-			);
-		}
-
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only.
-		if ( isset( $_GET['ltkf_mr_err'] ) && '1' === $_GET['ltkf_mr_err'] ) {
-			$msg = get_transient( 'kennelflow_vet_kf_manual_err_' . get_current_user_id() );
-			delete_transient( 'kennelflow_vet_kf_manual_err_' . get_current_user_id() );
-			if ( is_string( $msg ) && '' !== $msg ) {
-				printf(
-					'<div class="notice notice-error is-dismissible"><p>%s</p></div>',
-					esc_html( $msg )
-				);
+			$mr_err = filter_input( INPUT_GET, 'kfvet_mr_err', FILTER_UNSAFE_RAW );
+			if ( is_string( $mr_err ) && '1' === sanitize_text_field( wp_unslash( $mr_err ) ) ) {
+				$msg = get_transient( 'kfvet_kf_manual_err_' . get_current_user_id() );
+				delete_transient( 'kfvet_kf_manual_err_' . get_current_user_id() );
+				if ( is_string( $msg ) && '' !== $msg ) {
+					printf(
+						'<div class="notice notice-error is-dismissible"><p>%s</p></div>',
+						esc_html( $msg )
+					);
+				}
 			}
 		}
 
 		echo '<p class="description">' . esc_html__( 'Paste CSV (header row required) or JSON. Generic CSV headers are normalized to lowercase; supported analyte columns include analyte_name, test_name, name, result, value, unit, reference, flag, collected_gmt, pet_post_id.', 'kennelflow-vet' ) . '</p>';
 
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin.php?page=' . self::PAGE_LAB ) ) . '">';
-		wp_nonce_field( 'kennelflow_vet_emr_lab_import_save', 'kennelflow_vet_emr_lab_nonce' );
-		echo '<p><label for="kennelflow-vet-lab-pet">' . esc_html__( 'Pet', 'kennelflow-vet' ) . '</label><br />';
+		wp_nonce_field( 'kfvet_emr_lab_import_save', 'kfvet_emr_lab_nonce' );
+		echo '<p><label for="kfvet-lab-pet">' . esc_html__( 'Pet', 'kennelflow-vet' ) . '</label><br />';
 		self::render_pet_dropdown(
-			'kennelflow_vet_lab_pet',
+			'kfvet_lab_pet',
 			0,
 			false,
 			array(
-				'id'       => 'kennelflow-vet-lab-pet',
+				'id'       => 'kfvet-lab-pet',
 				'required' => true,
 			)
 		);
 		echo '</p>';
 
-		echo '<p><label for="kennelflow-vet-lab-format">' . esc_html__( 'Format', 'kennelflow-vet' ) . '</label><br />';
-		echo '<select name="kennelflow_vet_lab_format" id="kennelflow-vet-lab-format">';
+		echo '<p><label for="kfvet-lab-format">' . esc_html__( 'Format', 'kennelflow-vet' ) . '</label><br />';
+		echo '<select name="kfvet_lab_format" id="kfvet-lab-format">';
 		printf( '<option value="generic_csv">%s</option>', esc_html__( 'Generic CSV', 'kennelflow-vet' ) );
 		printf( '<option value="generic_json">%s</option>', esc_html__( 'Generic JSON', 'kennelflow-vet' ) );
 		echo '</select></p>';
 
-		echo '<p><label for="kennelflow-vet-lab-payload">' . esc_html__( 'Data', 'kennelflow-vet' ) . '</label><br />';
-		echo '<textarea name="kennelflow_vet_lab_payload" id="kennelflow-vet-lab-payload" class="large-text" rows="18" cols="80" required></textarea></p>';
+		echo '<p><label for="kfvet-lab-payload">' . esc_html__( 'Data', 'kennelflow-vet' ) . '</label><br />';
+		echo '<textarea name="kfvet_lab_payload" id="kfvet-lab-payload" class="large-text" rows="18" cols="80" required></textarea></p>';
 
 		submit_button( __( 'Import', 'kennelflow-vet' ) );
 		echo '</form>';
@@ -1223,28 +1275,28 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 		echo '<h2>' . esc_html__( 'Add medical record (KennelFlow index)', 'kennelflow-vet' ) . '</h2>';
 		echo '<p class="description">' . esc_html__( 'Adds one row to kf_medical_records for CRM and portal indexing. Use for vaccines and other observations with an optional expiration date.', 'kennelflow-vet' ) . '</p>';
 
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin.php?page=' . self::PAGE_LAB ) ) . '" class="kennelflow-vet-kf-manual-medical">';
-		wp_nonce_field( 'kennelflow_vet_kf_manual_medical_save', 'kennelflow_vet_kf_manual_nonce' );
-		echo '<p><label for="kennelflow-vet-kf-manual-pet">' . esc_html__( 'Pet', 'kennelflow-vet' ) . '</label><br />';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin.php?page=' . self::PAGE_LAB ) ) . '" class="kfvet-kf-manual-medical">';
+		wp_nonce_field( 'kfvet_kf_manual_medical_save', 'kfvet_kf_manual_nonce' );
+		echo '<p><label for="kfvet-kf-manual-pet">' . esc_html__( 'Pet', 'kennelflow-vet' ) . '</label><br />';
 		self::render_pet_dropdown(
-			'kennelflow_vet_kf_manual_pet',
+			'kfvet_kf_manual_pet',
 			0,
 			false,
 			array(
-				'id'       => 'kennelflow-vet-kf-manual-pet',
+				'id'       => 'kfvet-kf-manual-pet',
 				'required' => true,
 			)
 		);
 		echo '</p>';
 
-		echo '<p><label for="kennelflow-vet-kf-analyte">' . esc_html__( 'Analyte / vaccine name', 'kennelflow-vet' ) . '</label><br />';
-		echo '<input type="text" class="regular-text" name="kennelflow_vet_kf_analyte" id="kennelflow-vet-kf-analyte" required /></p>';
+		echo '<p><label for="kfvet-kf-analyte">' . esc_html__( 'Analyte / vaccine name', 'kennelflow-vet' ) . '</label><br />';
+		echo '<input type="text" class="regular-text" name="kfvet_kf_analyte" id="kfvet-kf-analyte" required /></p>';
 
-		echo '<p><label for="kennelflow-vet-kf-value">' . esc_html__( 'Value (optional)', 'kennelflow-vet' ) . '</label><br />';
-		echo '<input type="text" class="regular-text" name="kennelflow_vet_kf_value" id="kennelflow-vet-kf-value" /></p>';
+		echo '<p><label for="kfvet-kf-value">' . esc_html__( 'Value (optional)', 'kennelflow-vet' ) . '</label><br />';
+		echo '<input type="text" class="regular-text" name="kfvet_kf_value" id="kfvet-kf-value" /></p>';
 
-		echo '<p><label for="kennelflow-vet-kf-expiration">' . esc_html__( 'Expiration date (optional)', 'kennelflow-vet' ) . '</label><br />';
-		echo '<input type="date" name="kennelflow_vet_kf_expiration_date" id="kennelflow-vet-kf-expiration" />';
+		echo '<p><label for="kfvet-kf-expiration">' . esc_html__( 'Expiration date (optional)', 'kennelflow-vet' ) . '</label><br />';
+		echo '<input type="date" name="kfvet_kf_expiration_date" id="kfvet-kf-expiration" />';
 		echo '<span class="description"> ' . esc_html__( 'Stored as end of day in the site timezone, saved in GMT.', 'kennelflow-vet' ) . '</span></p>';
 
 		submit_button( __( 'Add medical record', 'kennelflow-vet' ) );
@@ -1285,7 +1337,7 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 		echo '<input type="hidden" name="post_type" value="' . esc_attr( KennelFlow_Vet_Pet_Types::primary_pet_post_type() ) . '" />';
 		echo '<input type="hidden" name="page" value="' . esc_attr( self::PAGE_HISTORY ) . '" />';
 		echo '<p>';
-		self::render_pet_dropdown( 'pet_id', $pet_id, false, array( 'id' => 'kennelflow-vet-ph-pet' ) );
+		self::render_pet_dropdown( 'pet_id', $pet_id, false, array( 'id' => 'kfvet-ph-pet' ) );
 		submit_button( __( 'Load timeline', 'kennelflow-vet' ), 'secondary', '', false );
 		echo '</p></form>';
 
@@ -1375,7 +1427,7 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 	 */
 	protected static function render_pet_dropdown( $name, $selected_id, $allow_all, $extra = array() ) {
 		$selected_id = absint( $selected_id );
-		$id_base     = isset( $extra['id'] ) && '' !== $extra['id'] ? $extra['id'] : 'kennelflow-vet-emr-pet-' . wp_unique_id();
+		$id_base     = isset( $extra['id'] ) && '' !== $extra['id'] ? $extra['id'] : 'kfvet-emr-pet-' . wp_unique_id();
 
 		$selected_title = '';
 		if ( $selected_id > 0 ) {
@@ -1394,11 +1446,11 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 		$required = ! empty( $extra['required'] ) ? '1' : '0';
 
 		?>
-		<div class="kennelflow-vet-emr-pet-picker" data-allow-all="<?php echo $allow_all ? '1' : '0'; ?>" data-required="<?php echo esc_attr( $required ); ?>">
-			<input type="hidden" name="<?php echo esc_attr( $name ); ?>" class="kennelflow-vet-emr-pet-id" value="<?php echo esc_attr( $hidden_val ); ?>" />
+		<div class="kfvet-emr-pet-picker" data-allow-all="<?php echo esc_attr( $allow_all ? '1' : '0' ); ?>" data-required="<?php echo esc_attr( $required ); ?>">
+			<input type="hidden" name="<?php echo esc_attr( $name ); ?>" class="kfvet-emr-pet-id" value="<?php echo esc_attr( $hidden_val ); ?>" />
 			<input
 				type="search"
-				class="regular-text kennelflow-vet-emr-pet-search"
+				class="regular-text kfvet-emr-pet-search"
 				id="<?php echo esc_attr( $id_base ); ?>"
 				value="<?php echo esc_attr( $selected_title ); ?>"
 				placeholder="<?php esc_attr_e( 'Type at least 2 letters to search pets…', 'kennelflow-vet' ); ?>"
@@ -1411,7 +1463,7 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 			/>
 			<?php if ( $allow_all ) : ?>
 				<p class="description">
-					<a href="#" class="kennelflow-vet-emr-pet-clear"><?php esc_html_e( 'Clear filter (show all pets)', 'kennelflow-vet' ); ?></a>
+					<a href="#" class="kfvet-emr-pet-clear"><?php esc_html_e( 'Clear filter (show all pets)', 'kennelflow-vet' ); ?></a>
 				</p>
 			<?php endif; ?>
 		</div>

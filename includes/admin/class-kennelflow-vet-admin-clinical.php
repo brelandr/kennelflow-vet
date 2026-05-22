@@ -18,7 +18,7 @@ class KennelFlow_Vet_Admin_Clinical {
 	 * @return string
 	 */
 	public static function required_cap() {
-		return apply_filters( 'kennelflow_vet_clinic_menu_capability', KennelFlow_Vet_Capabilities::CAP_READ_EMR );
+		return apply_filters( 'kfvet_clinic_menu_capability', KennelFlow_Vet_Capabilities::CAP_READ_EMR );
 	}
 
 	/**
@@ -40,7 +40,7 @@ class KennelFlow_Vet_Admin_Clinical {
 			__( 'KennelFlow Vet Clinical', 'kennelflow-vet' ),
 			__( 'KennelFlow Vet', 'kennelflow-vet' ),
 			self::required_cap(),
-			kennelflow_vet_get_clinic_menu_slug(),
+			kfvet_get_clinic_menu_slug(),
 			array( __CLASS__, 'render_page' ),
 			'dashicons-heart',
 			56
@@ -57,7 +57,7 @@ class KennelFlow_Vet_Admin_Clinical {
 			wp_die( esc_html__( 'You do not have permission to access this page.', 'kennelflow-vet' ) );
 		}
 
-		$vacc_url = admin_url( 'admin.php?page=kennelflow-vet-emr-vaccinations' );
+		$vacc_url = admin_url( 'admin.php?page=kfvet-emr-vaccinations' );
 		?>
 		<div class="wrap">
 			<h1><?php echo esc_html( get_admin_page_title() ); ?></h1>

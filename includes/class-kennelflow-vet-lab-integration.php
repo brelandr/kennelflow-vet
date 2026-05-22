@@ -49,7 +49,7 @@ class KennelFlow_Vet_Lab_Integration {
 	/**
 	 * Shared secret for a provider (wp-config constant, option, or filter).
 	 *
-	 * Option key: kennelflow_vet_lab_webhook_secret_{slug}
+	 * Option key: kfvet_lab_webhook_secret_{slug}
 	 * Constant:   KENNELFLOW_VET_LAB_WEBHOOK_SECRET_{SLUG} (slug uses underscores, e.g. ZOETIS_FUSE).
 	 *
 	 * @param string $provider_slug Provider slug.
@@ -68,7 +68,7 @@ class KennelFlow_Vet_Lab_Integration {
 		}
 
 		if ( '' === (string) $secret ) {
-			$opt    = get_option( 'kennelflow_vet_lab_webhook_secret_' . $slug, '' );
+			$opt    = get_option( 'kfvet_lab_webhook_secret_' . $slug, '' );
 			$secret = is_string( $opt ) ? $opt : '';
 		}
 
@@ -80,13 +80,13 @@ class KennelFlow_Vet_Lab_Integration {
 		 * @param string $secret Secret string.
 		 * @param string $slug   Sanitized provider slug.
 		 */
-		$secret = apply_filters( 'kennelflow_vet_lab_webhook_secret', (string) $secret, $slug );
+		$secret = apply_filters( 'kfvet_lab_webhook_secret', (string) $secret, $slug );
 
 		return is_string( $secret ) ? $secret : '';
 	}
 
 	/**
-	 * Verify X-KennelFlow-Vet-Lab-Secret, X-KennelFlow-Vet-Lab-Token, or Bearer token against stored secret.
+	 * Verify X-KF-Vet-Lab-Secret / x_kfvet_lab_secret, X-KF-Vet-Lab-Token / x_kfvet_lab_token, or Bearer token against stored secret.
 	 *
 	 * @param string          $provider_slug Provider slug.
 	 * @param WP_REST_Request $request       Request.
@@ -98,9 +98,9 @@ class KennelFlow_Vet_Lab_Integration {
 			return false;
 		}
 
-		$given = $request->get_header( 'x_kennelflow_vet_lab_secret' );
+		$given = $request->get_header( 'x_kfvet_lab_secret' );
 		if ( ! is_string( $given ) || '' === $given ) {
-			$given = $request->get_header( 'x_kennelflow_vet_lab_token' );
+			$given = $request->get_header( 'x_kfvet_lab_token' );
 		}
 		if ( ! is_string( $given ) || '' === $given ) {
 			$auth = $request->get_header( 'authorization' );
@@ -122,7 +122,7 @@ class KennelFlow_Vet_Lab_Integration {
 	 * @return int
 	 */
 	public static function get_actor_user_id() {
-		$uid = absint( get_option( 'kennelflow_vet_lab_integration_actor_user_id', 1 ) );
+		$uid = absint( get_option( 'kfvet_lab_integration_actor_user_id', 1 ) );
 		if ( $uid < 1 ) {
 			$uid = 1;
 		}
@@ -138,7 +138,7 @@ class KennelFlow_Vet_Lab_Integration {
 		 *
 		 * @param int $uid Actor user ID.
 		 */
-		$filtered = apply_filters( 'kennelflow_vet_lab_integration_actor_user_id', $uid );
+		$filtered = apply_filters( 'kfvet_lab_integration_actor_user_id', $uid );
 		$uid      = absint( $filtered );
 		if ( $uid < 1 || ! get_userdata( $uid ) ) {
 			return 1;

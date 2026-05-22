@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class KennelFlow_Vet_Boarding_Commerce {
 
-	const CART_DATA_KEY = 'kennelflow_vet_boarding';
+	const CART_DATA_KEY = 'kfvet_boarding';
 
 	/**
 	 * Register WooCommerce filters.
