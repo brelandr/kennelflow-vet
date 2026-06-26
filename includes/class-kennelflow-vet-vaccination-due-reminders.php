@@ -26,21 +26,25 @@ class KennelFlow_Vet_Vaccination_Due_Reminders {
 		global $wpdb;
 
 		$table = KennelFlow_Vet_Install::vaccinations_table();
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return;
+		}
+
 		$now   = gmdate( 'Y-m-d H:i:s' );
 		$until = gmdate( 'Y-m-d H:i:s', time() + self::DAYS_AHEAD * DAY_IN_SECONDS );
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$sql = $wpdb->prepare(
-			"SELECT v.*, p.post_title AS pet_title FROM {$table} AS v
-			INNER JOIN {$wpdb->posts} AS p ON p.ID = v.pet_post_id
-			WHERE v.expires_gmt IS NOT NULL AND v.expires_gmt > %s AND v.expires_gmt <= %s
-			ORDER BY v.expires_gmt ASC",
-			$now,
-			$until
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- EMR `%i` + core posts.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT v.*, p.post_title AS pet_title FROM %i AS v INNER JOIN %i AS p ON p.ID = v.pet_post_id WHERE v.expires_gmt IS NOT NULL AND v.expires_gmt > %s AND v.expires_gmt <= %s ORDER BY v.expires_gmt ASC',
+				$table,
+				$wpdb->posts,
+				$now,
+				$until
+			),
+			ARRAY_A
 		);
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared
-		$rows = $wpdb->get_results( $sql, ARRAY_A );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( ! is_array( $rows ) ) {
 			return;

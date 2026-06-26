@@ -258,7 +258,7 @@ class KennelFlow_Vet_Protected_Uploads {
 				WP_Filesystem( false, false, true );
 			}
 			if ( $wp_filesystem ) {
-				$wp_filesystem->put_contents( $index, "<?php\n// Silence is golden.\n", FS_CHMOD_FILE );
+				$wp_filesystem->put_contents( $index, '', FS_CHMOD_FILE );
 			}
 		}
 
@@ -282,13 +282,13 @@ class KennelFlow_Vet_Protected_Uploads {
 	/**
 	 * Absolute path to medical uploads directory.
 	 *
-	 * Filter `kennelflow_vet_medical_upload_subdir` (legacy) or `ltkf_medical_upload_subdir` (preferred).
+	 * Filter `kennelflow_vet_medical_upload_subdir` for this plugin’s medical upload directory.
 	 *
 	 * @return string
 	 */
 	public static function get_medical_dir() {
 		$upload = wp_upload_dir();
-		$subdir = apply_filters( 'ltkf_medical_upload_subdir', apply_filters( 'kennelflow_vet_medical_upload_subdir', self::SUBDIR ) );
+		$subdir = apply_filters( 'kennelflow_vet_medical_upload_subdir', self::SUBDIR );
 		$subdir = trim( str_replace( array( '..', '\\' ), '', (string) $subdir ), '/' );
 		if ( '' === $subdir ) {
 			$subdir = self::SUBDIR;
@@ -307,7 +307,7 @@ class KennelFlow_Vet_Protected_Uploads {
 			return $dirs;
 		}
 
-		$subdir = apply_filters( 'ltkf_medical_upload_subdir', apply_filters( 'kennelflow_vet_medical_upload_subdir', self::SUBDIR ) );
+		$subdir = apply_filters( 'kennelflow_vet_medical_upload_subdir', self::SUBDIR );
 		$subdir = trim( str_replace( array( '..', '\\' ), '', (string) $subdir ), '/' );
 		if ( '' === $subdir ) {
 			$subdir = self::SUBDIR;
@@ -348,14 +348,6 @@ class KennelFlow_Vet_Protected_Uploads {
 			}
 		}
 
-		if ( ! function_exists( 'wp_handle_upload' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/file.php';
-		}
-		if ( ! function_exists( 'wp_generate_attachment_metadata' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/image.php';
-			require_once ABSPATH . 'wp-admin/includes/media.php';
-		}
-
 		self::maybe_create_htaccess();
 
 		add_filter( 'upload_dir', array( __CLASS__, 'filter_upload_dir_to_medical' ) );
@@ -377,6 +369,7 @@ class KennelFlow_Vet_Protected_Uploads {
 		 */
 		$merged_mimes = apply_filters( 'kennelflow_vet_handle_upload_medical_mimes', $merged_mimes, $file, $pet_post_id );
 
+		require_once ABSPATH . 'wp-admin/includes/file.php';
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations -- Core uploader.
 		$upload = wp_handle_upload(
 			$file,
@@ -426,6 +419,7 @@ class KennelFlow_Vet_Protected_Uploads {
 
 		$attach_id = absint( $attach_id );
 
+		require_once ABSPATH . 'wp-admin/includes/image.php';
 		$metadata = wp_generate_attachment_metadata( $attach_id, $upload['file'] );
 		if ( ! is_wp_error( $metadata ) && ! empty( $metadata ) ) {
 			wp_update_attachment_metadata( $attach_id, $metadata );
@@ -451,8 +445,13 @@ class KennelFlow_Vet_Protected_Uploads {
 	 * @return void
 	 */
 	public static function ajax_download_medical() {
-		if ( ! check_ajax_referer( self::NONCE_ACTION, '_wpnonce', false ) ) {
+		$nonce_value = isset( $_REQUEST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['_wpnonce'] ) ) : '';
+		if ( '' === $nonce_value || ! wp_verify_nonce( $nonce_value, self::NONCE_ACTION ) ) {
 			wp_die( esc_html__( 'Invalid security token.', 'kennelflow-vet' ), '', array( 'response' => 403 ) );
+		}
+
+		if ( ! is_user_logged_in() ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to access this file.', 'kennelflow-vet' ), '', array( 'response' => 403 ) );
 		}
 
 		if ( ! isset( $_GET['attachment_id'] ) ) {
@@ -486,8 +485,10 @@ class KennelFlow_Vet_Protected_Uploads {
 
 		nocache_headers();
 		header( 'Content-Type: ' . $mime );
-		header( 'Content-Disposition: inline; filename="' . basename( $path ) . '"' );
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- binary stream.
+		header( 'Content-Disposition: inline; filename="' . sanitize_file_name( basename( $path ) ) . '"' );
+		// Path already validated against $medical_base above via strpos. readfile() used for binary streaming;
+		// WP_Filesystem has no equivalent for Content-Disposition delivery.
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- binary stream, path-contained.
 		readfile( $path );
 		exit;
 	}

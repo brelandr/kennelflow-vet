@@ -30,15 +30,20 @@ class KennelFlow_Vet_EMR_Encounters {
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::encounters_table();
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load encounters.', 'kennelflow-vet' ) );
+		}
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$sql = $wpdb->prepare(
-			"SELECT * FROM {$table} WHERE pet_post_id = %d ORDER BY encounter_gmt DESC, id DESC",
-			$pet_post_id
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- EMR `%i`.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT * FROM %i WHERE pet_post_id = %d ORDER BY encounter_gmt DESC, id DESC',
+				$table,
+				$pet_post_id
+			),
+			ARRAY_A
 		);
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared
-		$rows = $wpdb->get_results( $sql, ARRAY_A );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( ! is_array( $rows ) ) {
 			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load encounters.', 'kennelflow-vet' ) );
@@ -61,12 +66,20 @@ class KennelFlow_Vet_EMR_Encounters {
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::encounters_table();
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Invalid record.', 'kennelflow-vet' ) );
+		}
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$sql = $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $id );
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared
-		$row = $wpdb->get_row( $sql, ARRAY_A );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- EMR `%i`.
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				'SELECT * FROM %i WHERE id = %d',
+				$table,
+				$id
+			),
+			ARRAY_A
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( null === $row ) {
 			return null;
@@ -107,7 +120,11 @@ class KennelFlow_Vet_EMR_Encounters {
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::encounters_table();
-		$now   = current_time( 'mysql', true );
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not save encounter.', 'kennelflow-vet' ) );
+		}
+
+		$now = current_time( 'mysql', true );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$ok = $wpdb->insert(
@@ -199,6 +216,9 @@ class KennelFlow_Vet_EMR_Encounters {
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::encounters_table();
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not update encounter.', 'kennelflow-vet' ) );
+		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$n = $wpdb->update(
@@ -256,7 +276,11 @@ class KennelFlow_Vet_EMR_Encounters {
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::encounters_table();
-		$now   = current_time( 'mysql', true );
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not finalize encounter.', 'kennelflow-vet' ) );
+		}
+
+		$now = current_time( 'mysql', true );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$n = $wpdb->update(
@@ -313,6 +337,9 @@ class KennelFlow_Vet_EMR_Encounters {
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::encounters_table();
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not delete encounter.', 'kennelflow-vet' ) );
+		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$n = $wpdb->delete(

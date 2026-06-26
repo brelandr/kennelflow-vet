@@ -121,7 +121,7 @@ class KennelFlow_Vet_Post_Meta {
 		$auth_booking = array( __CLASS__, 'auth_edit_booking' );
 
 		register_post_meta(
-			'kennelflow_vet_booking',
+			kennelflow_vet_get_booking_post_type(),
 			self::BOOKING_PET_ID,
 			array(
 				'type'              => 'integer',
@@ -133,7 +133,7 @@ class KennelFlow_Vet_Post_Meta {
 		);
 
 		register_post_meta(
-			'kennelflow_vet_booking',
+			kennelflow_vet_get_booking_post_type(),
 			self::BOOKING_ROOM_ID,
 			array(
 				'type'              => 'integer',
@@ -145,7 +145,7 @@ class KennelFlow_Vet_Post_Meta {
 		);
 
 		register_post_meta(
-			'kennelflow_vet_booking',
+			kennelflow_vet_get_booking_post_type(),
 			self::BOOKING_START_GMT,
 			array(
 				'type'              => 'string',
@@ -157,7 +157,7 @@ class KennelFlow_Vet_Post_Meta {
 		);
 
 		register_post_meta(
-			'kennelflow_vet_booking',
+			kennelflow_vet_get_booking_post_type(),
 			self::BOOKING_END_GMT,
 			array(
 				'type'              => 'string',
@@ -169,7 +169,7 @@ class KennelFlow_Vet_Post_Meta {
 		);
 
 		register_post_meta(
-			'kennelflow_vet_booking',
+			kennelflow_vet_get_booking_post_type(),
 			self::BOOKING_STATUS,
 			array(
 				'type'              => 'string',
@@ -181,7 +181,7 @@ class KennelFlow_Vet_Post_Meta {
 		);
 
 		register_post_meta(
-			'kennelflow_vet_booking',
+			kennelflow_vet_get_booking_post_type(),
 			self::BOOKING_KIND,
 			array(
 				'type'              => 'string',
@@ -194,7 +194,7 @@ class KennelFlow_Vet_Post_Meta {
 		);
 
 		register_post_meta(
-			'kennelflow_vet_booking',
+			kennelflow_vet_get_booking_post_type(),
 			self::BOOKING_KF_CLINICIAN_ID,
 			array(
 				'type'              => 'integer',
@@ -206,7 +206,7 @@ class KennelFlow_Vet_Post_Meta {
 		);
 
 		register_post_meta(
-			'kennelflow_vet_booking',
+			kennelflow_vet_get_booking_post_type(),
 			self::BOOKING_BOARDING_QUOTE_JSON,
 			array(
 				'type'              => 'string',
@@ -218,7 +218,7 @@ class KennelFlow_Vet_Post_Meta {
 		);
 
 		register_post_meta(
-			'kennelflow_vet_booking',
+			kennelflow_vet_get_booking_post_type(),
 			self::BOOKING_BOARDING_PRICE_APPLICATION,
 			array(
 				'type'              => 'string',
@@ -230,7 +230,7 @@ class KennelFlow_Vet_Post_Meta {
 		);
 
 		register_post_meta(
-			'kennelflow_vet_booking',
+			kennelflow_vet_get_booking_post_type(),
 			self::BOOKING_BOARDING_CHOICES_JSON,
 			array(
 				'type'              => 'string',
@@ -242,7 +242,7 @@ class KennelFlow_Vet_Post_Meta {
 		);
 
 		register_post_meta(
-			'kennelflow_vet_booking',
+			kennelflow_vet_get_booking_post_type(),
 			self::BOOKING_BOARDING_INTAKE_JSON,
 			array(
 				'type'              => 'string',
@@ -254,7 +254,7 @@ class KennelFlow_Vet_Post_Meta {
 		);
 
 		register_post_meta(
-			'kennelflow_vet_booking',
+			kennelflow_vet_get_booking_post_type(),
 			self::BOOKING_BOARDING_INTERVIEW_REQUESTED,
 			array(
 				'type'              => 'string',
@@ -267,7 +267,7 @@ class KennelFlow_Vet_Post_Meta {
 		);
 
 		register_post_meta(
-			'kennelflow_vet_booking',
+			kennelflow_vet_get_booking_post_type(),
 			self::BOOKING_WC_ORDER_ID,
 			array(
 				'type'              => 'integer',

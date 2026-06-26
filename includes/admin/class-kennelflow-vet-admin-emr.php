@@ -345,7 +345,8 @@ class KennelFlow_Vet_Admin_EMR {
 			}
 		}
 
-		if ( ! empty( $_POST['kennelflow_vet_vaccination_add'] ) && '1' === $_POST['kennelflow_vet_vaccination_add'] ) {
+		$vacc_add = isset( $_POST['kennelflow_vet_vaccination_add'] ) ? sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_vaccination_add'] ) ) : '';
+		if ( '1' === $vacc_add ) {
 			$name = isset( $_POST['kennelflow_vet_new_vacc_name'] ) ? sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_new_vacc_name'] ) ) : '';
 			if ( '' !== $name ) {
 				$args = array(
@@ -453,7 +454,7 @@ class KennelFlow_Vet_Admin_EMR {
 					);
 					echo '<a href="' . esc_url( $edit_url ) . '">' . esc_html__( 'Edit draft', 'kennelflow-vet' ) . '</a> ';
 					echo '<button type="submit" name="kennelflow_vet_encounter_finalize" value="' . esc_attr( (string) $rid ) . '" class="button button-small">' . esc_html__( 'Finalize', 'kennelflow-vet' ) . '</button> ';
-					echo '<button type="submit" name="kennelflow_vet_encounter_delete" value="' . esc_attr( (string) $rid ) . '" class="button button-small" onclick="return confirm(\'' . esc_js( __( 'Delete this draft encounter?', 'kennelflow-vet' ) ) . '\');">' . esc_html__( 'Delete draft', 'kennelflow-vet' ) . '</button>';
+					echo '<button type="submit" name="kennelflow_vet_encounter_delete" value="' . esc_attr( (string) $rid ) . '" class="button button-small kfv-admin-emr-confirm" data-kfv-confirm-key="deleteEncounterDraft">' . esc_html__( 'Delete draft', 'kennelflow-vet' ) . '</button>';
 				} else {
 					$fin = isset( $row['finalized_gmt'] ) ? (string) $row['finalized_gmt'] : '';
 					echo esc_html(
@@ -582,23 +583,24 @@ class KennelFlow_Vet_Admin_EMR {
 						$args['encounter_gmt'] = sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_encounter_edit_gmt'] ) );
 					}
 					if ( isset( $_POST['kennelflow_vet_encounter_edit_subjective'] ) ) {
-						$args['subjective'] = wp_unslash( $_POST['kennelflow_vet_encounter_edit_subjective'] );
+						$args['subjective'] = sanitize_textarea_field( wp_unslash( $_POST['kennelflow_vet_encounter_edit_subjective'] ) );
 					}
 					if ( isset( $_POST['kennelflow_vet_encounter_edit_objective'] ) ) {
-						$args['objective'] = wp_unslash( $_POST['kennelflow_vet_encounter_edit_objective'] );
+						$args['objective'] = sanitize_textarea_field( wp_unslash( $_POST['kennelflow_vet_encounter_edit_objective'] ) );
 					}
 					if ( isset( $_POST['kennelflow_vet_encounter_edit_assessment'] ) ) {
-						$args['assessment'] = wp_unslash( $_POST['kennelflow_vet_encounter_edit_assessment'] );
+						$args['assessment'] = sanitize_textarea_field( wp_unslash( $_POST['kennelflow_vet_encounter_edit_assessment'] ) );
 					}
 					if ( isset( $_POST['kennelflow_vet_encounter_edit_plan'] ) ) {
-						$args['plan'] = wp_unslash( $_POST['kennelflow_vet_encounter_edit_plan'] );
+						$args['plan'] = sanitize_textarea_field( wp_unslash( $_POST['kennelflow_vet_encounter_edit_plan'] ) );
 					}
 					KennelFlow_Vet_EMR_Encounters::update( $eid, $args );
 				}
 			}
 		}
 
-		if ( ! empty( $_POST['kennelflow_vet_encounter_add'] ) && '1' === $_POST['kennelflow_vet_encounter_add'] ) {
+		$enc_add = isset( $_POST['kennelflow_vet_encounter_add'] ) ? sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_encounter_add'] ) ) : '';
+		if ( '1' === $enc_add ) {
 			$args = array(
 				'pet_post_id' => $post_id,
 			);
@@ -606,16 +608,16 @@ class KennelFlow_Vet_Admin_EMR {
 				$args['encounter_gmt'] = sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_encounter_new_gmt'] ) );
 			}
 			if ( isset( $_POST['kennelflow_vet_encounter_new_subjective'] ) ) {
-				$args['subjective'] = wp_unslash( $_POST['kennelflow_vet_encounter_new_subjective'] );
+				$args['subjective'] = sanitize_textarea_field( wp_unslash( $_POST['kennelflow_vet_encounter_new_subjective'] ) );
 			}
 			if ( isset( $_POST['kennelflow_vet_encounter_new_objective'] ) ) {
-				$args['objective'] = wp_unslash( $_POST['kennelflow_vet_encounter_new_objective'] );
+				$args['objective'] = sanitize_textarea_field( wp_unslash( $_POST['kennelflow_vet_encounter_new_objective'] ) );
 			}
 			if ( isset( $_POST['kennelflow_vet_encounter_new_assessment'] ) ) {
-				$args['assessment'] = wp_unslash( $_POST['kennelflow_vet_encounter_new_assessment'] );
+				$args['assessment'] = sanitize_textarea_field( wp_unslash( $_POST['kennelflow_vet_encounter_new_assessment'] ) );
 			}
 			if ( isset( $_POST['kennelflow_vet_encounter_new_plan'] ) ) {
-				$args['plan'] = wp_unslash( $_POST['kennelflow_vet_encounter_new_plan'] );
+				$args['plan'] = sanitize_textarea_field( wp_unslash( $_POST['kennelflow_vet_encounter_new_plan'] ) );
 			}
 			KennelFlow_Vet_EMR_Encounters::insert( $args );
 		}
@@ -636,11 +638,12 @@ class KennelFlow_Vet_Admin_EMR {
 
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified in save_post().
 
-		if ( empty( $_POST['kennelflow_vet_grooming_add'] ) || '1' !== $_POST['kennelflow_vet_grooming_add'] ) {
+		$groom_add = isset( $_POST['kennelflow_vet_grooming_add'] ) ? sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_grooming_add'] ) ) : '';
+		if ( '1' !== $groom_add ) {
 			return;
 		}
 
-		$notes = isset( $_POST['kennelflow_vet_grooming_notes'] ) ? wp_unslash( $_POST['kennelflow_vet_grooming_notes'] ) : '';
+		$notes = isset( $_POST['kennelflow_vet_grooming_notes'] ) ? sanitize_textarea_field( wp_unslash( $_POST['kennelflow_vet_grooming_notes'] ) ) : '';
 		$notes = is_string( $notes ) ? wp_kses_post( $notes ) : '';
 		if ( '' === trim( wp_strip_all_tags( $notes ) ) ) {
 			return;
@@ -733,13 +736,12 @@ class KennelFlow_Vet_Admin_EMR {
 		}
 
 		// phpcs:disable WordPress.Security.NonceVerification.Missing
-		if ( empty( $_POST['kennelflow_vet_soap_add'] ) || '1' !== $_POST['kennelflow_vet_soap_add'] ) {
+		$soap_add = isset( $_POST['kennelflow_vet_soap_add'] ) ? sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_soap_add'] ) ) : '';
+		if ( '1' !== $soap_add ) {
 			return;
 		}
 
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized with wp_kses_post below.
-		$body = isset( $_POST['kennelflow_vet_new_soap_body'] ) ? wp_unslash( $_POST['kennelflow_vet_new_soap_body'] ) : '';
-		$body = is_string( $body ) ? wp_kses_post( $body ) : '';
+		$body = isset( $_POST['kennelflow_vet_new_soap_body'] ) ? wp_kses_post( wp_unslash( $_POST['kennelflow_vet_new_soap_body'] ) ) : '';
 		if ( '' === trim( $body ) ) {
 			return;
 		}
@@ -936,7 +938,7 @@ class KennelFlow_Vet_Admin_EMR {
 					);
 					echo '<td>';
 					echo '<a href="' . esc_url( $edit_url ) . '">' . esc_html__( 'Edit', 'kennelflow-vet' ) . '</a> ';
-					echo '<button type="submit" name="kennelflow_vet_clinical_delete" value="' . esc_attr( (string) $rid ) . '" class="button-link-delete" onclick="return confirm(\'' . esc_js( __( 'Delete this clinical appointment?', 'kennelflow-vet' ) ) . '\');">';
+					echo '<button type="submit" name="kennelflow_vet_clinical_delete" value="' . esc_attr( (string) $rid ) . '" class="button-link-delete kfv-admin-emr-confirm" data-kfv-confirm-key="deleteClinicalAppointment">';
 					echo esc_html__( 'Delete', 'kennelflow-vet' );
 					echo '</button></td>';
 				}
@@ -1031,7 +1033,8 @@ class KennelFlow_Vet_Admin_EMR {
 			}
 		}
 
-		if ( ! empty( $_POST['kennelflow_vet_clinical_add'] ) && '1' === $_POST['kennelflow_vet_clinical_add'] ) {
+		$clinical_add = isset( $_POST['kennelflow_vet_clinical_add'] ) ? sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_clinical_add'] ) ) : '';
+		if ( '1' === $clinical_add ) {
 			$start = isset( $_POST['kennelflow_vet_new_clinical_start'] ) ? sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_new_clinical_start'] ) ) : '';
 			$end   = isset( $_POST['kennelflow_vet_new_clinical_end'] ) ? sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_new_clinical_end'] ) ) : '';
 			if ( '' !== $start && '' !== $end ) {
@@ -1059,5 +1062,42 @@ class KennelFlow_Vet_Admin_EMR {
 		}
 
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
+	}
+
+	/**
+	 * Enqueues delegated confirm dialogs for EMR delete buttons (no inline onclick).
+	 *
+	 * @return void
+	 */
+	public static function enqueue_confirm_script() {
+		static $did = false;
+		if ( $did ) {
+			return;
+		}
+		$did = true;
+
+		$handle = 'kennelflow-vet-admin-emr-confirm';
+		$rel    = 'assets/js/admin-emr-confirm.js';
+		$file   = KENNELFLOW_VET_PLUGIN_DIR . $rel;
+		if ( ! is_readable( $file ) ) {
+			return;
+		}
+
+		wp_enqueue_script(
+			$handle,
+			KENNELFLOW_VET_PLUGIN_URL . $rel,
+			array( 'jquery' ),
+			(string) filemtime( $file ),
+			true
+		);
+
+		wp_localize_script(
+			$handle,
+			'kennelFlowVetEmrConfirm',
+			array(
+				'deleteEncounterDraft'      => __( 'Delete this draft encounter?', 'kennelflow-vet' ),
+				'deleteClinicalAppointment' => __( 'Delete this clinical appointment?', 'kennelflow-vet' ),
+			)
+		);
 	}
 }

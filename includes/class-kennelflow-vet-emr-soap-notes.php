@@ -26,15 +26,20 @@ class KennelFlow_Vet_EMR_Soap_Notes {
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::soap_table();
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load SOAP notes.', 'kennelflow-vet' ) );
+		}
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$sql = $wpdb->prepare(
-			"SELECT * FROM {$table} WHERE pet_post_id = %d ORDER BY created_gmt DESC, id DESC",
-			$pet_post_id
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- EMR table via `%i`.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT * FROM %i WHERE pet_post_id = %d ORDER BY created_gmt DESC, id DESC',
+				$table,
+				$pet_post_id
+			),
+			ARRAY_A
 		);
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared
-		$rows = $wpdb->get_results( $sql, ARRAY_A );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( ! is_array( $rows ) ) {
 			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load SOAP notes.', 'kennelflow-vet' ) );
@@ -70,34 +75,51 @@ class KennelFlow_Vet_EMR_Soap_Notes {
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::soap_table();
-
-		if ( $pet > 0 ) {
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from install.
-			$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE pet_post_id = %d", $pet ) );
-		} else {
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-			$total = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" );
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load SOAP notes.', 'kennelflow-vet' ) );
 		}
 
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- EMR table via `%i`.
 		if ( $pet > 0 ) {
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from install.
-			$sql = $wpdb->prepare(
-				"SELECT * FROM {$table} WHERE pet_post_id = %d ORDER BY created_gmt DESC, id DESC LIMIT %d OFFSET %d",
-				$pet,
-				$per_page,
-				$offset
+			$total = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					'SELECT COUNT(*) FROM %i WHERE pet_post_id = %d',
+					$table,
+					$pet
+				)
 			);
 		} else {
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared
-			$sql = $wpdb->prepare(
-				"SELECT * FROM {$table} ORDER BY created_gmt DESC, id DESC LIMIT %d OFFSET %d",
-				$per_page,
-				$offset
+			$total = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					'SELECT COUNT(*) FROM %i',
+					$table
+				)
 			);
 		}
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared
-		$rows = $wpdb->get_results( $sql, ARRAY_A );
+		if ( $pet > 0 ) {
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					'SELECT * FROM %i WHERE pet_post_id = %d ORDER BY created_gmt DESC, id DESC LIMIT %d OFFSET %d',
+					$table,
+					$pet,
+					$per_page,
+					$offset
+				),
+				ARRAY_A
+			);
+		} else {
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					'SELECT * FROM %i ORDER BY created_gmt DESC, id DESC LIMIT %d OFFSET %d',
+					$table,
+					$per_page,
+					$offset
+				),
+				ARRAY_A
+			);
+		}
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( ! is_array( $rows ) ) {
 			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load SOAP notes.', 'kennelflow-vet' ) );
@@ -123,12 +145,20 @@ class KennelFlow_Vet_EMR_Soap_Notes {
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::soap_table();
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Invalid record.', 'kennelflow-vet' ) );
+		}
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$sql = $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $id );
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared
-		$row = $wpdb->get_row( $sql, ARRAY_A );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- EMR table via `%i`.
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				'SELECT * FROM %i WHERE id = %d',
+				$table,
+				$id
+			),
+			ARRAY_A
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( null === $row ) {
 			return null;
@@ -177,14 +207,18 @@ class KennelFlow_Vet_EMR_Soap_Notes {
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::soap_table();
-		$now   = current_time( 'mysql', true );
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not save SOAP note.', 'kennelflow-vet' ) );
+		}
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from install.
+		$now = current_time( 'mysql', true );
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- EMR INSERT via `%i`.
 		if ( null === $encounter_id && null === $parent_id ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared
 			$ok = $wpdb->query(
 				$wpdb->prepare(
-					"INSERT INTO {$table} (pet_post_id, encounter_id, author_id, body, parent_id, created_gmt) VALUES (%d, NULL, %d, %s, NULL, %s)",
+					'INSERT INTO %i (pet_post_id, encounter_id, author_id, body, parent_id, created_gmt) VALUES (%d, NULL, %d, %s, NULL, %s)',
+					$table,
 					$pet_post_id,
 					$uid,
 					$body,
@@ -192,10 +226,10 @@ class KennelFlow_Vet_EMR_Soap_Notes {
 				)
 			);
 		} elseif ( null !== $encounter_id && null === $parent_id ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared
 			$ok = $wpdb->query(
 				$wpdb->prepare(
-					"INSERT INTO {$table} (pet_post_id, encounter_id, author_id, body, parent_id, created_gmt) VALUES (%d, %d, %d, %s, NULL, %s)",
+					'INSERT INTO %i (pet_post_id, encounter_id, author_id, body, parent_id, created_gmt) VALUES (%d, %d, %d, %s, NULL, %s)',
+					$table,
 					$pet_post_id,
 					$encounter_id,
 					$uid,
@@ -204,10 +238,10 @@ class KennelFlow_Vet_EMR_Soap_Notes {
 				)
 			);
 		} elseif ( null === $encounter_id && null !== $parent_id ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared
 			$ok = $wpdb->query(
 				$wpdb->prepare(
-					"INSERT INTO {$table} (pet_post_id, encounter_id, author_id, body, parent_id, created_gmt) VALUES (%d, NULL, %d, %s, %d, %s)",
+					'INSERT INTO %i (pet_post_id, encounter_id, author_id, body, parent_id, created_gmt) VALUES (%d, NULL, %d, %s, %d, %s)',
+					$table,
 					$pet_post_id,
 					$uid,
 					$body,
@@ -216,10 +250,10 @@ class KennelFlow_Vet_EMR_Soap_Notes {
 				)
 			);
 		} else {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared
 			$ok = $wpdb->query(
 				$wpdb->prepare(
-					"INSERT INTO {$table} (pet_post_id, encounter_id, author_id, body, parent_id, created_gmt) VALUES (%d, %d, %d, %s, %d, %s)",
+					'INSERT INTO %i (pet_post_id, encounter_id, author_id, body, parent_id, created_gmt) VALUES (%d, %d, %d, %s, %d, %s)',
+					$table,
 					$pet_post_id,
 					$encounter_id,
 					$uid,
@@ -229,6 +263,7 @@ class KennelFlow_Vet_EMR_Soap_Notes {
 				)
 			);
 		}
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( false === $ok ) {
 			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not save SOAP note.', 'kennelflow-vet' ) );

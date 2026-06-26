@@ -41,7 +41,9 @@ class KennelFlow_Vet_Ajax {
 	 * @return void
 	 */
 	public static function handle_hub_ping() {
-		if ( ! check_ajax_referer( self::HUB_PING_NONCE_ACTION, 'nonce', false ) ) {
+		// Golden nonce (AJAX): verify before capability / payload reads (matches localized `nonce` query arg).
+		$nonce_value = isset( $_REQUEST['nonce'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ) ) : '';
+		if ( '' === $nonce_value || ! wp_verify_nonce( $nonce_value, self::HUB_PING_NONCE_ACTION ) ) {
 			wp_send_json_error(
 				array(
 					'message' => __( 'Invalid security token.', 'kennelflow-vet' ),

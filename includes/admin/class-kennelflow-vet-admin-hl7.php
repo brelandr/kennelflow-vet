@@ -154,8 +154,8 @@ class KennelFlow_Vet_Admin_Hl7 {
 		wp_safe_redirect(
 			add_query_arg(
 				array(
-					'post_type'         => KennelFlow_Vet_Pet_Types::primary_pet_post_type(),
-					'page'              => self::PAGE_SLUG,
+					'post_type'               => KennelFlow_Vet_Pet_Types::primary_pet_post_type(),
+					'page'                    => self::PAGE_SLUG,
 					'kennelflow_vet_hl7_done' => '1',
 				),
 				admin_url( 'edit.php' )

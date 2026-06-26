@@ -26,15 +26,20 @@ class KennelFlow_Vet_EMR_Vaccinations {
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::vaccinations_table();
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load vaccinations.', 'kennelflow-vet' ) );
+		}
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name from install.
-		$sql = $wpdb->prepare(
-			"SELECT * FROM {$table} WHERE pet_post_id = %d ORDER BY administered_gmt DESC, id DESC",
-			$pet_post_id
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- EMR `%i`.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT * FROM %i WHERE pet_post_id = %d ORDER BY administered_gmt DESC, id DESC',
+				$table,
+				$pet_post_id
+			),
+			ARRAY_A
 		);
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared
-		$rows = $wpdb->get_results( $sql, ARRAY_A );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( ! is_array( $rows ) ) {
 			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load vaccinations.', 'kennelflow-vet' ) );
@@ -70,34 +75,51 @@ class KennelFlow_Vet_EMR_Vaccinations {
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::vaccinations_table();
-
-		if ( $pet > 0 ) {
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from install.
-			$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE pet_post_id = %d", $pet ) );
-		} else {
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-			$total = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" );
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load vaccinations.', 'kennelflow-vet' ) );
 		}
 
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- EMR `%i`.
 		if ( $pet > 0 ) {
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from install.
-			$sql = $wpdb->prepare(
-				"SELECT * FROM {$table} WHERE pet_post_id = %d ORDER BY administered_gmt DESC, id DESC LIMIT %d OFFSET %d",
-				$pet,
-				$per_page,
-				$offset
+			$total = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					'SELECT COUNT(*) FROM %i WHERE pet_post_id = %d',
+					$table,
+					$pet
+				)
 			);
 		} else {
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared
-			$sql = $wpdb->prepare(
-				"SELECT * FROM {$table} ORDER BY administered_gmt DESC, id DESC LIMIT %d OFFSET %d",
-				$per_page,
-				$offset
+			$total = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					'SELECT COUNT(*) FROM %i',
+					$table
+				)
 			);
 		}
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared
-		$rows = $wpdb->get_results( $sql, ARRAY_A );
+		if ( $pet > 0 ) {
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					'SELECT * FROM %i WHERE pet_post_id = %d ORDER BY administered_gmt DESC, id DESC LIMIT %d OFFSET %d',
+					$table,
+					$pet,
+					$per_page,
+					$offset
+				),
+				ARRAY_A
+			);
+		} else {
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					'SELECT * FROM %i ORDER BY administered_gmt DESC, id DESC LIMIT %d OFFSET %d',
+					$table,
+					$per_page,
+					$offset
+				),
+				ARRAY_A
+			);
+		}
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( ! is_array( $rows ) ) {
 			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load vaccinations.', 'kennelflow-vet' ) );
@@ -123,12 +145,20 @@ class KennelFlow_Vet_EMR_Vaccinations {
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::vaccinations_table();
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Invalid record.', 'kennelflow-vet' ) );
+		}
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$sql = $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $id );
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared
-		$row = $wpdb->get_row( $sql, ARRAY_A );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- EMR `%i`.
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				'SELECT * FROM %i WHERE id = %d',
+				$table,
+				$id
+			),
+			ARRAY_A
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( null === $row ) {
 			return null;
@@ -172,6 +202,9 @@ class KennelFlow_Vet_EMR_Vaccinations {
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::vaccinations_table();
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not save vaccination.', 'kennelflow-vet' ) );
+		}
 
 		$now = current_time( 'mysql', true );
 
@@ -265,6 +298,9 @@ class KennelFlow_Vet_EMR_Vaccinations {
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::vaccinations_table();
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not update vaccination.', 'kennelflow-vet' ) );
+		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$ok = $wpdb->update( $table, $update, array( 'id' => $id ), $format, array( '%d' ) );

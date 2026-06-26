@@ -162,39 +162,43 @@ class KennelFlow_Vet_Availability {
 		$placeholders      = implode( ',', array_fill( 0, count( $statuses ), '%s' ) );
 		$kind_placeholders = implode( ',', array_fill( 0, count( $kinds ), '%s' ) );
 		$bookings          = KennelFlow_Vet_Install::bookings_table();
-
-		$sql = "
-			SELECT p.ID
-			FROM {$wpdb->posts} AS p
-			INNER JOIN {$wpdb->term_relationships} AS tr ON tr.object_id = p.ID
-			INNER JOIN {$wpdb->term_taxonomy} AS tt ON tt.term_taxonomy_id = tr.term_taxonomy_id
-			WHERE p.post_type = 'kennelflow_vet_room'
-			AND p.post_status = 'publish'
-			AND tt.taxonomy = 'kennelflow_vet_location'
-			AND tt.term_id = %d
-			AND NOT EXISTS (
-				SELECT 1
-				FROM `{$bookings}` AS vb
-				WHERE vb.room_id = p.ID
-				AND vb.kind IN ( {$kind_placeholders} )
-				AND vb.status IN ( {$placeholders} )
-				AND vb.start_time < %s
-				AND %s < vb.end_time
-			)
-		";
+		if ( ! kennelflow_vet_is_valid_db_identifier( $bookings ) ) {
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load availability.', 'kennelflow-vet' ) );
+		}
 
 		$prepare_args = array_merge(
-			array( $location_term_id ),
+			array( $wpdb->posts, $wpdb->term_relationships, $wpdb->term_taxonomy, $location_term_id, $bookings ),
 			$kinds,
 			$statuses,
 			array( $end_gmt, $start_gmt )
 		);
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- built from fixed placeholders + escaped statuses.
-		$query = $wpdb->prepare( $sql, ...$prepare_args );
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- Result cached via wp_cache_set; bust on booking/room/location changes.
-		$ids = $wpdb->get_col( $query );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- Core + Vet ledger tables via `%i`; cached.
+		$ids = $wpdb->get_col(
+			$wpdb->prepare(
+				'
+			SELECT p.ID
+			FROM %i AS p
+			INNER JOIN %i AS tr ON tr.object_id = p.ID
+			INNER JOIN %i AS tt ON tt.term_taxonomy_id = tr.term_taxonomy_id
+			WHERE p.post_type = \'kennelflow_vet_room\'
+			AND p.post_status = \'publish\'
+			AND tt.taxonomy = \'kennelflow_vet_location\'
+			AND tt.term_id = %d
+			AND NOT EXISTS (
+				SELECT 1
+				FROM %i AS vb
+				WHERE vb.room_id = p.ID
+				AND vb.kind IN ( ' . $kind_placeholders . ' )
+				AND vb.status IN ( ' . $placeholders . ' )
+				AND vb.start_time < %s
+				AND %s < vb.end_time
+			)
+		',
+				...$prepare_args
+			)
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( ! is_array( $ids ) ) {
 			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load availability.', 'kennelflow-vet' ) );
@@ -293,30 +297,34 @@ class KennelFlow_Vet_Availability {
 		$placeholders      = implode( ',', array_fill( 0, count( $statuses ), '%s' ) );
 		$kind_placeholders = implode( ',', array_fill( 0, count( $kinds ), '%s' ) );
 		$bookings          = KennelFlow_Vet_Install::bookings_table();
-
-		$sql = "
-			SELECT 1
-			FROM `{$bookings}` AS vb
-			WHERE vb.pet_post_id = %d
-			AND vb.kind IN ( {$kind_placeholders} )
-			AND vb.status IN ( {$placeholders} )
-			AND vb.start_time < %s
-			AND %s < vb.end_time
-			LIMIT 1
-		";
+		if ( ! kennelflow_vet_is_valid_db_identifier( $bookings ) ) {
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not verify boarding overlap.', 'kennelflow-vet' ) );
+		}
 
 		$prepare_args = array_merge(
-			array( $pet_id ),
+			array( $bookings, $pet_id ),
 			$kinds,
 			$statuses,
 			array( $end_gmt, $start_gmt )
 		);
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-		$query = $wpdb->prepare( $sql, ...$prepare_args );
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared
-		$found = $wpdb->get_var( $query );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- Vet ledger `%i`.
+		$found = $wpdb->get_var(
+			$wpdb->prepare(
+				'
+			SELECT 1
+			FROM %i AS vb
+			WHERE vb.pet_post_id = %d
+			AND vb.kind IN ( ' . $kind_placeholders . ' )
+			AND vb.status IN ( ' . $placeholders . ' )
+			AND vb.start_time < %s
+			AND %s < vb.end_time
+			LIMIT 1
+		',
+				...$prepare_args
+			)
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
 		return (bool) $found;
 	}

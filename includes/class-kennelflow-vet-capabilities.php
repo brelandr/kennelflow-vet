@@ -289,9 +289,9 @@ class KennelFlow_Vet_Capabilities {
 			return $caps;
 		}
 
-		$ptype       = $post->post_type;
-		$is_emr_pet  = KennelFlow_Vet_Pet_Types::is_emr_pet_post_type( $ptype );
-		$is_kennel_vet_cpt = 'kennelflow_vet_booking' === $ptype || 'kennelflow_vet_room' === $ptype;
+		$ptype             = $post->post_type;
+		$is_emr_pet        = KennelFlow_Vet_Pet_Types::is_emr_pet_post_type( $ptype );
+		$is_kennel_vet_cpt = kennelflow_vet_get_booking_post_type() === $ptype || 'kennelflow_vet_room' === $ptype;
 
 		if ( ! $is_emr_pet && ! $is_kennel_vet_cpt ) {
 			return $caps;

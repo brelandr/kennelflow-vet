@@ -199,7 +199,7 @@ class KennelFlow_Vet_REST_Bookings_Controller extends WP_REST_Controller {
 	 */
 	public function get_item( $request ) {
 		$id = absint( $request['id'] );
-		if ( $id < 1 || 'kennelflow_vet_booking' !== get_post_type( $id ) ) {
+		if ( $id < 1 || ! kennelflow_vet_is_booking_post( $id ) ) {
 			return new WP_Error( 'kennelflow_vet_not_found', __( 'Booking not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 		$item = $this->prepare_booking( $id );
@@ -309,7 +309,7 @@ class KennelFlow_Vet_REST_Bookings_Controller extends WP_REST_Controller {
 
 		$post_id = wp_insert_post(
 			array(
-				'post_type'   => 'kennelflow_vet_booking',
+				'post_type'   => kennelflow_vet_get_booking_post_type(),
 				'post_status' => 'publish',
 				'post_title'  => $title,
 			),
@@ -363,7 +363,7 @@ class KennelFlow_Vet_REST_Bookings_Controller extends WP_REST_Controller {
 	 */
 	public function update_item( $request ) {
 		$id = absint( $request['id'] );
-		if ( $id < 1 || 'kennelflow_vet_booking' !== get_post_type( $id ) ) {
+		if ( $id < 1 || ! kennelflow_vet_is_booking_post( $id ) ) {
 			return new WP_Error( 'kennelflow_vet_not_found', __( 'Booking not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 
@@ -395,7 +395,7 @@ class KennelFlow_Vet_REST_Bookings_Controller extends WP_REST_Controller {
 			return null;
 		}
 		$post = get_post( $post_id );
-		if ( ! $post || 'kennelflow_vet_booking' !== $post->post_type ) {
+		if ( ! $post || ! kennelflow_vet_is_booking_post( $post->ID ) ) {
 			return null;
 		}
 

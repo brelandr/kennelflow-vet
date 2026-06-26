@@ -59,9 +59,14 @@ class KennelFlow_Vet_EMR_Medical_Records {
 
 		$now = current_time( 'mysql', true );
 
+		$table = self::table();
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return false;
+		}
+
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom EMR table.
 		$ok = $wpdb->insert(
-			self::table(),
+			$table,
 			array(
 				'pet_post_id' => $pet_id,
 				'user_id'     => $uid,
@@ -91,16 +96,20 @@ class KennelFlow_Vet_EMR_Medical_Records {
 		$pet_post_id = absint( $pet_post_id );
 		$limit       = max( 1, min( 200, absint( $limit ) ) );
 		$table       = self::table();
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return array();
+		}
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from helper.
-		$sql = $wpdb->prepare(
-			"SELECT * FROM {$table} WHERE pet_post_id = %d ORDER BY created_gmt DESC LIMIT %d",
-			$pet_post_id,
-			$limit
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- EMR `%i`.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT * FROM %i WHERE pet_post_id = %d ORDER BY created_gmt DESC LIMIT %d',
+				$table,
+				$pet_post_id,
+				$limit
+			)
 		);
-
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Prepared above.
-		$rows = $wpdb->get_results( $sql );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 		return is_array( $rows ) ? $rows : array();
 	}
 }

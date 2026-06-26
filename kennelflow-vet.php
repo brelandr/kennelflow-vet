@@ -3,9 +3,10 @@
  * Plugin Name:       KennelFlow Vet
  * Plugin URI:        https://wordpress.org/plugins/kennelflow-vet/
  * Description:       Clinical foundation: patients, rooms, locations, and bookings with availability checks and REST API.
- * Version:           0.1.0
+ * Version:           0.1.2
  * Requires at least: 6.2
  * Requires PHP:      7.4
+ * Tested up to:      7.0
  * Author:            LandTech Web Designs
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
@@ -17,22 +18,11 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'KENNELFLOW_VET_VERSION', '0.1.0' );
+define( 'KENNELFLOW_VET_VERSION', '0.1.2' );
 define( 'KENNELFLOW_VET_PLUGIN_FILE', __FILE__ );
 define( 'KENNELFLOW_VET_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'KENNELFLOW_VET_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'KENNELFLOW_VET_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
-
-/**
- * Load translations at init priority 0 (WordPress 6.7+: avoid _load_textdomain_just_in_time before init).
- *
- * @return void
- */
-function kennelflow_vet_load_textdomain() {
-	// phpcs:ignore PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound -- Explicit load avoids _load_textdomain_just_in_time before init (WP 6.7+).
-	load_plugin_textdomain( 'kennelflow-vet', false, dirname( KENNELFLOW_VET_PLUGIN_BASENAME ) . '/languages' );
-}
-add_action( 'init', 'kennelflow_vet_load_textdomain', 0 );
 
 require_once KENNELFLOW_VET_PLUGIN_DIR . 'includes/class-kennelflow-vet-autoloader.php';
 
@@ -96,7 +86,7 @@ function kennelflow_vet_notice_kf_core_required() {
 	}
 
 	printf(
-		'<div class="notice notice-error"><p>%s</p></div>',
+		'<div class="notice notice-error is-dismissible"><p>%s</p></div>',
 		esc_html__( 'KennelFlow Vet requires KennelFlow Core to be installed and active.', 'kennelflow-vet' )
 	);
 }

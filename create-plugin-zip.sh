@@ -1,19 +1,59 @@
 #!/usr/bin/env bash
-# Build kennelflow-vet.zip for WordPress.org / manual install. Run from this directory: ./create-plugin-zip.sh
-# Note: root-only "vendor/*" so bundled assets (e.g. assets/vendor) stay in the zip.
+#
+# Build kennelflow-vet.zip for WordPress.org / manual install (run from this directory):
+#   ./create-plugin-zip.sh
+#
+# Packaging uses rsync staging so root-level hidden/dev paths (.git/, .cursorrules,
+# .gitignore, …) cannot slip into the archive. ZIP contains a single top-level folder
+# slug (recommended for SVN “Add from zip” / typical installs).
+#
+# Note: only the root vendor/ folder is omitted so bundled deps under assets/ remain.
+#
 set -euo pipefail
-cd "$(dirname "$0")"
 
-zip -r kennelflow-vet.zip . \
-	-x "*/.cursorrules" -x "*/.cursor/*" \
-	-x "*/.git/*" -x "*/.github/*" -x "*/.gitignore" -x "*/.gitattributes" \
-	-x "*/node_modules/*" -x "*/.DS_Store" \
-	-x "vendor/*" \
-	-x "*/tests/*" -x "*/phpunit.xml" -x "*/phpunit.xml.dist" \
-	-x "*/phpcs.xml" -x "*/phpcs.xml.dist" -x "*/phpcs-security.xml" \
-	-x "extras/*" -x "*/extras/*" \
-	-x "*/.deploy-trigger" -x "*/.deploy-test" \
-	-x "*.zip" -x "*.sh" -x "*.md" \
-	-x "create-plugin-zip.sh"
+PLUGIN_SLUG="kennelflow-vet"
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+OUT_ZIP="$ROOT/${PLUGIN_SLUG}.zip"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
 
-echo "Created kennelflow-vet.zip"
+DESTDIR="$TMP/${PLUGIN_SLUG}"
+mkdir -p "$DESTDIR"
+
+# rsync: trailing slash on source copies contents into DESTDIR.
+rsync -a "$ROOT/" "$DESTDIR/" \
+	--exclude='.git/' \
+	--exclude='.github/' \
+	--exclude='.cursor/' \
+	--exclude='/.wordpress-org/' \
+	--exclude='.cursorrules' \
+	--exclude='.gitignore' \
+	--exclude='.gitattributes' \
+	--exclude='.editorconfig' \
+	--exclude='.vscode/' \
+	--exclude='.idea/' \
+	--exclude='.travis.yml' \
+	--exclude='.gitlab-ci.yml' \
+	--exclude='.deploy-trigger' \
+	--exclude='.deploy-test' \
+	--exclude='.DS_Store' \
+	--exclude='.env' \
+	--exclude='.env.*' \
+	--exclude='._*' \
+	--exclude='node_modules/' \
+	--exclude='/vendor/' \
+	--exclude='/tests/' \
+	--exclude='/extras/' \
+	--exclude='/phpunit.xml' \
+	--exclude='/phpunit.xml.dist' \
+	--exclude='/phpcs.xml' \
+	--exclude='/phpcs.xml.dist' \
+	--exclude='/phpcs-security.xml' \
+	--exclude='*.zip' \
+	--exclude='*.sh' \
+	--exclude='*.md'
+
+rm -f "$OUT_ZIP"
+( cd "$TMP" && zip -r "$OUT_ZIP" "${PLUGIN_SLUG}" )
+
+echo "Created ${OUT_ZIP}"

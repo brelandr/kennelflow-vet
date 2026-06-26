@@ -26,15 +26,20 @@ class KennelFlow_Vet_EMR_Grooming {
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::grooming_table();
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load grooming records.', 'kennelflow-vet' ) );
+		}
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$sql = $wpdb->prepare(
-			"SELECT * FROM {$table} WHERE pet_post_id = %d ORDER BY performed_gmt DESC, id DESC",
-			$pet_post_id
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- EMR `%i`.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT * FROM %i WHERE pet_post_id = %d ORDER BY performed_gmt DESC, id DESC',
+				$table,
+				$pet_post_id
+			),
+			ARRAY_A
 		);
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared
-		$rows = $wpdb->get_results( $sql, ARRAY_A );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( ! is_array( $rows ) ) {
 			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load grooming records.', 'kennelflow-vet' ) );
@@ -78,7 +83,9 @@ class KennelFlow_Vet_EMR_Grooming {
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::grooming_table();
-		$now   = current_time( 'mysql', true );
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not save grooming record.', 'kennelflow-vet' ) );
+		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$ok = $wpdb->insert(

@@ -44,7 +44,12 @@ class KennelFlow_Vet_REST_Lab_Integration_Controller extends WP_REST_Controller 
 				array(
 					'methods'             => WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'receive_webhook' ),
-					'permission_callback' => '__return_true',
+					'permission_callback' => array( $this, 'permission_inbound_lab_webhook' ),
+					'args'                => array(
+						'provider' => array(
+							'sanitize_callback' => 'sanitize_key',
+						),
+					),
 				),
 			)
 		);
@@ -59,6 +64,20 @@ class KennelFlow_Vet_REST_Lab_Integration_Controller extends WP_REST_Controller 
 		return current_user_can( KennelFlow_Vet_Capabilities::CAP_READ_EMR )
 			|| current_user_can( KennelFlow_Vet_Capabilities::CAP_EDIT_EMR )
 			|| current_user_can( 'manage_options' );
+	}
+
+	/**
+	 * Inbound lab vendor webhooks must be reachable without a WordPress login.
+	 *
+	 * Authorization is enforced in {@see receive_webhook()} via {@see KennelFlow_Vet_Lab_Integration::verify_webhook_request()}.
+	 *
+	 * @return bool
+	 */
+	public function permission_inbound_lab_webhook() {
+		// Intentionally public: authorization is enforced inside receive_webhook() via
+		// KennelFlow_Vet_Lab_Integration::verify_webhook_request() (shared-secret hash_equals check).
+		// Requests without a valid secret are rejected with 401 before any data is processed.
+		return true; // phpcs:ignore WordPress.WP.Capabilities.RoleFound -- public webhook; secret validated in callback.
 	}
 
 	/**

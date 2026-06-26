@@ -23,7 +23,7 @@ class KennelFlow_Vet_Bookings_Index {
 	 * @return void
 	 */
 	public static function register_hooks() {
-		add_action( 'save_post_kennelflow_vet_booking', array( __CLASS__, 'on_save_booking' ), 20, 3 );
+		add_action( 'save_post_' . kennelflow_vet_get_booking_post_type(), array( __CLASS__, 'on_save_booking' ), 20, 3 );
 		add_action( 'added_post_meta', array( __CLASS__, 'on_meta_added_or_updated' ), 10, 4 );
 		add_action( 'updated_post_meta', array( __CLASS__, 'on_meta_added_or_updated' ), 10, 4 );
 		add_action( 'deleted_post_meta', array( __CLASS__, 'on_meta_deleted' ), 10, 4 );
@@ -110,7 +110,7 @@ class KennelFlow_Vet_Bookings_Index {
 		if ( $post_id < 1 ) {
 			return;
 		}
-		if ( 'kennelflow_vet_booking' !== get_post_type( $post_id ) ) {
+		if ( kennelflow_vet_get_booking_post_type() !== get_post_type( $post_id ) ) {
 			return;
 		}
 		if ( ! in_array( $meta_key, self::tracked_meta_keys(), true ) ) {
@@ -130,7 +130,7 @@ class KennelFlow_Vet_Bookings_Index {
 		if ( $post_id < 1 ) {
 			return;
 		}
-		if ( 'kennelflow_vet_booking' !== get_post_type( $post_id ) ) {
+		if ( kennelflow_vet_get_booking_post_type() !== get_post_type( $post_id ) ) {
 			return;
 		}
 		self::delete_row( $post_id );
@@ -149,7 +149,7 @@ class KennelFlow_Vet_Bookings_Index {
 		}
 
 		$post = get_post( $post_id );
-		if ( ! $post || 'kennelflow_vet_booking' !== $post->post_type ) {
+		if ( ! $post || kennelflow_vet_get_booking_post_type() !== $post->post_type ) {
 			self::delete_row( $post_id );
 			return;
 		}
@@ -203,7 +203,7 @@ class KennelFlow_Vet_Bookings_Index {
 	public static function backfill_all() {
 		$ids = get_posts(
 			array(
-				'post_type'              => 'kennelflow_vet_booking',
+				'post_type'              => kennelflow_vet_get_booking_post_type(),
 				'post_status'            => self::BOOKING_POST_STATUSES,
 				'posts_per_page'         => -1,
 				'fields'                 => 'ids',

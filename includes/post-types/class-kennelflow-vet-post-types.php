@@ -165,6 +165,11 @@ class KennelFlow_Vet_Post_Types {
 			'rewrite'         => false,
 		);
 
-		register_post_type( 'kennelflow_vet_booking', $args );
+		$post_type = kennelflow_vet_get_booking_post_type();
+		if ( strlen( $post_type ) < 1 || strlen( $post_type ) > 20 ) {
+			return;
+		}
+
+		register_post_type( $post_type, $args );
 	}
 }

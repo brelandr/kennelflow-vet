@@ -4,3 +4,5 @@
  *
  * @package KennelFlow_Vet
  */
+
+defined( 'ABSPATH' ) || exit;

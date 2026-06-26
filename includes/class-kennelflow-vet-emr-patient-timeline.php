@@ -29,7 +29,7 @@ class KennelFlow_Vet_EMR_Patient_Timeline {
 		// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Small per-pet booking list.
 		$bookings = get_posts(
 			array(
-				'post_type'      => 'kennelflow_vet_booking',
+				'post_type'      => kennelflow_vet_get_booking_post_type(),
 				'post_status'    => 'any',
 				'posts_per_page' => -1,
 				'orderby'        => 'date',

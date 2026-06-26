@@ -34,8 +34,8 @@ class KennelFlow_Vet_Admin {
 		add_action( 'save_post', array( __CLASS__, 'save_post' ), 10, 2 );
 		add_filter( 'redirect_post_location', array( 'KennelFlow_Vet_Admin_EMR', 'redirect_strip_emr_args' ), 10, 2 );
 
-		add_filter( 'manage_kennelflow_vet_booking_posts_columns', array( __CLASS__, 'booking_columns' ) );
-		add_action( 'manage_kennelflow_vet_booking_posts_custom_column', array( __CLASS__, 'booking_custom_column' ), 10, 2 );
+		add_filter( 'manage_' . kennelflow_vet_get_booking_post_type() . '_posts_columns', array( __CLASS__, 'booking_columns' ) );
+		add_action( 'manage_' . kennelflow_vet_get_booking_post_type() . '_posts_custom_column', array( __CLASS__, 'booking_custom_column' ), 10, 2 );
 	}
 
 	/**
@@ -164,6 +164,13 @@ class KennelFlow_Vet_Admin {
 			}
 		}
 
+		if ( in_array( (string) $hook_suffix, array( 'post.php', 'post-new.php' ), true ) ) {
+			$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+			if ( $screen && isset( $screen->post_type ) && in_array( (string) $screen->post_type, KennelFlow_Vet_Pet_Types::emr_pet_post_types(), true ) ) {
+				KennelFlow_Vet_Admin_EMR::enqueue_confirm_script();
+			}
+		}
+
 		wp_enqueue_script(
 			'kennelflow-vet-admin-ajax',
 			KENNELFLOW_VET_PLUGIN_URL . 'assets/js/admin-ajax.js',
@@ -229,7 +236,7 @@ class KennelFlow_Vet_Admin {
 			__( 'Vet bookings', 'kennelflow-vet' ),
 			__( 'Vet bookings', 'kennelflow-vet' ),
 			KennelFlow_Vet_Capabilities::CAP_VIEW_BOOKINGS,
-			'edit.php?post_type=kennelflow_vet_booking',
+			'edit.php?post_type=' . kennelflow_vet_get_booking_post_type(),
 			array( __CLASS__, 'render_booking_viewer_hub' )
 		);
 
@@ -249,7 +256,7 @@ class KennelFlow_Vet_Admin {
 	 * @return void
 	 */
 	public static function render_booking_viewer_hub() {
-		wp_safe_redirect( admin_url( 'edit.php?post_type=kennelflow_vet_booking' ) );
+		wp_safe_redirect( admin_url( 'edit.php?post_type=' . kennelflow_vet_get_booking_post_type() ) );
 		exit;
 	}
 
@@ -300,13 +307,13 @@ class KennelFlow_Vet_Admin {
 	}
 
 	/**
-	 * Runs late on admin_menu after core Vet Press submenus are added.
+	 * Runs late on admin_menu after KennelFlow Vet submenus are added.
 	 *
 	 * @return void
 	 */
 	public static function on_admin_menus_registered() {
 		/**
-		 * Fires after Vet Press registers admin submenus under Pets (Calendar, EMR screens, etc.).
+		 * Fires after KennelFlow Vet registers admin submenus under Pets (Calendar, EMR screens, etc.).
 		 * Add-ons may hook here (priority 999) to append submenu pages.
 		 *
 		 * @since 0.1.0
@@ -323,9 +330,9 @@ class KennelFlow_Vet_Admin {
 		$hub_calendar_url = '';
 		if ( function_exists( 'ltkf_get_pet_post_type' ) && post_type_exists( ltkf_get_pet_post_type() ) ) {
 			if ( class_exists( '\Landtech\KennelFlow\Core\AdminCalendar' ) && method_exists( '\Landtech\KennelFlow\Core\AdminCalendar', 'required_cap' ) ) {
-				$hub_cap = \Landtech\KennelFlow\Core\AdminCalendar::required_cap();
+				$hub_cap = apply_filters( 'kennelflow_vet_admin_calendar_capability', \Landtech\KennelFlow\Core\AdminCalendar::required_cap() );
 			} else {
-				$hub_cap = apply_filters( 'ltkf_admin_calendar_capability', 'edit_posts' );
+				$hub_cap = apply_filters( 'kennelflow_vet_admin_calendar_capability', 'edit_posts' );
 			}
 			if ( current_user_can( $hub_cap ) ) {
 				$hub_calendar_url = admin_url( 'admin.php?page=kf-calendar' );
@@ -348,7 +355,7 @@ class KennelFlow_Vet_Admin {
 				</p>
 			<?php endif; ?>
 			<?php if ( ! is_readable( KENNELFLOW_VET_PLUGIN_DIR . 'assets/dist/admin-calendar.js' ) ) : ?>
-				<div class="notice notice-warning"><p>
+				<div class="notice notice-warning inline"><p>
 					<?php esc_html_e( 'Calendar UI assets are missing. From the kennelflow_vet plugin folder run: npm install && npm run build', 'kennelflow-vet' ); ?>
 				</p></div>
 			<?php endif; ?>
@@ -379,12 +386,12 @@ class KennelFlow_Vet_Admin {
 				<?php esc_html_e( 'Configure operating hours, holiday closures, and blackout windows per location. Rules apply when “enforce rules” is on. Drop-off and pick-up times are checked in the location timezone.', 'kennelflow-vet' ); ?>
 			</p>
 			<?php if ( ! $can_edit_facility ) : ?>
-				<div class="notice notice-info"><p>
+				<div class="notice notice-info inline"><p>
 					<?php esc_html_e( 'You can view facility rules but not change them. Clinical and billing roles can edit.', 'kennelflow-vet' ); ?>
 				</p></div>
 			<?php endif; ?>
 			<?php if ( ! is_readable( KENNELFLOW_VET_PLUGIN_DIR . 'assets/dist/facility-settings.js' ) ) : ?>
-				<div class="notice notice-warning"><p>
+				<div class="notice notice-warning inline"><p>
 					<?php esc_html_e( 'Facility settings UI is missing. From the kennelflow_vet plugin folder run: npm install && npm run build', 'kennelflow-vet' ); ?>
 				</p></div>
 			<?php endif; ?>
@@ -432,7 +439,7 @@ class KennelFlow_Vet_Admin {
 			'kennelflow_vet_booking_details',
 			__( 'Booking details', 'kennelflow-vet' ),
 			array( __CLASS__, 'render_booking_details_box' ),
-			'kennelflow_vet_booking',
+			kennelflow_vet_get_booking_post_type(),
 			'normal',
 			'high'
 		);
@@ -826,7 +833,7 @@ class KennelFlow_Vet_Admin {
 			self::save_room_meta( $post_id );
 			return;
 		}
-		if ( 'kennelflow_vet_booking' === $type ) {
+		if ( kennelflow_vet_get_booking_post_type() === $type ) {
 			self::save_booking_meta( $post_id );
 		}
 	}
@@ -840,7 +847,8 @@ class KennelFlow_Vet_Admin {
 	 * Security: If the nonce field is missing or invalid, this returns false and callers must return
 	 * before any post meta changes. Meta writes cannot proceed without a true return, so a missing
 	 * nonce is not a bypass. wp_die() is not used here because save_post runs for many requests
-	 * (REST, autosave, bulk actions) that may omit a given meta box nonce while still saving the post.
+	 * (REST, autosave, bulk actions) that may omit a given meta box nonce while still saving the post;
+	 * wp_die() would abort the entire save and corrupt core/editor flows (WordPress coding practice).
 	 *
 	 * @param string $action Nonce action string.
 	 * @param string $field  $_POST key holding the nonce value.
@@ -855,7 +863,11 @@ class KennelFlow_Vet_Admin {
 		$nonce = sanitize_text_field( wp_unslash( $_POST[ $field ] ) );
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
-		return (bool) wp_verify_nonce( $nonce, $action );
+		if ( ! wp_verify_nonce( $nonce, $action ) ) {
+			return false;
+		}
+
+		return true;
 	}
 
 	/**

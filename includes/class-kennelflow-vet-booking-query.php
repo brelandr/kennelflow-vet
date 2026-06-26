@@ -42,7 +42,7 @@ class KennelFlow_Vet_Booking_Query {
 					AND tt.term_id = %d
 				INNER JOIN {$wpdb->postmeta} AS pm_s ON pm_s.post_id = b.ID AND pm_s.meta_key = %s
 				INNER JOIN {$wpdb->postmeta} AS pm_e ON pm_e.post_id = b.ID AND pm_e.meta_key = %s
-				WHERE b.post_type = 'kennelflow_vet_booking'
+				WHERE b.post_type = %s
 				AND b.post_status IN ( 'publish', 'pending', 'draft', 'private' )
 				AND pm_s.meta_value < %s
 				AND %s < pm_e.meta_value
@@ -52,6 +52,7 @@ class KennelFlow_Vet_Booking_Query {
 				$location_term_id,
 				KennelFlow_Vet_Post_Meta::BOOKING_START_GMT,
 				KennelFlow_Vet_Post_Meta::BOOKING_END_GMT,
+				kennelflow_vet_get_booking_post_type(),
 				$range_end_gmt,
 				$range_start_gmt
 			);
@@ -62,7 +63,7 @@ class KennelFlow_Vet_Booking_Query {
 				FROM {$wpdb->posts} AS b
 				INNER JOIN {$wpdb->postmeta} AS pm_s ON pm_s.post_id = b.ID AND pm_s.meta_key = %s
 				INNER JOIN {$wpdb->postmeta} AS pm_e ON pm_e.post_id = b.ID AND pm_e.meta_key = %s
-				WHERE b.post_type = 'kennelflow_vet_booking'
+				WHERE b.post_type = %s
 				AND b.post_status IN ( 'publish', 'pending', 'draft', 'private' )
 				AND pm_s.meta_value < %s
 				AND %s < pm_e.meta_value
@@ -70,6 +71,7 @@ class KennelFlow_Vet_Booking_Query {
 				",
 				KennelFlow_Vet_Post_Meta::BOOKING_START_GMT,
 				KennelFlow_Vet_Post_Meta::BOOKING_END_GMT,
+				kennelflow_vet_get_booking_post_type(),
 				$range_end_gmt,
 				$range_start_gmt
 			);

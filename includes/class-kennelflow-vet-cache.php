@@ -192,7 +192,7 @@ class KennelFlow_Vet_Cache {
 		}
 		$registered = true;
 
-		add_action( 'save_post_kennelflow_vet_booking', array( __CLASS__, 'bump_query_bust' ) );
+		add_action( 'save_post_' . kennelflow_vet_get_booking_post_type(), array( __CLASS__, 'bump_query_bust' ) );
 		add_action( 'before_delete_post', array( __CLASS__, 'maybe_bump_on_booking_delete' ), 10, 1 );
 		add_action( 'save_post_kennelflow_vet_room', array( __CLASS__, 'bump_query_bust' ) );
 		add_action( 'created_term', array( __CLASS__, 'on_term_change' ), 10, 3 );
@@ -215,7 +215,7 @@ class KennelFlow_Vet_Cache {
 		if ( ! $post instanceof WP_Post ) {
 			return;
 		}
-		if ( 'kennelflow_vet_booking' !== $post->post_type ) {
+		if ( ! kennelflow_vet_is_booking_post( $post->ID ) ) {
 			return;
 		}
 		self::bump_query_bust();

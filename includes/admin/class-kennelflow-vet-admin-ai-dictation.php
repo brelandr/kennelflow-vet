@@ -54,7 +54,7 @@ class KennelFlow_Vet_Admin_AI_Dictation {
 				'admin_notices',
 				static function () {
 					printf(
-						'<div class="notice notice-warning"><p>%s</p></div>',
+						'<div class="notice notice-warning is-dismissible"><p>%s</p></div>',
 						esc_html__( 'AI dictation assets are missing. From the kennelflow_vet plugin folder run: npm install && npm run build', 'kennelflow-vet' )
 					);
 				}
@@ -81,7 +81,7 @@ class KennelFlow_Vet_Admin_AI_Dictation {
 					'stopRecording'  => __( 'Stop recording', 'kennelflow-vet' ),
 					'processing'     => __( 'Processing with AI…', 'kennelflow-vet' ),
 					'micDenied'      => __( 'Microphone access was denied. Allow microphone access for this site to use AI dictation.', 'kennelflow-vet' ),
-					'apiError'       => __( 'AI processing failed. Try again or check your OpenAI settings.', 'kennelflow-vet' ),
+					'apiError'       => __( 'AI processing failed. Try again or configure an AI provider under Settings → Connectors.', 'kennelflow-vet' ),
 					'noAudio'        => __( 'No audio was captured.', 'kennelflow-vet' ),
 					'notSupported'   => __( 'Recording is not supported in this browser.', 'kennelflow-vet' ),
 				),

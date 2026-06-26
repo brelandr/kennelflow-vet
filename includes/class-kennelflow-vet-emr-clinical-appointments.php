@@ -90,15 +90,20 @@ class KennelFlow_Vet_EMR_Clinical_Appointments {
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::clinical_appointments_table();
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load clinical appointments.', 'kennelflow-vet' ) );
+		}
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- EMR table; small per-pet result.
-		$sql = $wpdb->prepare(
-			"SELECT * FROM {$table} WHERE pet_post_id = %d ORDER BY start_gmt ASC, id ASC",
-			$pet_post_id
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- EMR `%i`.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT * FROM %i WHERE pet_post_id = %d ORDER BY start_gmt ASC, id ASC',
+				$table,
+				$pet_post_id
+			),
+			ARRAY_A
 		);
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared
-		$rows = $wpdb->get_results( $sql, ARRAY_A );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( ! is_array( $rows ) ) {
 			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load clinical appointments.', 'kennelflow-vet' ) );
@@ -134,34 +139,51 @@ class KennelFlow_Vet_EMR_Clinical_Appointments {
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::clinical_appointments_table();
-
-		if ( $pet > 0 ) {
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from install.
-			$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE pet_post_id = %d", $pet ) );
-		} else {
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-			$total = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" );
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load clinical appointments.', 'kennelflow-vet' ) );
 		}
 
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- EMR `%i`.
 		if ( $pet > 0 ) {
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table from install.
-			$sql = $wpdb->prepare(
-				"SELECT * FROM {$table} WHERE pet_post_id = %d ORDER BY start_gmt DESC, id DESC LIMIT %d OFFSET %d",
-				$pet,
-				$per_page,
-				$offset
+			$total = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					'SELECT COUNT(*) FROM %i WHERE pet_post_id = %d',
+					$table,
+					$pet
+				)
 			);
 		} else {
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared
-			$sql = $wpdb->prepare(
-				"SELECT * FROM {$table} ORDER BY start_gmt DESC, id DESC LIMIT %d OFFSET %d",
-				$per_page,
-				$offset
+			$total = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					'SELECT COUNT(*) FROM %i',
+					$table
+				)
 			);
 		}
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared
-		$rows = $wpdb->get_results( $sql, ARRAY_A );
+		if ( $pet > 0 ) {
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					'SELECT * FROM %i WHERE pet_post_id = %d ORDER BY start_gmt DESC, id DESC LIMIT %d OFFSET %d',
+					$table,
+					$pet,
+					$per_page,
+					$offset
+				),
+				ARRAY_A
+			);
+		} else {
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					'SELECT * FROM %i ORDER BY start_gmt DESC, id DESC LIMIT %d OFFSET %d',
+					$table,
+					$per_page,
+					$offset
+				),
+				ARRAY_A
+			);
+		}
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( ! is_array( $rows ) ) {
 			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load clinical appointments.', 'kennelflow-vet' ) );
@@ -187,12 +209,20 @@ class KennelFlow_Vet_EMR_Clinical_Appointments {
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::clinical_appointments_table();
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Invalid record.', 'kennelflow-vet' ) );
+		}
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$sql = $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $id );
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared
-		$row = $wpdb->get_row( $sql, ARRAY_A );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- EMR `%i`.
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				'SELECT * FROM %i WHERE id = %d',
+				$table,
+				$id
+			),
+			ARRAY_A
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( null === $row ) {
 			return null;
@@ -221,28 +251,34 @@ class KennelFlow_Vet_EMR_Clinical_Appointments {
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::clinical_appointments_table();
-
-		if ( $exclude_id > 0 ) {
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-			$sql = $wpdb->prepare(
-				"SELECT COUNT(*) FROM {$table} WHERE pet_post_id = %d AND status NOT IN ( 'cancelled' ) AND start_gmt < %s AND %s < end_gmt AND id != %d",
-				$pet_post_id,
-				$end_gmt,
-				$start_gmt,
-				$exclude_id
-			);
-		} else {
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-			$sql = $wpdb->prepare(
-				"SELECT COUNT(*) FROM {$table} WHERE pet_post_id = %d AND status NOT IN ( 'cancelled' ) AND start_gmt < %s AND %s < end_gmt",
-				$pet_post_id,
-				$end_gmt,
-				$start_gmt
-			);
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return false;
 		}
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared
-		$n = (int) $wpdb->get_var( $sql );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- EMR `%i`.
+		if ( $exclude_id > 0 ) {
+			$n = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					'SELECT COUNT(*) FROM %i WHERE pet_post_id = %d AND status NOT IN ( \'cancelled\' ) AND start_gmt < %s AND %s < end_gmt AND id != %d',
+					$table,
+					$pet_post_id,
+					$end_gmt,
+					$start_gmt,
+					$exclude_id
+				)
+			);
+		} else {
+			$n = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					'SELECT COUNT(*) FROM %i WHERE pet_post_id = %d AND status NOT IN ( \'cancelled\' ) AND start_gmt < %s AND %s < end_gmt',
+					$table,
+					$pet_post_id,
+					$end_gmt,
+					$start_gmt
+				)
+			);
+		}
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
 		return $n > 0;
 	}
@@ -301,7 +337,11 @@ class KennelFlow_Vet_EMR_Clinical_Appointments {
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::clinical_appointments_table();
-		$now   = current_time( 'mysql', true );
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not save clinical appointment.', 'kennelflow-vet' ) );
+		}
+
+		$now = current_time( 'mysql', true );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$ok = $wpdb->insert(

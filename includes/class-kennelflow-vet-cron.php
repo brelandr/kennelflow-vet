@@ -83,35 +83,29 @@ class KennelFlow_Vet_Cron {
 	public static function expire_stale_pending_bookings() {
 		$cutoff = gmdate( 'Y-m-d H:i:s', time() - self::PENDING_TTL_SECONDS );
 
-		$q = new WP_Query(
-			array(
-				'post_type'              => 'kennelflow_vet_booking',
-				'post_status'            => 'any',
-				'posts_per_page'         => 100,
-				'fields'                 => 'ids',
-				'no_found_rows'          => true,
-				'update_post_meta_cache' => false,
-				'date_query'             => array(
-					array(
-						'column'    => 'post_date_gmt',
-						'before'    => $cutoff,
-						'inclusive' => true,
-					),
-				),
-				'meta_query'             => array(
-					array(
-						'key'   => KennelFlow_Vet_Post_Meta::BOOKING_STATUS,
-						'value' => 'pending',
-					),
-				),
+		global $wpdb;
+
+		$meta_key = KennelFlow_Vet_Post_Meta::BOOKING_STATUS;
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- Cron cleanup; `%i` core tables + validated meta key.
+		$post_ids = $wpdb->get_col(
+			$wpdb->prepare(
+				'SELECT p.ID FROM %i AS p INNER JOIN %i AS pm ON pm.post_id = p.ID AND pm.meta_key = %s AND pm.meta_value = %s WHERE p.post_type = %s AND p.post_status NOT IN ( \'trash\', \'auto-draft\' ) AND p.post_date_gmt <= %s LIMIT 100',
+				$wpdb->posts,
+				$wpdb->postmeta,
+				$meta_key,
+				'pending',
+				kennelflow_vet_get_booking_post_type(),
+				$cutoff
 			)
 		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
-		if ( empty( $q->posts ) ) {
+		if ( empty( $post_ids ) ) {
 			return;
 		}
 
-		foreach ( $q->posts as $post_id ) {
+		foreach ( $post_ids as $post_id ) {
 			update_post_meta( (int) $post_id, KennelFlow_Vet_Post_Meta::BOOKING_STATUS, 'expired' );
 			do_action( 'kennelflow_vet_booking_expired', (int) $post_id );
 		}

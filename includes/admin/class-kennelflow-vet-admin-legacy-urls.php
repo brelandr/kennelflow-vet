@@ -35,11 +35,15 @@ class KennelFlow_Vet_Admin_Legacy_Urls {
 		if ( ! is_user_logged_in() || wp_doing_ajax() || wp_doing_cron() ) {
 			return;
 		}
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( ! current_user_can( 'edit_posts' ) ) {
+			return;
+		}
+
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Legacy bookmarked admin URLs; inputs sanitized and constrained to allowlisted EMR pages (no state change).
 		if ( ! isset( $_GET['post_type'], $_GET['page'] ) ) {
 			return;
 		}
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+
 		$pt   = sanitize_key( wp_unslash( $_GET['post_type'] ) );
 		$page = sanitize_key( wp_unslash( $_GET['page'] ) );
 
@@ -64,13 +68,13 @@ class KennelFlow_Vet_Admin_Legacy_Urls {
 		}
 		// Build canonical: admin.php?page=…&pet_id=…
 		$q = array( 'page' => $page );
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		if ( isset( $_GET['pet_id'] ) ) {
 			$pet_id = absint( wp_unslash( $_GET['pet_id'] ) );
 			if ( $pet_id > 0 ) {
 				$q['pet_id'] = (string) $pet_id;
 			}
 		}
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 		$dest = add_query_arg( $q, admin_url( 'admin.php' ) );
 		wp_safe_redirect( $dest, 302 );
 		exit;

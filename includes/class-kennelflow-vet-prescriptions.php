@@ -56,6 +56,10 @@ class KennelFlow_Vet_Prescriptions {
 		$now = current_time( 'mysql', true );
 
 		$table = KennelFlow_Vet_Install::prescriptions_table();
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return new WP_Error( 'kennelflow_vet_rx_db', __( 'Could not save prescription.', 'kennelflow-vet' ) );
+		}
+
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$ok = $wpdb->insert(
 			$table,
@@ -100,8 +104,20 @@ class KennelFlow_Vet_Prescriptions {
 		}
 
 		$table = KennelFlow_Vet_Install::prescriptions_table();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d LIMIT 1", $id ), ARRAY_A );
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return null;
+		}
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- EMR `%i`.
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				'SELECT * FROM %i WHERE id = %d LIMIT 1',
+				$table,
+				$id
+			),
+			ARRAY_A
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
 		return is_array( $row ) ? $row : null;
 	}
@@ -129,18 +145,22 @@ class KennelFlow_Vet_Prescriptions {
 			return array();
 		}
 
-		$table        = KennelFlow_Vet_Install::prescriptions_table();
+		$table = KennelFlow_Vet_Install::prescriptions_table();
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return array();
+		}
+
 		$placeholders = implode( ',', array_fill( 0, count( $pet_ids ), '%d' ) );
-		$params       = array_merge( $pet_ids, array( self::STATUS_ACTIVE ) );
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from install; IN list is %d placeholders.
-		$sql = $wpdb->prepare(
-			"SELECT * FROM {$table} WHERE pet_id IN ({$placeholders}) AND status = %s ORDER BY created_gmt DESC, id DESC",
-			$params
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- EMR `%i`; IN list is %d placeholders.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT * FROM %i WHERE pet_id IN (' . $placeholders . ') AND status = %s ORDER BY created_gmt DESC, id DESC',
+				...array_merge( array( $table ), $pet_ids, array( self::STATUS_ACTIVE ) )
+			),
+			ARRAY_A
 		);
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared
-		$rows = $wpdb->get_results( $sql, ARRAY_A );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
 		return is_array( $rows ) ? $rows : array();
 	}

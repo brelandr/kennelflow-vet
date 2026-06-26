@@ -176,9 +176,9 @@ class KennelFlow_Vet_HL7_Ingest {
 		do_action( 'kennelflow_vet_hl7_lab_imported', $pet_post_id, $parsed, $inserted );
 
 		return array(
-			'inserted'            => $inserted,
-			'skipped'             => $skipped,
-			'medical_record_id'   => $medical_id,
+			'inserted'              => $inserted,
+			'skipped'               => $skipped,
+			'medical_record_id'     => $medical_id,
 			'ltkf_medical_inserted' => $kf_medical_inserted,
 			'ltkf_medical_row_ids'  => $kf_medical_row_ids,
 		);

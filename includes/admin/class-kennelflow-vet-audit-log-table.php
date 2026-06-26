@@ -364,16 +364,18 @@ class KennelFlow_Vet_Audit_Log_Table extends WP_List_Table {
 		if ( empty( $args['total_pages'] ) || $args['total_pages'] <= 1 ) {
 			return;
 		}
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only paging.
-		$paged = isset( $_GET['kennelflow_vet_audit_mb_paged'] ) ? absint( wp_unslash( $_GET['kennelflow_vet_audit_mb_paged'] ) ) : 1;
+
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only meta box paging on post edit screen.
+		$paged   = isset( $_GET['kennelflow_vet_audit_mb_paged'] ) ? absint( wp_unslash( $_GET['kennelflow_vet_audit_mb_paged'] ) ) : 1;
+		$post_id = isset( $_GET['post'] ) ? absint( wp_unslash( $_GET['post'] ) ) : 0;
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 		if ( $paged < 1 ) {
 			$paged = 1;
 		}
-		$post_id = isset( $_GET['post'] ) ? absint( wp_unslash( $_GET['post'] ) ) : 0;
-		$base    = add_query_arg(
+		$base = add_query_arg(
 			array(
-				'post'                    => $post_id,
-				'action'                  => 'edit',
+				'post'                          => $post_id,
+				'action'                        => 'edit',
 				'kennelflow_vet_audit_mb_paged' => '%#%',
 			),
 			admin_url( 'post.php' )

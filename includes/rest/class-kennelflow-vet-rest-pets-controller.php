@@ -116,25 +116,31 @@ class KennelFlow_Vet_REST_Pets_Controller extends WP_REST_Controller {
 
 		$min_search = 2;
 		if ( strlen( $search ) >= $min_search ) {
-			$exclude = array_keys( $items );
+			$exclude        = array_keys( $items );
+			$exclude_lookup = array_fill_keys( $exclude, true );
+			$fetch_limit    = min( 50, $per_page + count( $exclude ) + 5 );
 
 			$q = new WP_Query(
 				array(
 					'post_type'              => $pet_types,
 					'post_status'            => array( 'publish', 'draft', 'pending', 'private' ),
 					's'                      => $search,
-					'posts_per_page'         => $per_page,
+					'posts_per_page'         => $fetch_limit,
 					'orderby'                => 'title',
 					'order'                  => 'ASC',
 					'no_found_rows'          => true,
 					'update_post_meta_cache' => false,
 					'update_post_term_cache' => false,
-					'post__not_in'           => $exclude,
 				)
 			);
 
+			$added_from_search = 0;
+
 			foreach ( $q->posts as $p ) {
 				$pid = (int) $p->ID;
+				if ( isset( $exclude_lookup[ $pid ] ) ) {
+					continue;
+				}
 				if ( ! $this->can_read_pet( $pid ) ) {
 					continue;
 				}
@@ -142,6 +148,10 @@ class KennelFlow_Vet_REST_Pets_Controller extends WP_REST_Controller {
 					'id'    => $pid,
 					'title' => get_the_title( $p ),
 				);
+				++$added_from_search;
+				if ( $added_from_search >= $per_page ) {
+					break;
+				}
 			}
 		}
 

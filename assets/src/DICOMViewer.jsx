@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { RenderingEngine, Enums } from '@cornerstonejs/core';
+import { bootstrapCornerstone3D } from './cornerstone3d-bootstrap.js';
 
 /**
  * @typedef {{ id: number, title: string, url: string }} DicomAttachment
@@ -9,22 +11,33 @@ const TOOL_ZOOM = 'zoom';
 const TOOL_PAN = 'pan';
 const TOOL_WL = 'wl';
 
+const RENDERING_ENGINE_ID = 'kfvet-dicom-rendering-engine';
+
 /**
- * Full-screen modal with Cornerstone canvas and radiology tools.
+ * Build a wadouri imageId for a WordPress attachment URL.
  *
- * @param {{ open: boolean, imageUrl: string | null, title: string, onClose: () => void, i18n: DicomI18n }} props
+ * @param {string} imageUrl Attachment URL.
+ * @return {string}
  */
-function DICOMViewer( { open, imageUrl, title, onClose, i18n } ) {
+function wadouriImageId( imageUrl ) {
+	return 'wadouri:' + imageUrl;
+}
+
+/**
+ * Full-screen modal with Cornerstone3D stack viewport and radiology tools.
+ *
+ * @param {{ open: boolean, imageUrl: string | null, title: string, onClose: () => void, i18n: DicomI18n, workerUrl: string }} props
+ */
+function DICOMViewer( { open, imageUrl, title, onClose, i18n, workerUrl } ) {
 	const wrapRef = useRef( null );
 	const viewportRef = useRef( null );
+	const viewportIdRef = useRef( 'kfvet-dicom-stack-viewport' );
+	const renderingEngineRef = useRef( null );
+	const stackViewportRef = useRef( null );
 	const [ activeTool, setActiveTool ] = useState( TOOL_ZOOM );
 	const [ loading, setLoading ] = useState( false );
 	const [ error, setError ] = useState( null );
 	const dragRef = useRef( { active: false, lastX: 0, lastY: 0 } );
-
-	const getCornerstone = useCallback( () => {
-		return typeof window !== 'undefined' ? window.cornerstone : null;
-	}, [] );
 
 	useEffect( () => {
 		if ( ! open ) {
@@ -44,9 +57,8 @@ function DICOMViewer( { open, imageUrl, title, onClose, i18n } ) {
 			return;
 		}
 
-		const el = viewportRef.current;
-		const cs = getCornerstone();
-		if ( ! el || ! cs ) {
+		const element = viewportRef.current;
+		if ( ! element ) {
 			setError( i18n.loadError || '' );
 			return;
 		}
@@ -55,17 +67,38 @@ function DICOMViewer( { open, imageUrl, title, onClose, i18n } ) {
 		setLoading( true );
 		setError( null );
 
-		const imageId = 'wadouri:' + encodeURIComponent( imageUrl );
+		const viewportId = viewportIdRef.current;
 
-		cs.enable( el );
-
-		cs.loadImage( imageId )
-			.then( ( image ) => {
+		bootstrapCornerstone3D( workerUrl )
+			.then( () => {
 				if ( cancelled ) {
 					return;
 				}
-				cs.displayImage( el, image );
-				setLoading( false );
+
+				let engine = renderingEngineRef.current;
+				if ( ! engine || engine.hasBeenDestroyed ) {
+					engine = new RenderingEngine( RENDERING_ENGINE_ID );
+					renderingEngineRef.current = engine;
+				}
+
+				engine.enableElement( {
+					viewportId,
+					element,
+					type: Enums.ViewportType.STACK,
+				} );
+
+				const viewport = engine.getStackViewport( viewportId );
+				stackViewportRef.current = viewport;
+
+				const imageId = wadouriImageId( imageUrl );
+				return viewport.setStack( [ imageId ] ).then( () => {
+					if ( cancelled ) {
+						return;
+					}
+					viewport.resetCamera();
+					viewport.render();
+					setLoading( false );
+				} );
 			} )
 			.catch( () => {
 				if ( cancelled ) {
@@ -76,39 +109,54 @@ function DICOMViewer( { open, imageUrl, title, onClose, i18n } ) {
 			} );
 
 		const onResize = () => {
-			if ( cancelled || ! viewportRef.current ) {
+			if ( cancelled || ! renderingEngineRef.current || renderingEngineRef.current.hasBeenDestroyed ) {
 				return;
 			}
-			cs.resize( viewportRef.current );
+			renderingEngineRef.current.resize();
 		};
 		window.addEventListener( 'resize', onResize );
 
 		return () => {
 			cancelled = true;
 			window.removeEventListener( 'resize', onResize );
-			try {
-				cs.disable( el );
-			} catch ( e ) {
-				void e;
+			stackViewportRef.current = null;
+			const engine = renderingEngineRef.current;
+			if ( engine && ! engine.hasBeenDestroyed ) {
+				try {
+					engine.disableElement( viewportId );
+				} catch ( e ) {
+					void e;
+				}
 			}
 		};
-	}, [ open, imageUrl, getCornerstone, i18n.loadError ] );
+	}, [ open, imageUrl, workerUrl, i18n.loadError ] );
 
-	const applyViewport = useCallback(
-		( fn ) => {
-			const el = viewportRef.current;
-			const cs = getCornerstone();
-			if ( ! el || ! cs ) {
-				return;
-			}
-			const viewport = cs.getViewport( el );
+	const getViewport = useCallback( () => {
+		return stackViewportRef.current;
+	}, [] );
+
+	const renderViewport = useCallback( () => {
+		const viewport = getViewport();
+		if ( viewport ) {
+			viewport.render();
+		}
+	}, [ getViewport ] );
+
+	const applyZoom = useCallback(
+		( factor ) => {
+			const viewport = getViewport();
 			if ( ! viewport ) {
 				return;
 			}
-			fn( viewport );
-			cs.setViewport( el, viewport );
+			const camera = viewport.getCamera();
+			if ( ! camera.parallelScale ) {
+				return;
+			}
+			camera.parallelScale = Math.min( 10000, Math.max( 0.01, camera.parallelScale / factor ) );
+			viewport.setCamera( camera );
+			renderViewport();
 		},
-		[ getCornerstone ]
+		[ getViewport, renderViewport ]
 	);
 
 	const onWheel = useCallback(
@@ -117,22 +165,17 @@ function DICOMViewer( { open, imageUrl, title, onClose, i18n } ) {
 				return;
 			}
 			e.preventDefault();
-			const delta = e.deltaY;
-			applyViewport( ( v ) => {
-				const factor = delta > 0 ? 0.9 : 1.1;
-				v.scale = Math.min( 40, Math.max( 0.05, ( v.scale || 1 ) * factor ) );
-			} );
+			const factor = e.deltaY > 0 ? 0.9 : 1.1;
+			applyZoom( factor );
 		},
-		[ activeTool, applyViewport ]
+		[ activeTool, applyZoom ]
 	);
 
 	const zoomBy = useCallback(
 		( factor ) => {
-			applyViewport( ( v ) => {
-				v.scale = Math.min( 40, Math.max( 0.05, ( v.scale || 1 ) * factor ) );
-			} );
+			applyZoom( factor );
 		},
-		[ applyViewport ]
+		[ applyZoom ]
 	);
 
 	const onPointerDown = useCallback(
@@ -159,25 +202,34 @@ function DICOMViewer( { open, imageUrl, title, onClose, i18n } ) {
 			dragRef.current.lastX = e.clientX;
 			dragRef.current.lastY = e.clientY;
 
+			const viewport = getViewport();
+			if ( ! viewport ) {
+				return;
+			}
+
 			if ( activeTool === TOOL_PAN ) {
-				applyViewport( ( v ) => {
-					if ( ! v.translation ) {
-						v.translation = { x: 0, y: 0 };
-					}
-					v.translation.x += dx;
-					v.translation.y += dy;
-				} );
+				const camera = viewport.getCamera();
+				if ( camera.position && camera.focalPoint ) {
+					camera.position[ 0 ] += dx;
+					camera.position[ 1 ] += dy;
+					camera.focalPoint[ 0 ] += dx;
+					camera.focalPoint[ 1 ] += dy;
+					viewport.setCamera( camera );
+					renderViewport();
+				}
 			} else if ( activeTool === TOOL_WL ) {
-				applyViewport( ( v ) => {
-					if ( ! v.voi ) {
-						v.voi = { windowWidth: 400, windowCenter: 40 };
-					}
-					v.voi.windowWidth = Math.max( 1, v.voi.windowWidth + dx * 2 );
-					v.voi.windowCenter += dy * 2;
+				const props = viewport.getProperties();
+				const voi = props.voiRange || { lower: -160, upper: 240 };
+				viewport.setProperties( {
+					voiRange: {
+						lower: voi.lower + dy * 2,
+						upper: Math.max( voi.lower + 1, voi.upper + dx * 2 ),
+					},
 				} );
+				renderViewport();
 			}
 		},
-		[ activeTool, applyViewport ]
+		[ activeTool, getViewport, renderViewport ]
 	);
 
 	const onPointerUp = useCallback( ( e ) => {
@@ -255,11 +307,12 @@ function DICOMViewer( { open, imageUrl, title, onClose, i18n } ) {
 /**
  * Pet profile UI: DICOM rows + modal entry.
  *
- * @param {{ config: { attachments?: DicomAttachment[], i18n?: DicomI18n } }} props
+ * @param {{ config: { attachments?: DicomAttachment[], i18n?: DicomI18n, workerUrl?: string } }} props
  */
 export function DICOMViewerApp( { config } ) {
 	const attachments = Array.isArray( config.attachments ) ? config.attachments : [];
 	const i18n = config.i18n || {};
+	const workerUrl = 'string' === typeof config.workerUrl ? config.workerUrl : '';
 
 	const [ modalOpen, setModalOpen ] = useState( false );
 	const [ activeUrl, setActiveUrl ] = useState( null );
@@ -309,6 +362,7 @@ export function DICOMViewerApp( { config } ) {
 				title={ activeTitle }
 				onClose={ closeViewer }
 				i18n={ i18n }
+				workerUrl={ workerUrl }
 			/>
 		</>
 	);

@@ -1,0 +1,13 @@
+{
+	"compilerOptions": {
+		"target": "ES2019",
+		"module": "ESNext",
+		"moduleResolution": "bundler",
+		"jsx": "react-jsx",
+		"strict": true,
+		"skipLibCheck": true,
+		"noEmit": true,
+		"lib": ["ES2019", "DOM", "DOM.Iterable"]
+	},
+	"include": ["assets/src/**/*.ts", "assets/src/**/*.tsx"]
+}

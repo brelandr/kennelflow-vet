@@ -36,6 +36,8 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 			return;
 		}
 
+		KennelFlow_Vet_Admin_EMR::enqueue_confirm_script();
+
 		wp_enqueue_script( 'jquery-ui-autocomplete' );
 
 		$pet_search_deps = array( 'jquery', 'jquery-ui-autocomplete' );
@@ -298,9 +300,13 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 			wp_die( esc_html__( 'Invalid pet.', 'kennelflow-vet' ) );
 		}
 
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Raw payload; importer validates structure.
-		$payload = isset( $_POST['kennelflow_vet_lab_payload'] ) ? wp_unslash( $_POST['kennelflow_vet_lab_payload'] ) : '';
-		$payload = is_string( $payload ) ? $payload : '';
+		// Paste-upload text: normalize UTF-8 only so HL7/CSV delimiters are preserved (sanitize_textarea_field would strip markup-like patterns).
+		$payload_raw = isset( $_POST['kennelflow_vet_lab_payload'] ) ? wp_unslash( $_POST['kennelflow_vet_lab_payload'] ) : '';
+		$payload_raw = is_string( $payload_raw ) ? $payload_raw : '';
+		$payload     = wp_check_invalid_utf8( $payload_raw, true );
+		if ( strlen( $payload ) > 500000 ) {
+			wp_die( esc_html__( 'Import payload is too large.', 'kennelflow-vet' ) );
+		}
 
 		$format = isset( $_POST['kennelflow_vet_lab_format'] ) ? sanitize_key( wp_unslash( $_POST['kennelflow_vet_lab_format'] ) ) : 'generic_csv';
 
@@ -377,7 +383,7 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 			);
 			$redirect = add_query_arg(
 				array(
-					'page'      => self::PAGE_LAB,
+					'page'        => self::PAGE_LAB,
 					'ltkf_mr_err' => '1',
 				),
 				admin_url( 'admin.php' )
@@ -385,7 +391,7 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 		} else {
 			$redirect = add_query_arg(
 				array(
-					'page'        => self::PAGE_LAB,
+					'page'          => self::PAGE_LAB,
 					'ltkf_mr_added' => '1',
 				),
 				admin_url( 'admin.php' )
@@ -475,7 +481,7 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 				<tbody>
 					<?php if ( empty( $rows ) ) : ?>
 						<tr>
-							<td colspan="<?php echo $can_edit ? '7' : '6'; ?>"><?php esc_html_e( 'No vaccination records found.', 'kennelflow-vet' ); ?></td>
+							<td colspan="<?php echo esc_attr( $can_edit ? '7' : '6' ); ?>"><?php esc_html_e( 'No vaccination records found.', 'kennelflow-vet' ); ?></td>
 						</tr>
 					<?php else : ?>
 						<?php
@@ -874,7 +880,7 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 				<tbody>
 					<?php if ( empty( $rows ) ) : ?>
 						<tr>
-							<td colspan="<?php echo $can_edit ? '9' : '8'; ?>"><?php esc_html_e( 'No clinical appointments found.', 'kennelflow-vet' ); ?></td>
+							<td colspan="<?php echo esc_attr( $can_edit ? '9' : '8' ); ?>"><?php esc_html_e( 'No clinical appointments found.', 'kennelflow-vet' ); ?></td>
 						</tr>
 					<?php else : ?>
 						<?php
@@ -933,7 +939,7 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 										<form method="post" action="<?php echo esc_url( admin_url( 'admin.php?page=' . self::PAGE_CLINICAL ) ); ?>" style="display:inline;margin-left:8px;">
 											<?php wp_nonce_field( 'kennelflow_vet_emr_standalone_clinical_save', 'kennelflow_vet_emr_clinical_nonce' ); ?>
 											<input type="hidden" name="kennelflow_vet_emr_standalone_pet" value="<?php echo esc_attr( (string) $petid ); ?>" />
-											<button type="submit" name="kennelflow_vet_clinical_delete" value="<?php echo esc_attr( (string) $rid ); ?>" class="button-link-delete" onclick="return confirm('<?php echo esc_js( __( 'Delete this clinical appointment?', 'kennelflow-vet' ) ); ?>');">
+											<button type="submit" name="kennelflow_vet_clinical_delete" value="<?php echo esc_attr( (string) $rid ); ?>" class="button-link-delete kfv-admin-emr-confirm" data-kfv-confirm-key="deleteClinicalAppointment">
 												<?php esc_html_e( 'Delete', 'kennelflow-vet' ); ?>
 											</button>
 										</form>
@@ -1394,7 +1400,7 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 		$required = ! empty( $extra['required'] ) ? '1' : '0';
 
 		?>
-		<div class="kennelflow-vet-emr-pet-picker" data-allow-all="<?php echo $allow_all ? '1' : '0'; ?>" data-required="<?php echo esc_attr( $required ); ?>">
+		<div class="kennelflow-vet-emr-pet-picker" data-allow-all="<?php echo esc_attr( $allow_all ? '1' : '0' ); ?>" data-required="<?php echo esc_attr( $required ); ?>">
 			<input type="hidden" name="<?php echo esc_attr( $name ); ?>" class="kennelflow-vet-emr-pet-id" value="<?php echo esc_attr( $hidden_val ); ?>" />
 			<input
 				type="search"

@@ -154,7 +154,7 @@ class KennelFlow_Vet_Admin_DICOM {
 	}
 
 	/**
-	 * Cornerstone (CDN) + viewer bundle on kf_pet edit screens.
+	 * DICOM viewer bundle on kf_pet edit screens.
 	 *
 	 * @param string $hook_suffix Current admin screen.
 	 * @return void
@@ -176,70 +176,16 @@ class KennelFlow_Vet_Admin_DICOM {
 		global $post;
 		$pet_id = ( $post && isset( $post->ID ) ) ? absint( $post->ID ) : 0;
 
-		$cornerstone_ver  = '2.6.1';
-		$dicom_parser_ver = '1.8.21';
-		$wado_ver         = '4.2.1';
-
-		$vendor_dir  = KENNELFLOW_VET_PLUGIN_DIR . 'assets/vendor/cornerstone/';
-		$core_path   = $vendor_dir . 'cornerstone.min.js';
-		$dp_path     = $vendor_dir . 'dicomParser.min.js';
-		$wado_path   = $vendor_dir . 'cornerstoneWADOImageLoader.bundle.min.js';
-		$vendor_base = KENNELFLOW_VET_PLUGIN_URL . 'assets/vendor/cornerstone/';
-
-		if ( ! is_readable( $core_path ) || ! is_readable( $dp_path ) || ! is_readable( $wado_path ) ) {
+		$bundle      = KENNELFLOW_VET_PLUGIN_DIR . 'assets/dist/dicom-viewer.js';
+		$worker_path = KENNELFLOW_VET_PLUGIN_DIR . 'assets/dist/kennelflow-vet-decode-worker.js';
+		$css         = KENNELFLOW_VET_PLUGIN_DIR . 'assets/dist/dicom-viewer.css';
+		if ( ! is_readable( $bundle ) || ! is_readable( $worker_path ) ) {
 			add_action(
 				'admin_notices',
 				static function () {
 					printf(
-						'<div class="notice notice-warning"><p>%s</p></div>',
-						esc_html__( 'DICOM viewer libraries are missing. From the kennelflow-vet plugin folder run: npm install && npm run vendor:cornerstone', 'kennelflow-vet' )
-					);
-				}
-			);
-			return;
-		}
-
-		wp_register_script(
-			'kennelflow-vet-cornerstone-core',
-			$vendor_base . 'cornerstone.min.js',
-			array(),
-			$cornerstone_ver,
-			true
-		);
-
-		wp_register_script(
-			'kennelflow-vet-dicom-parser',
-			$vendor_base . 'dicomParser.min.js',
-			array(),
-			$dicom_parser_ver,
-			true
-		);
-
-		wp_register_script(
-			'kennelflow-vet-cornerstone-wado',
-			$vendor_base . 'cornerstoneWADOImageLoader.bundle.min.js',
-			array( 'kennelflow-vet-cornerstone-core', 'kennelflow-vet-dicom-parser' ),
-			$wado_ver,
-			true
-		);
-
-		wp_register_script(
-			'kennelflow-vet-cornerstone-wado-init',
-			KENNELFLOW_VET_PLUGIN_URL . 'assets/js/kennelflow-vet-cornerstone-wado-init.js',
-			array( 'kennelflow-vet-cornerstone-wado' ),
-			KENNELFLOW_VET_VERSION,
-			true
-		);
-
-		$bundle = KENNELFLOW_VET_PLUGIN_DIR . 'assets/dist/dicom-viewer.js';
-		$css    = KENNELFLOW_VET_PLUGIN_DIR . 'assets/dist/dicom-viewer.css';
-		if ( ! is_readable( $bundle ) ) {
-			add_action(
-				'admin_notices',
-				static function () {
-					printf(
-						'<div class="notice notice-warning"><p>%s</p></div>',
-						esc_html__( 'DICOM viewer assets are missing. From the kennelflow-vet plugin folder run: npm install && npm run build', 'kennelflow-vet' )
+						'<div class="notice notice-warning is-dismissible"><p>%s</p></div>',
+						esc_html__( 'DICOM viewer assets are missing. From the kennelflow-vet plugin folder run: npm ci && npm run build', 'kennelflow-vet' )
 					);
 				}
 			);
@@ -251,7 +197,7 @@ class KennelFlow_Vet_Admin_DICOM {
 		wp_register_script(
 			self::SCRIPT_HANDLE,
 			KENNELFLOW_VET_PLUGIN_URL . 'assets/dist/dicom-viewer.js',
-			array( 'kennelflow-vet-cornerstone-wado-init' ),
+			array(),
 			KENNELFLOW_VET_VERSION,
 			true
 		);
@@ -262,6 +208,7 @@ class KennelFlow_Vet_Admin_DICOM {
 			array(
 				'petId'       => $pet_id,
 				'attachments' => $attachments,
+				'workerUrl'   => esc_url_raw( KENNELFLOW_VET_PLUGIN_URL . 'assets/dist/kennelflow-vet-decode-worker.js' ),
 				'restNonce'   => wp_create_nonce( 'wp_rest' ),
 				'i18n'        => array(
 					'viewXRay'    => __( 'View X-Ray', 'kennelflow-vet' ),

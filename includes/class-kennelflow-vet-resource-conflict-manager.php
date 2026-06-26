@@ -122,7 +122,7 @@ class KennelFlow_Vet_Resource_Conflict_Manager {
 		// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Small bounded query for one pet.
 		$q = new WP_Query(
 			array(
-				'post_type'              => 'kennelflow_vet_booking',
+				'post_type'              => kennelflow_vet_get_booking_post_type(),
 				'post_status'            => 'publish',
 				'posts_per_page'         => 100,
 				'no_found_rows'          => true,
@@ -187,28 +187,34 @@ class KennelFlow_Vet_Resource_Conflict_Manager {
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::clinical_appointments_table();
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return false;
+		}
 
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Table from install.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- EMR `%i`.
 		if ( $exclude_id > 0 ) {
-			$sql = $wpdb->prepare(
-				"SELECT COUNT(*) FROM {$table} WHERE provider_user_id IS NOT NULL AND provider_user_id = %d AND status NOT IN ( 'cancelled' ) AND start_gmt < %s AND %s < end_gmt AND id != %d",
-				$provider_user_id,
-				$end_gmt,
-				$start_gmt,
-				$exclude_id
+			$n = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					'SELECT COUNT(*) FROM %i WHERE provider_user_id IS NOT NULL AND provider_user_id = %d AND status NOT IN ( \'cancelled\' ) AND start_gmt < %s AND %s < end_gmt AND id != %d',
+					$table,
+					$provider_user_id,
+					$end_gmt,
+					$start_gmt,
+					$exclude_id
+				)
 			);
 		} else {
-			$sql = $wpdb->prepare(
-				"SELECT COUNT(*) FROM {$table} WHERE provider_user_id IS NOT NULL AND provider_user_id = %d AND status NOT IN ( 'cancelled' ) AND start_gmt < %s AND %s < end_gmt",
-				$provider_user_id,
-				$end_gmt,
-				$start_gmt
+			$n = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					'SELECT COUNT(*) FROM %i WHERE provider_user_id IS NOT NULL AND provider_user_id = %d AND status NOT IN ( \'cancelled\' ) AND start_gmt < %s AND %s < end_gmt',
+					$table,
+					$provider_user_id,
+					$end_gmt,
+					$start_gmt
+				)
 			);
 		}
-		// phpcs:enable
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
-		$n = (int) $wpdb->get_var( $sql );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
 		return $n > 0;
 	}
@@ -231,28 +237,34 @@ class KennelFlow_Vet_Resource_Conflict_Manager {
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::clinical_appointments_table();
+		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
+			return false;
+		}
 
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Table from install.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- EMR `%i`.
 		if ( $exclude_id > 0 ) {
-			$sql = $wpdb->prepare(
-				"SELECT COUNT(*) FROM {$table} WHERE exam_room_id IS NOT NULL AND exam_room_id = %d AND status NOT IN ( 'cancelled' ) AND start_gmt < %s AND %s < end_gmt AND id != %d",
-				$exam_room_id,
-				$end_gmt,
-				$start_gmt,
-				$exclude_id
+			$n = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					'SELECT COUNT(*) FROM %i WHERE exam_room_id IS NOT NULL AND exam_room_id = %d AND status NOT IN ( \'cancelled\' ) AND start_gmt < %s AND %s < end_gmt AND id != %d',
+					$table,
+					$exam_room_id,
+					$end_gmt,
+					$start_gmt,
+					$exclude_id
+				)
 			);
 		} else {
-			$sql = $wpdb->prepare(
-				"SELECT COUNT(*) FROM {$table} WHERE exam_room_id IS NOT NULL AND exam_room_id = %d AND status NOT IN ( 'cancelled' ) AND start_gmt < %s AND %s < end_gmt",
-				$exam_room_id,
-				$end_gmt,
-				$start_gmt
+			$n = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					'SELECT COUNT(*) FROM %i WHERE exam_room_id IS NOT NULL AND exam_room_id = %d AND status NOT IN ( \'cancelled\' ) AND start_gmt < %s AND %s < end_gmt',
+					$table,
+					$exam_room_id,
+					$end_gmt,
+					$start_gmt
+				)
 			);
 		}
-		// phpcs:enable
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
-		$n = (int) $wpdb->get_var( $sql );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
 		return $n > 0;
 	}
