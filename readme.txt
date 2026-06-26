@@ -18,6 +18,13 @@ Primary development and listings use the WordPress.org profile **[@brelandr](htt
 
 **Human-readable JavaScript/CSS source (Guideline 4):** Every release includes the unminified sources under **assets/src/** (see **assets/src/README.txt** for the dist-to-source map). Built files under **assets/dist/** are generated via **npm run build** (esbuild + Vite). The DICOM viewer bundles **Cornerstone3D** into **assets/dist/dicom-viewer.js**. Public source: https://github.com/brelandr/kennelflow-vet — see Developer notes for rebuild steps.
 
+== Try It Live - Preview This Plugin Instantly ==
+
+Preview KennelFlow Vet in WordPress Playground: the blueprint installs **KennelFlow Core** and **KennelFlow Vet** from WordPress.org, seeds demo pets and an owner portal, adds a **Book a Vet Visit** page with `[kennelflow_vet_booking]`, and opens the **Vet calendar** in wp-admin. Log in as **admin** / **password** (demo owner: **demoowner** / **password**).
+
+[Preview on WordPress Playground](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/brelandr/kennelflow-vet/main/blueprint.json)
+
+The blueprint ships as `blueprint.json` and `assets/blueprints/blueprint.json`. WordPress.org also serves a copy from plugin SVN for directory live preview.
 
 == Installation ==
 
