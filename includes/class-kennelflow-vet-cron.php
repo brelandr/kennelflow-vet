@@ -14,9 +14,7 @@ class KennelFlow_Vet_Cron {
 
 	const PENDING_TTL_SECONDS = 1800;
 
-	const CRON_HOOK = 'kennelflow_vet_cron_expire_pending';
-
-	const CRON_HOOK_VACC = 'kennelflow_vet_cron_vaccination_due';
+	const CRON_HOOK = 'kfvet_cron_expire_pending';
 
 	/**
 	 * Register schedules and hooks.
@@ -26,7 +24,6 @@ class KennelFlow_Vet_Cron {
 	public static function init() {
 		add_filter( 'cron_schedules', array( __CLASS__, 'add_schedule' ) );
 		add_action( self::CRON_HOOK, array( __CLASS__, 'expire_stale_pending_bookings' ) );
-		add_action( self::CRON_HOOK_VACC, array( 'KennelFlow_Vet_Vaccination_Due_Reminders', 'send_due_digest' ) );
 	}
 
 	/**
@@ -36,8 +33,8 @@ class KennelFlow_Vet_Cron {
 	 * @return array
 	 */
 	public static function add_schedule( $schedules ) {
-		if ( ! isset( $schedules['kennelflow_vet_15min'] ) ) {
-			$schedules['kennelflow_vet_15min'] = array(
+		if ( ! isset( $schedules['kfvet_15min'] ) ) {
+			$schedules['kfvet_15min'] = array(
 				'interval' => 15 * MINUTE_IN_SECONDS,
 				'display'  => __( 'Every 15 minutes', 'kennelflow-vet' ),
 			);
@@ -52,10 +49,7 @@ class KennelFlow_Vet_Cron {
 	 */
 	public static function maybe_schedule() {
 		if ( ! wp_next_scheduled( self::CRON_HOOK ) ) {
-			wp_schedule_event( time() + 120, 'kennelflow_vet_15min', self::CRON_HOOK );
-		}
-		if ( ! wp_next_scheduled( self::CRON_HOOK_VACC ) ) {
-			wp_schedule_event( time() + 600, 'daily', self::CRON_HOOK_VACC );
+			wp_schedule_event( time() + 120, 'kfvet_15min', self::CRON_HOOK );
 		}
 	}
 
@@ -69,10 +63,8 @@ class KennelFlow_Vet_Cron {
 		if ( $ts ) {
 			wp_unschedule_event( $ts, self::CRON_HOOK );
 		}
-		$ts2 = wp_next_scheduled( self::CRON_HOOK_VACC );
-		if ( $ts2 ) {
-			wp_unschedule_event( $ts2, self::CRON_HOOK_VACC );
-		}
+
+		wp_clear_scheduled_hook( 'kfvet_cron_vaccination_due' );
 	}
 
 	/**

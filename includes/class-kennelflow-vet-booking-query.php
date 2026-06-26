@@ -26,7 +26,21 @@ class KennelFlow_Vet_Booking_Query {
 			return array();
 		}
 
-		global $wpdb;
+		$meta_query = array(
+			'relation' => 'AND',
+			array(
+				'key'     => KennelFlow_Vet_Post_Meta::BOOKING_START_GMT,
+				'value'   => $range_end_gmt,
+				'compare' => '<',
+				'type'    => 'DATETIME',
+			),
+			array(
+				'key'     => KennelFlow_Vet_Post_Meta::BOOKING_END_GMT,
+				'value'   => $range_start_gmt,
+				'compare' => '>',
+				'type'    => 'DATETIME',
+			),
+		);
 
 		$location_term_id = null !== $location_term_id ? absint( $location_term_id ) : 0;
 
@@ -77,13 +91,27 @@ class KennelFlow_Vet_Booking_Query {
 			);
 		}
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
-		$ids = $wpdb->get_col( $query );
+		// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Booking overlap predicates; CPT-backed.
+		$q = new WP_Query(
+			array(
+				'post_type'              => 'kfvet_booking',
+				'post_status'            => array( 'publish', 'pending', 'draft', 'private' ),
+				'fields'                 => 'ids',
+				'posts_per_page'         => -1,
+				'no_found_rows'          => true,
+				'ignore_sticky_posts'    => true,
+				'update_post_meta_cache' => false,
+				'update_post_term_cache' => false,
+				'meta_query'             => $meta_query,
+				'suppress_filters'       => false,
+			)
+		);
+		// phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 
-		if ( ! is_array( $ids ) ) {
+		if ( ! is_array( $q->posts ) ) {
 			return array();
 		}
 
-		return array_map( 'absint', $ids );
+		return array_map( 'absint', $q->posts );
 	}
 }

@@ -4,9 +4,9 @@
  *
  * When {@see KennelFlow_Vet_Pet_Types::admin_clinical_parent_slug()} is `kennelflow-hub` (or any
  * parent other than `edit.php?post_type=kf_pet`), links such as
- * `admin.php?post_type=kf_pet&page=kennelflow-vet-patient-history` or
- * `edit.php?post_type=kf_pet&page=kennelflow-vet-patient-history` are invalid and WordPress
- * shows “Cannot load …”. The canonical form is `admin.php?page=kennelflow-vet-patient-history&pet_id=…`.
+ * `admin.php?post_type=kf_pet&page=kfvet-patient-history` or
+ * `edit.php?post_type=kf_pet&page=kfvet-patient-history` are invalid and WordPress
+ * shows “Cannot load …”. The canonical form is `admin.php?page=kfvet-patient-history&pet_id=…`.
  *
  * @package KennelFlow_Vet
  */
@@ -47,7 +47,7 @@ class KennelFlow_Vet_Admin_Legacy_Urls {
 		$pt   = sanitize_key( wp_unslash( $_GET['post_type'] ) );
 		$page = sanitize_key( wp_unslash( $_GET['page'] ) );
 
-		if ( ! function_exists( 'ltkf_get_pet_post_type' ) || ltkf_get_pet_post_type() !== $pt ) {
+		if ( KennelFlow_Vet_Pet_Types::primary_pet_post_type() !== $pt ) {
 			return;
 		}
 		if ( ! in_array( $page, self::emr_page_slugs(), true ) ) {
@@ -87,11 +87,11 @@ class KennelFlow_Vet_Admin_Legacy_Urls {
 	 */
 	protected static function emr_page_slugs() {
 		return array(
-			'kennelflow-vet-emr-vaccinations',
-			'kennelflow-vet-emr-soap',
-			'kennelflow-vet-emr-clinical',
-			'kennelflow-vet-patient-history',
-			'kennelflow-vet-emr-lab-import',
+			'kfvet-emr-vaccinations',
+			'kfvet-emr-soap',
+			'kfvet-emr-clinical',
+			'kfvet-patient-history',
+			'kfvet-emr-lab-import',
 		);
 	}
 }

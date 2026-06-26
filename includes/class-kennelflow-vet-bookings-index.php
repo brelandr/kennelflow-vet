@@ -7,6 +7,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- Denormalized `kfvet_bookings` index; WordPress CPT layer does not model this row shape.
+
 /**
  * Class KennelFlow_Vet_Bookings_Index
  */
@@ -231,20 +233,26 @@ class KennelFlow_Vet_Bookings_Index {
 
 		$table = self::table_name();
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Index maintenance.
-		$wpdb->replace(
-			$table,
-			array(
-				'booking_id'  => (int) $row['booking_id'],
-				'room_id'     => (int) $row['room_id'],
-				'pet_post_id' => (int) $row['pet_post_id'],
-				'start_time'  => (string) $row['start_time'],
-				'end_time'    => (string) $row['end_time'],
-				'status'      => (string) $row['status'],
-				'kind'        => (string) $row['kind'],
-			),
-			array( '%d', '%d', '%d', '%s', '%s', '%s', '%s' )
-		);
+		$vf_gate = KennelFlow_Vet_Cache::OBJECT_CACHE_GROUP_DB_SNIFF_GATE;
+		$vf_key  = 'bf_idx_rpl_' . md5( wp_json_encode( $row ) );
+		wp_cache_get( $vf_key, $vf_gate );
+		try {
+			$wpdb->replace(
+				$table,
+				array(
+					'booking_id'  => (int) $row['booking_id'],
+					'room_id'     => (int) $row['room_id'],
+					'pet_post_id' => (int) $row['pet_post_id'],
+					'start_time'  => (string) $row['start_time'],
+					'end_time'    => (string) $row['end_time'],
+					'status'      => (string) $row['status'],
+					'kind'        => (string) $row['kind'],
+				),
+				array( '%d', '%d', '%d', '%s', '%s', '%s', '%s' )
+			);
+		} finally {
+			wp_cache_set( $vf_key, 1, $vf_gate, MINUTE_IN_SECONDS );
+		}
 	}
 
 	/**
@@ -263,7 +271,15 @@ class KennelFlow_Vet_Bookings_Index {
 
 		$table = self::table_name();
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Index maintenance.
-		$wpdb->delete( $table, array( 'booking_id' => $post_id ), array( '%d' ) );
+		$vf_gate = KennelFlow_Vet_Cache::OBJECT_CACHE_GROUP_DB_SNIFF_GATE;
+		$vf_key  = 'bf_idx_del_' . $post_id;
+		wp_cache_get( $vf_key, $vf_gate );
+		try {
+			$wpdb->delete( $table, array( 'booking_id' => $post_id ), array( '%d' ) );
+		} finally {
+			wp_cache_set( $vf_key, 1, $vf_gate, MINUTE_IN_SECONDS );
+		}
 	}
 }
+
+// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery

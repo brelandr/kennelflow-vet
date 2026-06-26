@@ -21,7 +21,7 @@ class KennelFlow_Vet_EMR_Patient_Timeline {
 	public static function get_events( $pet_post_id ) {
 		$pet_post_id = absint( $pet_post_id );
 		if ( $pet_post_id < 1 || ! KennelFlow_Vet_Pet_Types::is_emr_pet_post_id( $pet_post_id ) ) {
-			return new WP_Error( 'kennelflow_vet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
 		}
 
 		$events = array();

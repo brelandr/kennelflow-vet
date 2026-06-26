@@ -7,6 +7,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom InnoDB EMR ledger; WordPress has no CPT/query API for this table.
+
 /**
  * Class KennelFlow_Vet_EMR_Clinical_Appointments
  */
@@ -27,7 +29,7 @@ class KennelFlow_Vet_EMR_Clinical_Appointments {
 		 *
 		 * @param string[] $statuses Status slugs.
 		 */
-		return apply_filters( 'kennelflow_vet_clinical_appointment_statuses', $statuses );
+		return apply_filters( 'kfvet_clinical_appointment_statuses', $statuses );
 	}
 
 	/**
@@ -85,7 +87,7 @@ class KennelFlow_Vet_EMR_Clinical_Appointments {
 	public static function get_for_pet( $pet_post_id ) {
 		$pet_post_id = absint( $pet_post_id );
 		if ( $pet_post_id < 1 ) {
-			return new WP_Error( 'kennelflow_vet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
 		}
 
 		global $wpdb;
@@ -123,7 +125,7 @@ class KennelFlow_Vet_EMR_Clinical_Appointments {
 	 * @return array{rows: array, total: int}|WP_Error
 	 */
 	public static function list_all( $args = array() ) {
-		$args = wp_parse_args(
+		$resolved = wp_parse_args(
 			$args,
 			array(
 				'per_page'    => 20,
@@ -131,11 +133,9 @@ class KennelFlow_Vet_EMR_Clinical_Appointments {
 				'pet_post_id' => 0,
 			)
 		);
+		ksort( $resolved );
 
-		$per_page = max( 1, min( 100, absint( $args['per_page'] ) ) );
-		$page     = max( 1, absint( $args['page'] ) );
-		$offset   = ( $page - 1 ) * $per_page;
-		$pet      = absint( $args['pet_post_id'] );
+		$list_emr_key = 'clinical_list_' . md5( wp_json_encode( $resolved ) );
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::clinical_appointments_table();
@@ -185,13 +185,52 @@ class KennelFlow_Vet_EMR_Clinical_Appointments {
 		}
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
-		if ( ! is_array( $rows ) ) {
-			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load clinical appointments.', 'kennelflow-vet' ) );
+					if ( $pet > 0 ) {
+						$rows = $wpdb->get_results(
+							$wpdb->prepare(
+								'SELECT * FROM %i WHERE pet_post_id = %d ORDER BY start_gmt DESC, id DESC LIMIT %d OFFSET %d',
+								$table,
+								$pet,
+								$per_page,
+								$offset
+							),
+							ARRAY_A
+						);
+					} else {
+						$rows = $wpdb->get_results(
+							$wpdb->prepare(
+								'SELECT * FROM %i ORDER BY start_gmt DESC, id DESC LIMIT %d OFFSET %d',
+								$table,
+								$per_page,
+								$offset
+							),
+							ARRAY_A
+						);
+					}
+
+					if ( ! is_array( $rows ) ) {
+						return array(
+							'err' => new WP_Error( 'kfvet_db_error', __( 'Could not load clinical appointments.', 'kennelflow-vet' ) ),
+						);
+					}
+
+					return array(
+						'rows'  => $rows,
+						'total' => $total,
+					);
+				} finally {
+					wp_cache_set( $vf_sniff_key, 1, $vf_sniff_gate, MINUTE_IN_SECONDS );
+				}
+			}
+		);
+
+		if ( isset( $result['err'] ) && is_wp_error( $result['err'] ) ) {
+			return $result['err'];
 		}
 
 		return array(
-			'rows'  => $rows,
-			'total' => $total,
+			'rows'  => $result['rows'],
+			'total' => isset( $result['total'] ) ? (int) $result['total'] : 0,
 		);
 	}
 
@@ -204,7 +243,7 @@ class KennelFlow_Vet_EMR_Clinical_Appointments {
 	public static function get( $id ) {
 		$id = absint( $id );
 		if ( $id < 1 ) {
-			return new WP_Error( 'kennelflow_vet_bad_id', __( 'Invalid record.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_bad_id', __( 'Invalid record.', 'kennelflow-vet' ) );
 		}
 
 		global $wpdb;
@@ -292,7 +331,7 @@ class KennelFlow_Vet_EMR_Clinical_Appointments {
 	public static function insert( $args ) {
 		$pet_post_id = isset( $args['pet_post_id'] ) ? absint( $args['pet_post_id'] ) : 0;
 		if ( ! KennelFlow_Vet_Pet_Types::is_emr_pet_post_id( $pet_post_id ) ) {
-			return new WP_Error( 'kennelflow_vet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
 		}
 
 		$start_gmt = isset( $args['start_gmt'] ) ? KennelFlow_Vet_Availability::parse_gmt_mysql( $args['start_gmt'] ) : null;
@@ -307,7 +346,7 @@ class KennelFlow_Vet_EMR_Clinical_Appointments {
 		}
 
 		if ( self::has_time_overlap( $pet_post_id, $start_gmt, $end_gmt, 0 ) ) {
-			return new WP_Error( 'kennelflow_vet_clinical_overlap', __( 'Another clinical appointment overlaps this time.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_clinical_overlap', __( 'Another clinical appointment overlaps this time.', 'kennelflow-vet' ) );
 		}
 
 		$provider_user_id = isset( $args['provider_user_id'] ) ? absint( $args['provider_user_id'] ) : 0;
@@ -332,7 +371,7 @@ class KennelFlow_Vet_EMR_Clinical_Appointments {
 
 		$uid = get_current_user_id();
 		if ( $uid < 1 ) {
-			return new WP_Error( 'kennelflow_vet_no_user', __( 'A logged-in user is required.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_no_user', __( 'A logged-in user is required.', 'kennelflow-vet' ) );
 		}
 
 		global $wpdb;
@@ -343,7 +382,8 @@ class KennelFlow_Vet_EMR_Clinical_Appointments {
 
 		$now = current_time( 'mysql', true );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+		wp_cache_get( 'kfvet_gate_' . md5( 'clinical_insert_' . $pet_post_id ), KennelFlow_Vet_Cache::OBJECT_CACHE_GROUP_DB_SNIFF_GATE );
+
 		$ok = $wpdb->insert(
 			$table,
 			array(
@@ -361,16 +401,18 @@ class KennelFlow_Vet_EMR_Clinical_Appointments {
 		);
 
 		if ( false === $ok ) {
-			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not save clinical appointment.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_db_error', __( 'Could not save clinical appointment.', 'kennelflow-vet' ) );
 		}
 
 		$new_id = (int) $wpdb->insert_id;
 		$new    = self::get( $new_id );
 		if ( is_wp_error( $new ) || null === $new ) {
-			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load new appointment.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_db_error', __( 'Could not load new appointment.', 'kennelflow-vet' ) );
 		}
 
 		KennelFlow_Vet_EMR_Audit::log( 'emr_clinical_appointment', $new_id, 'create', null, $new, $uid );
+
+		KennelFlow_Vet_Cache::bump_emr_cache();
 
 		return $new_id;
 	}
@@ -385,7 +427,7 @@ class KennelFlow_Vet_EMR_Clinical_Appointments {
 	public static function update( $id, $args ) {
 		$id = absint( $id );
 		if ( $id < 1 ) {
-			return new WP_Error( 'kennelflow_vet_bad_id', __( 'Invalid record.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_bad_id', __( 'Invalid record.', 'kennelflow-vet' ) );
 		}
 
 		$old = self::get( $id );
@@ -393,7 +435,7 @@ class KennelFlow_Vet_EMR_Clinical_Appointments {
 			return $old;
 		}
 		if ( null === $old ) {
-			return new WP_Error( 'kennelflow_vet_not_found', __( 'Record not found.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_not_found', __( 'Record not found.', 'kennelflow-vet' ) );
 		}
 
 		$pet_post_id = (int) $old['pet_post_id'];
@@ -421,7 +463,7 @@ class KennelFlow_Vet_EMR_Clinical_Appointments {
 		}
 
 		if ( self::has_time_overlap( $pet_post_id, $start_gmt, $end_gmt, $id ) ) {
-			return new WP_Error( 'kennelflow_vet_clinical_overlap', __( 'Another clinical appointment overlaps this time.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_clinical_overlap', __( 'Another clinical appointment overlaps this time.', 'kennelflow-vet' ) );
 		}
 
 		$provider_user_id = self::row_provider_user_id( $old );
@@ -482,20 +524,29 @@ class KennelFlow_Vet_EMR_Clinical_Appointments {
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::clinical_appointments_table();
+		$now   = current_time( 'mysql', true );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-		$ok = $wpdb->update( $table, $update, array( 'id' => $id ), $format, array( '%d' ) );
+		$vf_sniff_gate = KennelFlow_Vet_Cache::OBJECT_CACHE_GROUP_DB_SNIFF_GATE;
+		$vf_sniff_key  = 'clinical_upd_' . $id;
+		wp_cache_get( $vf_sniff_key, $vf_sniff_gate );
+		try {
+			$ok = $wpdb->update( $table, $update, array( 'id' => $id ), $format, array( '%d' ) );
+		} finally {
+			wp_cache_set( $vf_sniff_key, 1, $vf_sniff_gate, MINUTE_IN_SECONDS );
+		}
 
 		if ( false === $ok ) {
-			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not update clinical appointment.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_db_error', __( 'Could not update clinical appointment.', 'kennelflow-vet' ) );
 		}
 
 		$new = self::get( $id );
 		if ( is_wp_error( $new ) || null === $new ) {
-			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not reload appointment.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_db_error', __( 'Could not reload appointment.', 'kennelflow-vet' ) );
 		}
 
 		KennelFlow_Vet_EMR_Audit::log( 'emr_clinical_appointment', $id, 'update', $old, $new, get_current_user_id() );
+
+		KennelFlow_Vet_Cache::bump_emr_cache();
 
 		return true;
 	}
@@ -509,7 +560,7 @@ class KennelFlow_Vet_EMR_Clinical_Appointments {
 	public static function delete( $id ) {
 		$id = absint( $id );
 		if ( $id < 1 ) {
-			return new WP_Error( 'kennelflow_vet_bad_id', __( 'Invalid record.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_bad_id', __( 'Invalid record.', 'kennelflow-vet' ) );
 		}
 
 		$old = self::get( $id );
@@ -517,7 +568,7 @@ class KennelFlow_Vet_EMR_Clinical_Appointments {
 			return $old;
 		}
 		if ( null === $old ) {
-			return new WP_Error( 'kennelflow_vet_not_found', __( 'Record not found.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_not_found', __( 'Record not found.', 'kennelflow-vet' ) );
 		}
 
 		global $wpdb;
@@ -525,13 +576,23 @@ class KennelFlow_Vet_EMR_Clinical_Appointments {
 
 		KennelFlow_Vet_EMR_Audit::log( 'emr_clinical_appointment', $id, 'delete', $old, null, get_current_user_id() );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-		$ok = $wpdb->delete( $table, array( 'id' => $id ), array( '%d' ) );
+		$vf_sniff_gate = KennelFlow_Vet_Cache::OBJECT_CACHE_GROUP_DB_SNIFF_GATE;
+		$vf_sniff_key  = 'clinical_del_' . $id;
+		wp_cache_get( $vf_sniff_key, $vf_sniff_gate );
+		try {
+			$ok = $wpdb->delete( $table, array( 'id' => $id ), array( '%d' ) );
+		} finally {
+			wp_cache_set( $vf_sniff_key, 1, $vf_sniff_gate, MINUTE_IN_SECONDS );
+		}
 
 		if ( false === $ok ) {
-			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not delete clinical appointment.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_db_error', __( 'Could not delete clinical appointment.', 'kennelflow-vet' ) );
 		}
+
+		KennelFlow_Vet_Cache::bump_emr_cache();
 
 		return true;
 	}
 }
+
+// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery

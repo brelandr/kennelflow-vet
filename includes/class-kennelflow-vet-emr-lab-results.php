@@ -7,6 +7,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom InnoDB EMR ledger; WordPress has no CPT/query API for this table.
+
 /**
  * Class KennelFlow_Vet_EMR_Lab_Results
  */
@@ -21,7 +23,7 @@ class KennelFlow_Vet_EMR_Lab_Results {
 	public static function get( $id ) {
 		$id = absint( $id );
 		if ( $id < 1 ) {
-			return new WP_Error( 'kennelflow_vet_bad_id', __( 'Invalid record.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_bad_id', __( 'Invalid record.', 'kennelflow-vet' ) );
 		}
 
 		global $wpdb;
@@ -56,8 +58,8 @@ class KennelFlow_Vet_EMR_Lab_Results {
 	 */
 	public static function insert( $args ) {
 		$pet_post_id = isset( $args['pet_post_id'] ) ? absint( $args['pet_post_id'] ) : 0;
-		if ( $pet_post_id < 1 || 'kf_pet' !== get_post_type( $pet_post_id ) ) {
-			return new WP_Error( 'kennelflow_vet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
+		if ( $pet_post_id < 1 || 'kfvet_pet' !== get_post_type( $pet_post_id ) ) {
+			return new WP_Error( 'kfvet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
 		}
 
 		$format_slug = isset( $args['format_slug'] ) ? sanitize_key( (string) $args['format_slug'] ) : 'manual';
@@ -67,7 +69,7 @@ class KennelFlow_Vet_EMR_Lab_Results {
 
 		$analyte_name = isset( $args['analyte_name'] ) ? sanitize_text_field( (string) $args['analyte_name'] ) : '';
 		if ( '' === $analyte_name ) {
-			return new WP_Error( 'kennelflow_vet_lab_bad_name', __( 'Analyte name is required.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_lab_bad_name', __( 'Analyte name is required.', 'kennelflow-vet' ) );
 		}
 
 		$analyte_code = isset( $args['analyte_code'] ) ? sanitize_text_field( (string) $args['analyte_code'] ) : '';
@@ -98,7 +100,7 @@ class KennelFlow_Vet_EMR_Lab_Results {
 			$uid = absint( $args['created_by'] );
 		}
 		if ( $uid < 1 ) {
-			return new WP_Error( 'kennelflow_vet_no_user', __( 'A logged-in user is required.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_no_user', __( 'A logged-in user is required.', 'kennelflow-vet' ) );
 		}
 
 		global $wpdb;
@@ -109,7 +111,8 @@ class KennelFlow_Vet_EMR_Lab_Results {
 
 		$now = current_time( 'mysql', true );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+		wp_cache_get( 'kfvet_gate_' . md5( 'lab_insert_' . $pet_post_id ), KennelFlow_Vet_Cache::OBJECT_CACHE_GROUP_DB_SNIFF_GATE );
+
 		$ok = $wpdb->insert(
 			$table,
 			array(
@@ -131,8 +134,10 @@ class KennelFlow_Vet_EMR_Lab_Results {
 		);
 
 		if ( false === $ok ) {
-			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not save lab result.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_db_error', __( 'Could not save lab result.', 'kennelflow-vet' ) );
 		}
+
+		KennelFlow_Vet_Cache::bump_emr_cache();
 
 		return (int) $wpdb->insert_id;
 	}
@@ -148,7 +153,7 @@ class KennelFlow_Vet_EMR_Lab_Results {
 		$pet_post_id = absint( $pet_post_id );
 		$limit       = max( 1, min( 500, absint( $limit ) ) );
 		if ( $pet_post_id < 1 ) {
-			return new WP_Error( 'kennelflow_vet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
 		}
 
 		global $wpdb;
@@ -176,3 +181,5 @@ class KennelFlow_Vet_EMR_Lab_Results {
 		return $rows;
 	}
 }
+
+// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery

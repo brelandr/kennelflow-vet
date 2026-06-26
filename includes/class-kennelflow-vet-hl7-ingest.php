@@ -2,7 +2,7 @@
 /**
  * Ingest HL7 v2 messages into KennelFlow Vet EMR (lab results + optional medical record row).
  *
- * Populates kennelflow_vet_emr_lab_results and optionally kf_pet_medical_records (HL7 audit stub).
+ * Populates kfvet_emr_lab_results and optionally kfvet_pet_medical_records (HL7-linked record).
  *
  * @package KennelFlow_Vet
  */
@@ -23,7 +23,7 @@ class KennelFlow_Vet_HL7_Ingest {
 	 *     Optional. Additional arguments.
 	 *
 	 *     @type int  $actor_user_id          User ID for created_by (lab rows). Default current user.
-	 *     @type bool $create_medical_record  Insert kf_pet_medical_records row. Default true.
+	 *     @type bool $create_medical_record  Insert kfvet_pet_medical_records row. Default true.
 	 *     @type int  $medical_record_user_id user_id for medical record row. Default same as actor.
 	 *     @type bool $insert_kf_medical_records Insert OBX rows into the kf_medical_records table (IDEXX/Zoetis index). Default true.
 	 * }
@@ -38,11 +38,11 @@ class KennelFlow_Vet_HL7_Ingest {
 	public static function import_lab_results( $pet_post_id, $raw_hl7, $args = array() ) {
 		$pet_post_id = absint( $pet_post_id );
 		if ( $pet_post_id < 1 || 'kf_pet' !== get_post_type( $pet_post_id ) ) {
-			return new WP_Error( 'kennelflow_vet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
 		}
 
 		if ( ! current_user_can( KennelFlow_Vet_Capabilities::CAP_EDIT_EMR ) && ! KennelFlow_Vet_Lab_Integration::is_trusted_context() ) {
-			return new WP_Error( 'kennelflow_vet_forbidden', __( 'You are not allowed to import HL7 data.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_forbidden', __( 'You are not allowed to import HL7 data.', 'kennelflow-vet' ) );
 		}
 
 		$defaults = array(
@@ -58,7 +58,7 @@ class KennelFlow_Vet_HL7_Ingest {
 			$actor = KennelFlow_Vet_Lab_Integration::get_actor_user_id();
 		}
 		if ( $actor < 1 ) {
-			return new WP_Error( 'kennelflow_vet_no_user', __( 'A valid user is required to import HL7.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_no_user', __( 'A valid user is required to import HL7.', 'kennelflow-vet' ) );
 		}
 
 		$parsed = KennelFlow_Vet_HL7_Parser::parse_message( $raw_hl7 );
@@ -74,15 +74,15 @@ class KennelFlow_Vet_HL7_Ingest {
 		 * @param int   $pet_post_id Default pet from request.
 		 * @param array $parsed      Parsed HL7.
 		 */
-		$resolved    = apply_filters( 'kennelflow_vet_hl7_resolve_pet_post_id', $pet_post_id, $parsed );
+		$resolved    = apply_filters( 'kfvet_hl7_resolve_pet_post_id', $pet_post_id, $parsed );
 		$pet_post_id = absint( $resolved );
 		if ( $pet_post_id < 1 || 'kf_pet' !== get_post_type( $pet_post_id ) ) {
-			return new WP_Error( 'kennelflow_vet_hl7_pet_resolve', __( 'Could not resolve patient for HL7 message.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_hl7_pet_resolve', __( 'Could not resolve patient for HL7 message.', 'kennelflow-vet' ) );
 		}
 
 		$obx_rows = isset( $parsed['obx_rows'] ) && is_array( $parsed['obx_rows'] ) ? $parsed['obx_rows'] : array();
 		if ( empty( $obx_rows ) ) {
-			return new WP_Error( 'kennelflow_vet_hl7_no_obx', __( 'No OBX observations found in HL7 message.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_hl7_no_obx', __( 'No OBX observations found in HL7 message.', 'kennelflow-vet' ) );
 		}
 
 		$format_slug = 'hl7_v2';
@@ -117,7 +117,7 @@ class KennelFlow_Vet_HL7_Ingest {
 			 * @param array $parsed      Full parse.
 			 * @param int   $pet_post_id Pet ID.
 			 */
-			$row = apply_filters( 'kennelflow_vet_hl7_obx_row', $row, $parsed, $pet_post_id );
+			$row = apply_filters( 'kfvet_hl7_obx_row', $row, $parsed, $pet_post_id );
 			if ( ! is_array( $row ) ) {
 				++$skipped;
 				continue;
@@ -142,12 +142,12 @@ class KennelFlow_Vet_HL7_Ingest {
 		}
 
 		if ( $inserted < 1 ) {
-			return new WP_Error( 'kennelflow_vet_hl7_nothing_saved', __( 'No HL7 lab rows could be saved.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_hl7_nothing_saved', __( 'No HL7 lab rows could be saved.', 'kennelflow-vet' ) );
 		}
 
 		$kf_medical_inserted = 0;
 		$kf_medical_row_ids  = array();
-		if ( ! empty( $args['insert_kf_medical_records'] ) && apply_filters( 'kennelflow_vet_hl7_insert_kf_medical_records', true, $pet_post_id, $parsed ) ) {
+		if ( ! empty( $args['insert_kf_medical_records'] ) && apply_filters( 'kfvet_hl7_insert_kf_medical_records', true, $pet_post_id, $parsed ) ) {
 			$kf_r = KennelFlow_Vet_HL7_Parser::insert_parsed_into_kf_medical_records(
 				$pet_post_id,
 				$parsed,
@@ -173,7 +173,7 @@ class KennelFlow_Vet_HL7_Ingest {
 		 * @param array $parsed      Parsed HL7.
 		 * @param int   $inserted    Rows inserted.
 		 */
-		do_action( 'kennelflow_vet_hl7_lab_imported', $pet_post_id, $parsed, $inserted );
+		do_action( 'kfvet_hl7_lab_imported', $pet_post_id, $parsed, $inserted );
 
 		return array(
 			'inserted'              => $inserted,
@@ -195,7 +195,7 @@ class KennelFlow_Vet_HL7_Ingest {
 	 */
 	protected static function maybe_insert_medical_record( $pet_post_id, $parsed, $obx_count, $args ) {
 		/**
-		 * Whether to create a kf_pet_medical_records audit row for HL7 imports.
+		 * Whether to create a kfvet_pet_medical_records audit row for HL7 imports.
 		 *
 		 * @since 0.1.0
 		 *
@@ -203,7 +203,7 @@ class KennelFlow_Vet_HL7_Ingest {
 		 * @param int   $pet_post_id Pet ID.
 		 * @param array $parsed      Parsed HL7.
 		 */
-		$create = apply_filters( 'kennelflow_vet_hl7_create_medical_record', true, $pet_post_id, $parsed );
+		$create = apply_filters( 'kfvet_hl7_create_medical_record', true, $pet_post_id, $parsed );
 		if ( ! $create ) {
 			return 0;
 		}

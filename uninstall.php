@@ -6,6 +6,10 @@
  * when the site owner has explicitly opted in via the "Delete all data on uninstall"
  * setting, preserving patient records by default.
  *
+ * Drops custom EMR/booking-index tables owned by KennelFlow_Vet_Install ({@see includes/class-kennelflow-vet-install.php})
+ * and removes plugin options/transients for this prefix. CPTs, posts, taxonomy, and uploads are not deleted
+ * so shared KennelFlow data can remain coherent if Core/other add-ons stay installed.
+ *
  * @package KennelFlow_Vet
  */
 

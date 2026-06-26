@@ -47,14 +47,18 @@ class KennelFlow_Vet_REST_Pets_Controller extends WP_REST_Controller {
 							'sanitize_callback' => 'sanitize_text_field',
 						),
 						'include'  => array(
-							'type'     => 'string',
-							'required' => false,
+							'type'              => 'string',
+							'required'          => false,
+							'description'       => __( 'Comma-separated pet IDs to hoist into results.', 'kennelflow-vet' ),
+							'sanitize_callback' => array( $this, 'sanitize_include_ids_param' ),
 						),
 						'per_page' => array(
-							'type'    => 'integer',
-							'default' => 30,
-							'minimum' => 1,
-							'maximum' => 50,
+							'description'       => __( 'Pet results cap (≤50).', 'kennelflow-vet' ),
+							'type'              => 'integer',
+							'default'           => 30,
+							'minimum'           => 1,
+							'maximum'           => 50,
+							'sanitize_callback' => array( $this, 'sanitize_pet_search_per_page' ),
 						),
 					),
 				),
@@ -92,11 +96,11 @@ class KennelFlow_Vet_REST_Pets_Controller extends WP_REST_Controller {
 
 		$items = array();
 
-		$pet_types = array( 'kf_pet' );
+		$pet_types = array( 'kfvet_pet' );
 		if ( post_type_exists( 'kf_pet' ) ) {
 			$pet_types[] = 'kf_pet';
 		}
-		$pet_types = apply_filters( 'kennelflow_vet_rest_pet_search_post_types', $pet_types );
+		$pet_types = apply_filters( 'kfvet_rest_pet_search_post_types', $pet_types );
 
 		foreach ( $include_ids as $pid ) {
 			if ( $pid < 1 ) {
@@ -137,6 +141,9 @@ class KennelFlow_Vet_REST_Pets_Controller extends WP_REST_Controller {
 			$added_from_search = 0;
 
 			foreach ( $q->posts as $p ) {
+				if ( $added >= $per_page ) {
+					break;
+				}
 				$pid = (int) $p->ID;
 				if ( isset( $exclude_lookup[ $pid ] ) ) {
 					continue;
@@ -183,5 +190,30 @@ class KennelFlow_Vet_REST_Pets_Controller extends WP_REST_Controller {
 		}
 
 		return current_user_can( 'read_post', $pet_id );
+	}
+
+	/**
+	 * Allow only comma-separated digits for deterministic `WP_Query::__in` lookups.
+	 *
+	 * @param mixed $value Raw `include` query argument.
+	 * @return string
+	 */
+	public function sanitize_include_ids_param( $value ) {
+		$value = sanitize_text_field( wp_unslash( (string) $value ) );
+		return preg_replace( '/[^0-9,]/', '', $value );
+	}
+
+	/**
+	 * Enforce sane upper bound identical to legacy EMR autocomplete expectations.
+	 *
+	 * @param mixed $value Requested page size (query string).
+	 * @return int
+	 */
+	public function sanitize_pet_search_per_page( $value ) {
+		$n = absint( $value );
+		if ( $n < 1 ) {
+			return 30;
+		}
+		return max( 1, min( 50, $n ) );
 	}
 }

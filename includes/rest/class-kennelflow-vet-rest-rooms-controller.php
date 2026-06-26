@@ -38,7 +38,7 @@ class KennelFlow_Vet_REST_Rooms_Controller extends WP_REST_Controller {
 				array(
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => array( $this, 'get_items' ),
-					'permission_callback' => array( $this, 'get_items_permissions_check' ),
+					'permission_callback' => array( $this, 'permissions_public_room_directory' ),
 					'args'                => $this->get_collection_params(),
 				),
 			)
@@ -46,14 +46,38 @@ class KennelFlow_Vet_REST_Rooms_Controller extends WP_REST_Controller {
 	}
 
 	/**
-	 * Public read for intake UIs (includes capacity for anonymous booking flows).
+	 * Public CPT directory for boarding rooms scoped to locations (published `kfvet_room` posts only).
 	 *
-	 * @param WP_REST_Request $request Request.
-	 * @return true|WP_Error
+	 * @param WP_REST_Request $request Unused.
+	 * @return true
 	 */
-	public function get_items_permissions_check( $request ) {
+	public function permissions_public_room_directory( $request ) {
 		unset( $request );
 		return true;
+	}
+
+	/**
+	 * REST pagination helper — minimum page index 1.
+	 *
+	 * @param mixed $value Raw page argument.
+	 * @return int
+	 */
+	public function sanitize_room_page_positive( $value ) {
+		return max( 1, absint( $value ) );
+	}
+
+	/**
+	 * REST pagination helper — cap at {@see MAX_PER_PAGE}.
+	 *
+	 * @param mixed $value Raw page size argument.
+	 * @return int
+	 */
+	public function sanitize_rooms_per_page( $value ) {
+		$n = absint( $value );
+		if ( $n < 1 ) {
+			return 20;
+		}
+		return max( 1, min( self::MAX_PER_PAGE, $n ) );
 	}
 
 	/**
@@ -80,7 +104,7 @@ class KennelFlow_Vet_REST_Rooms_Controller extends WP_REST_Controller {
 		// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_tax_query
 		$query = new WP_Query(
 			array(
-				'post_type'              => 'kennelflow_vet_room',
+				'post_type'              => 'kfvet_room',
 				'post_status'            => 'publish',
 				'posts_per_page'         => $per_page,
 				'paged'                  => $page,
@@ -91,7 +115,7 @@ class KennelFlow_Vet_REST_Rooms_Controller extends WP_REST_Controller {
 				'update_post_term_cache' => true,
 				'tax_query'              => array(
 					array(
-						'taxonomy' => 'kennelflow_vet_location',
+						'taxonomy' => 'kfvet_location',
 						'field'    => 'term_id',
 						'terms'    => (int) $term->term_id,
 					),
@@ -136,7 +160,7 @@ class KennelFlow_Vet_REST_Rooms_Controller extends WP_REST_Controller {
 		 * @param WP_Term         $term    Location term.
 		 * @param WP_REST_Request $request Request.
 		 */
-		$data = apply_filters( 'kennelflow_vet_rest_rooms_response', $data, $term, $request );
+		$data = apply_filters( 'kfvet_rest_rooms_response', $data, $term, $request );
 
 		return rest_ensure_response( $data );
 	}
@@ -152,34 +176,23 @@ class KennelFlow_Vet_REST_Rooms_Controller extends WP_REST_Controller {
 				'description'       => __( 'Location term ID or slug.', 'kennelflow-vet' ),
 				'type'              => array( 'string', 'integer' ),
 				'required'          => true,
-				'sanitize_callback' => array( $this, 'sanitize_location_param' ),
+				'sanitize_callback' => array( KennelFlow_Vet_REST_Availability_Controller::class, 'sanitize_location_rest_arg' ),
 			),
 			'page'     => array(
-				'description' => __( 'Page number.', 'kennelflow-vet' ),
-				'type'        => 'integer',
-				'default'     => 1,
-				'minimum'     => 1,
+				'description'       => __( 'Page number.', 'kennelflow-vet' ),
+				'type'              => 'integer',
+				'default'           => 1,
+				'minimum'           => 1,
+				'sanitize_callback' => array( $this, 'sanitize_room_page_positive' ),
 			),
 			'per_page' => array(
-				'description' => __( 'Items per page (max 100).', 'kennelflow-vet' ),
-				'type'        => 'integer',
-				'default'     => 20,
-				'minimum'     => 1,
-				'maximum'     => self::MAX_PER_PAGE,
+				'description'       => __( 'Items per page (max 100).', 'kennelflow-vet' ),
+				'type'              => 'integer',
+				'default'           => 20,
+				'minimum'           => 1,
+				'maximum'           => self::MAX_PER_PAGE,
+				'sanitize_callback' => array( $this, 'sanitize_rooms_per_page' ),
 			),
 		);
-	}
-
-	/**
-	 * Sanitize location parameter.
-	 *
-	 * @param mixed $value Raw.
-	 * @return string
-	 */
-	public function sanitize_location_param( $value ) {
-		if ( is_numeric( $value ) ) {
-			return (string) absint( $value );
-		}
-		return sanitize_text_field( (string) $value );
 	}
 }

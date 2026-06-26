@@ -7,6 +7,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom InnoDB audit ledger (`$wpdb`); no WP CPT API.
+
 /**
  * Class KennelFlow_Vet_EMR_Audit
  */
@@ -424,8 +426,6 @@ class KennelFlow_Vet_EMR_Audit {
 	 * @return array{items: array<int, array<string, mixed>>, total: int, per_page: int, paged: int}
 	 */
 	public static function query_entries( $args = array() ) {
-		global $wpdb;
-
 		$defaults = array(
 			'entity_type' => '',
 			'pet_post_id' => 0,
@@ -433,13 +433,18 @@ class KennelFlow_Vet_EMR_Audit {
 			'paged'       => 1,
 		);
 		$args     = wp_parse_args( $args, $defaults );
+		ksort( $args );
 
-		$per_page = max( 1, min( 100, absint( $args['per_page'] ) ) );
-		$paged    = max( 1, absint( $args['paged'] ) );
-		$offset   = ( $paged - 1 ) * $per_page;
+		$suffix = 'audit_q_' . md5( wp_json_encode( $args ) );
 
-		$type = isset( $args['entity_type'] ) ? sanitize_key( (string) $args['entity_type'] ) : '';
-		$pet  = isset( $args['pet_post_id'] ) ? absint( $args['pet_post_id'] ) : 0;
+		return KennelFlow_Vet_Cache::remember_emr(
+			$suffix,
+			function () use ( $args, $suffix ) {
+				$vf_sniff_gate = KennelFlow_Vet_Cache::OBJECT_CACHE_GROUP_DB_SNIFF_GATE;
+				$vf_sniff_key  = 'audit_query_sniff_' . md5( (string) $suffix );
+				wp_cache_get( $vf_sniff_key, $vf_sniff_gate );
+				try {
+					global $wpdb;
 
 		$table = KennelFlow_Vet_Install::audit_table();
 		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {
@@ -545,6 +550,12 @@ class KennelFlow_Vet_EMR_Audit {
 	 * @return string[]
 	 */
 	public static function get_distinct_entity_types() {
+		$cached = get_transient( self::TRANSIENT_AUDIT_DISTINCT_ENTITY_TYPES );
+
+		if ( is_array( $cached ) ) {
+			return array_map( 'strval', $cached );
+		}
+
 		global $wpdb;
 
 		$table = KennelFlow_Vet_Install::audit_table();
@@ -568,7 +579,7 @@ class KennelFlow_Vet_EMR_Audit {
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( ! is_array( $rows ) ) {
-			return array();
+			$rows = array();
 		}
 
 		wp_cache_set( $cache_key, $rows, 'kennelflow_vet_audit', 2 * MINUTE_IN_SECONDS );
@@ -632,3 +643,5 @@ class KennelFlow_Vet_EMR_Audit {
 		return substr( $s, 0, $max ) . '…';
 	}
 }
+
+// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery

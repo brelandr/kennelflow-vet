@@ -1,6 +1,6 @@
 <?php
 /**
- * Pet post types shared by EMR (Hub `kf_pet` and legacy `kf_pet`).
+ * Pet post types shared by EMR (Hub `kf_pet` and legacy `kfvet_pet`).
  *
  * @package KennelFlow_Vet
  */
@@ -13,40 +13,42 @@ defined( 'ABSPATH' ) || exit;
 class KennelFlow_Vet_Pet_Types {
 
 	/**
-	 * Canonical pet CPT: Hub `kf_pet` when present, else legacy `kf_pet`.
+	 * Canonical pet CPT: Hub `kf_pet` when present, else legacy `kfvet_pet`.
 	 *
 	 * @return string
 	 */
 	public static function primary_pet_post_type() {
-		if ( function_exists( 'ltkf_get_pet_post_type' ) && post_type_exists( ltkf_get_pet_post_type() ) ) {
-			return ltkf_get_pet_post_type();
-		}
 		if ( post_type_exists( 'kf_pet' ) ) {
 			return 'kf_pet';
 		}
+		if ( post_type_exists( 'kfvet_pet' ) ) {
+			return 'kfvet_pet';
+		}
+
 		return 'kf_pet';
 	}
 
 	/**
 	 * Parent admin menu slug for the Pets list and boarding / scheduling submenus.
 	 *
-	 * @return string e.g. kennelflow-hub or edit.php?post_type=kf_pet
+	 * @return string e.g. kennelflow-hub or edit.php?post_type=kfvet_pet
 	 */
 	public static function admin_pets_parent_slug() {
-		if ( function_exists( 'ltkf_get_hub_menu_slug' ) && post_type_exists( ltkf_get_pet_post_type() ) ) {
-			return ltkf_get_hub_menu_slug();
+		if ( function_exists( 'kfvet_get_hub_menu_slug' ) ) {
+			return kfvet_get_hub_menu_slug();
 		}
+
 		return 'edit.php?post_type=' . self::primary_pet_post_type();
 	}
 
 	/**
 	 * Parent admin menu slug for EMR and clinical tools (KennelFlow Vet Clinical top-level menu).
 	 *
-	 * @return string e.g. kennelflow-vet-clinic
+	 * @return string e.g. kfvet-clinic
 	 */
 	public static function admin_clinical_parent_slug() {
-		if ( function_exists( 'kennelflow_vet_get_clinic_menu_slug' ) ) {
-			return kennelflow_vet_get_clinic_menu_slug();
+		if ( function_exists( 'kfvet_get_clinic_menu_slug' ) ) {
+			return kfvet_get_clinic_menu_slug();
 		}
 		return self::admin_pets_parent_slug();
 	}
@@ -57,7 +59,7 @@ class KennelFlow_Vet_Pet_Types {
 	 * @return string[]
 	 */
 	public static function emr_pet_post_types() {
-		$types = array( 'kf_pet' );
+		$types = array( 'kfvet_pet' );
 		if ( post_type_exists( 'kf_pet' ) ) {
 			$types[] = 'kf_pet';
 		}
@@ -69,7 +71,7 @@ class KennelFlow_Vet_Pet_Types {
 		 *
 		 * @param string[] $types Post type names.
 		 */
-		return apply_filters( 'kennelflow_vet_emr_pet_post_types', array_values( array_unique( $types ) ) );
+		return apply_filters( 'kfvet_emr_pet_post_types', array_values( array_unique( $types ) ) );
 	}
 
 	/**

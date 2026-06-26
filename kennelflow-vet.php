@@ -50,7 +50,7 @@ function kennelflow_vet() {
  * @return void
  */
 function kennelflow_vet_load() {
-	if ( ! defined( 'LTKF_CORE_VERSION' ) ) {
+	if ( ! kfvet_hub_core_is_active() ) {
 		add_action( 'admin_notices', 'kennelflow_vet_notice_kf_core_required' );
 		return;
 	}
@@ -81,7 +81,7 @@ function kennelflow_vet_notice_kf_core_required() {
 	if ( ! current_user_can( 'activate_plugins' ) ) {
 		return;
 	}
-	if ( defined( 'LTKF_CORE_VERSION' ) ) {
+	if ( kfvet_hub_core_is_active() ) {
 		return;
 	}
 

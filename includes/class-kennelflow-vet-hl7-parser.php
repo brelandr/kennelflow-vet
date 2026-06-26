@@ -7,6 +7,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- Bulk HL7 ingestion into `{prefix}kf_medical_records` (`$wpdb`); no CPT alternative for batched analyzer rows.
+
 /**
  * Class KennelFlow_Vet_HL7_Parser
  */
@@ -164,12 +166,12 @@ class KennelFlow_Vet_HL7_Parser {
 	public static function parse_message( $raw ) {
 		$raw = (string) $raw;
 		if ( strlen( $raw ) > self::MAX_MESSAGE_BYTES ) {
-			return new WP_Error( 'kennelflow_vet_hl7_too_large', __( 'HL7 message is too large.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_hl7_too_large', __( 'HL7 message is too large.', 'kennelflow-vet' ) );
 		}
 
 		$lines = self::split_segments( $raw );
 		if ( empty( $lines ) ) {
-			return new WP_Error( 'kennelflow_vet_hl7_empty', __( 'No HL7 segments found.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_hl7_empty', __( 'No HL7 segments found.', 'kennelflow-vet' ) );
 		}
 
 		$msh = null;
@@ -195,7 +197,7 @@ class KennelFlow_Vet_HL7_Parser {
 		}
 
 		if ( null === $msh ) {
-			return new WP_Error( 'kennelflow_vet_hl7_no_msh', __( 'HL7 message must include an MSH segment.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_hl7_no_msh', __( 'HL7 message must include an MSH segment.', 'kennelflow-vet' ) );
 		}
 
 		$message_type = isset( $msh[9] ) ? self::unescape_field( $msh[9] ) : '';
@@ -224,7 +226,7 @@ class KennelFlow_Vet_HL7_Parser {
 		 * @param string $raw  Original message.
 		 */
 		$data = apply_filters(
-			'kennelflow_vet_hl7_parsed_message',
+			'kfvet_hl7_parsed_message',
 			array(
 				'msh'          => $msh,
 				'pid'          => $pid,
@@ -238,7 +240,7 @@ class KennelFlow_Vet_HL7_Parser {
 		);
 
 		if ( ! is_array( $data ) ) {
-			return new WP_Error( 'kennelflow_vet_hl7_filter', __( 'HL7 parse filter returned invalid data.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_hl7_filter', __( 'HL7 parse filter returned invalid data.', 'kennelflow-vet' ) );
 		}
 
 		return $data;
@@ -314,7 +316,7 @@ class KennelFlow_Vet_HL7_Parser {
 		 * @param array    $row    Normalized OBX row.
 		 * @param string[] $fields Raw OBX segment fields (index 0 = OBX).
 		 */
-		return apply_filters( 'kennelflow_vet_hl7_obx_parsed_row', $row, $fields );
+		return apply_filters( 'kfvet_hl7_obx_parsed_row', $row, $fields );
 	}
 
 	/**
@@ -337,13 +339,12 @@ class KennelFlow_Vet_HL7_Parser {
 	/**
 	 * Insert parsed HL7 PID + OBX rows into {$wpdb->prefix}kf_medical_records (IDEXX/Zoetis lab pipelines).
 	 *
-	 * For SELECT queries against this table, exclude KennelFlow-archived rows via
-	 * `ltkf_medical_records_where_not_archived_for_prepare()` (KennelFlow Core) or
-	 * `KennelFlow_Vet_Install::kf_medical_records_exclude_archived_prepare_parts()` so soft-archived labs stay in Data Vault only.
+	 * For SELECT queries against this table, exclude archived rows via
+	 * {@see KennelFlow_Vet_Install::kf_medical_records_exclude_archived_prepare_parts()} (filter: `kfvet_medical_records_exclude_archived_prepare_parts`) so soft-archived labs stay in Data Vault only.
 	 *
 	 * One table row per OBX observation. Requires EMR edit capability or trusted lab integration context.
 	 *
-	 * @param int   $pet_post_id Pet post ID (kf_pet or kf_pet per filter).
+	 * @param int   $pet_post_id Pet post ID (kfvet_pet or kf_pet per filter).
 	 * @param array $parsed      Result of self::parse_message() (must include obx_rows, optional pid).
 	 * @param array $args {
 	 *     Optional.
@@ -357,16 +358,16 @@ class KennelFlow_Vet_HL7_Parser {
 	 */
 	public static function insert_parsed_into_kf_medical_records( $pet_post_id, $parsed, $args = array() ) {
 		if ( ! current_user_can( KennelFlow_Vet_Capabilities::CAP_EDIT_EMR ) && ! KennelFlow_Vet_Lab_Integration::is_trusted_context() ) {
-			return new WP_Error( 'kennelflow_vet_forbidden', __( 'You are not allowed to save HL7 medical records.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_forbidden', __( 'You are not allowed to save HL7 medical records.', 'kennelflow-vet' ) );
 		}
 
 		$pet_post_id = absint( $pet_post_id );
 		if ( $pet_post_id < 1 || ! self::is_kf_medical_allowed_pet( $pet_post_id ) ) {
-			return new WP_Error( 'kennelflow_vet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
 		}
 
 		if ( ! is_array( $parsed ) ) {
-			return new WP_Error( 'kennelflow_vet_hl7_bad_parse', __( 'Invalid HL7 parse data.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_hl7_bad_parse', __( 'Invalid HL7 parse data.', 'kennelflow-vet' ) );
 		}
 
 		$defaults = array(
@@ -379,12 +380,12 @@ class KennelFlow_Vet_HL7_Parser {
 			$created_by = KennelFlow_Vet_Lab_Integration::get_actor_user_id();
 		}
 		if ( $created_by < 1 || ! get_userdata( $created_by ) ) {
-			return new WP_Error( 'kennelflow_vet_no_user', __( 'A valid user is required to save medical records.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_no_user', __( 'A valid user is required to save medical records.', 'kennelflow-vet' ) );
 		}
 
 		$obx_rows = isset( $parsed['obx_rows'] ) && is_array( $parsed['obx_rows'] ) ? $parsed['obx_rows'] : array();
 		if ( empty( $obx_rows ) ) {
-			return new WP_Error( 'kennelflow_vet_hl7_no_obx', __( 'No OBX observations found in HL7 message.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_hl7_no_obx', __( 'No OBX observations found in HL7 message.', 'kennelflow-vet' ) );
 		}
 
 		$pid_primary = self::pid_primary_id( isset( $parsed['pid'] ) ? $parsed['pid'] : null );
@@ -478,7 +479,7 @@ class KennelFlow_Vet_HL7_Parser {
 		}
 
 		if ( empty( $row_ids ) ) {
-			return new WP_Error( 'kennelflow_vet_kf_medical_none', __( 'No HL7 observations could be saved to the medical records table.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_kf_medical_none', __( 'No HL7 observations could be saved to the medical records table.', 'kennelflow-vet' ) );
 		}
 
 		return array(
@@ -499,7 +500,7 @@ class KennelFlow_Vet_HL7_Parser {
 			return false;
 		}
 
-		$allowed = apply_filters( 'kennelflow_vet_kf_medical_records_pet_post_types', array( 'kf_pet' ) );
+		$allowed = apply_filters( 'kfvet_kf_medical_records_pet_post_types', array( 'kfvet_pet', 'kf_pet' ) );
 
 		return in_array( $pt, $allowed, true );
 	}
@@ -524,12 +525,12 @@ class KennelFlow_Vet_HL7_Parser {
 	 */
 	public static function insert_manual_kf_medical_record( $pet_post_id, $args = array() ) {
 		if ( ! current_user_can( KennelFlow_Vet_Capabilities::CAP_EDIT_EMR ) ) {
-			return new WP_Error( 'kennelflow_vet_forbidden', __( 'You are not allowed to save medical records.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_forbidden', __( 'You are not allowed to save medical records.', 'kennelflow-vet' ) );
 		}
 
 		$pet_post_id = absint( $pet_post_id );
 		if ( $pet_post_id < 1 || ! self::is_kf_medical_allowed_pet( $pet_post_id ) ) {
-			return new WP_Error( 'kennelflow_vet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
 		}
 
 		$defaults = array(
@@ -548,12 +549,12 @@ class KennelFlow_Vet_HL7_Parser {
 
 		$analyte_name = sanitize_text_field( (string) $args['analyte_name'] );
 		if ( '' === $analyte_name ) {
-			return new WP_Error( 'kennelflow_vet_kf_medical_analyte', __( 'Analyte name is required.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_kf_medical_analyte', __( 'Analyte name is required.', 'kennelflow-vet' ) );
 		}
 
 		$created_by = absint( $args['created_by'] );
 		if ( $created_by < 1 || ! get_userdata( $created_by ) ) {
-			return new WP_Error( 'kennelflow_vet_no_user', __( 'A valid user is required to save medical records.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_no_user', __( 'A valid user is required to save medical records.', 'kennelflow-vet' ) );
 		}
 
 		$expiration_gmt = null;
@@ -626,7 +627,7 @@ class KennelFlow_Vet_HL7_Parser {
 		);
 
 		if ( false === $inserted ) {
-			return new WP_Error( 'kennelflow_vet_kf_medical_insert', __( 'Could not save medical record.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_kf_medical_insert', __( 'Could not save medical record.', 'kennelflow-vet' ) );
 		}
 
 		return array(
@@ -635,3 +636,5 @@ class KennelFlow_Vet_HL7_Parser {
 		);
 	}
 }
+
+// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery

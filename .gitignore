@@ -1,20 +1,4 @@
-# Dependencies / build
-node_modules/
-
-# Cursor (local IDE)
-.cursor/
-
-# OS / editor
+/vendor/
+/release/
+/node_modules/
 .DS_Store
-*.swp
-*.swo
-.idea/
-.vscode/
-
-# Env / secrets
-.env
-.env.*
-!.env.example
-
-# Archives / tooling (keep release zips out of git)
-*.zip

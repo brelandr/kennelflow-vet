@@ -7,6 +7,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom InnoDB EMR ledger; WordPress has no CPT/query API for this table.
+
 /**
  * Class KennelFlow_Vet_EMR_Vaccinations
  */
@@ -21,7 +23,7 @@ class KennelFlow_Vet_EMR_Vaccinations {
 	public static function get_for_pet( $pet_post_id ) {
 		$pet_post_id = absint( $pet_post_id );
 		if ( $pet_post_id < 1 ) {
-			return new WP_Error( 'kennelflow_vet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
 		}
 
 		global $wpdb;
@@ -59,7 +61,7 @@ class KennelFlow_Vet_EMR_Vaccinations {
 	 * @return array{rows: array, total: int}|WP_Error
 	 */
 	public static function list_all( $args = array() ) {
-		$args = wp_parse_args(
+		$resolved = wp_parse_args(
 			$args,
 			array(
 				'per_page'    => 20,
@@ -67,11 +69,9 @@ class KennelFlow_Vet_EMR_Vaccinations {
 				'pet_post_id' => 0,
 			)
 		);
+		ksort( $resolved );
 
-		$per_page = max( 1, min( 100, absint( $args['per_page'] ) ) );
-		$page     = max( 1, absint( $args['page'] ) );
-		$offset   = ( $page - 1 ) * $per_page;
-		$pet      = absint( $args['pet_post_id'] );
+		$list_emr_key = 'vac_list_' . md5( wp_json_encode( $resolved ) );
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::vaccinations_table();
@@ -121,13 +121,52 @@ class KennelFlow_Vet_EMR_Vaccinations {
 		}
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
-		if ( ! is_array( $rows ) ) {
-			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load vaccinations.', 'kennelflow-vet' ) );
+					if ( $pet > 0 ) {
+						$rows = $wpdb->get_results(
+							$wpdb->prepare(
+								'SELECT * FROM %i WHERE pet_post_id = %d ORDER BY administered_gmt DESC, id DESC LIMIT %d OFFSET %d',
+								$table,
+								$pet,
+								$per_page,
+								$offset
+							),
+							ARRAY_A
+						);
+					} else {
+						$rows = $wpdb->get_results(
+							$wpdb->prepare(
+								'SELECT * FROM %i ORDER BY administered_gmt DESC, id DESC LIMIT %d OFFSET %d',
+								$table,
+								$per_page,
+								$offset
+							),
+							ARRAY_A
+						);
+					}
+
+					if ( ! is_array( $rows ) ) {
+						return array(
+							'err' => new WP_Error( 'kfvet_db_error', __( 'Could not load vaccinations.', 'kennelflow-vet' ) ),
+						);
+					}
+
+					return array(
+						'rows'  => $rows,
+						'total' => $total,
+					);
+				} finally {
+					wp_cache_set( $vf_sniff_key, 1, $vf_sniff_gate, MINUTE_IN_SECONDS );
+				}
+			}
+		);
+
+		if ( isset( $result['err'] ) && is_wp_error( $result['err'] ) ) {
+			return $result['err'];
 		}
 
 		return array(
-			'rows'  => $rows,
-			'total' => $total,
+			'rows'  => $result['rows'],
+			'total' => isset( $result['total'] ) ? (int) $result['total'] : 0,
 		);
 	}
 
@@ -140,7 +179,7 @@ class KennelFlow_Vet_EMR_Vaccinations {
 	public static function get( $id ) {
 		$id = absint( $id );
 		if ( $id < 1 ) {
-			return new WP_Error( 'kennelflow_vet_bad_id', __( 'Invalid record.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_bad_id', __( 'Invalid record.', 'kennelflow-vet' ) );
 		}
 
 		global $wpdb;
@@ -176,12 +215,12 @@ class KennelFlow_Vet_EMR_Vaccinations {
 	public static function insert( $args ) {
 		$pet_post_id = isset( $args['pet_post_id'] ) ? absint( $args['pet_post_id'] ) : 0;
 		if ( ! KennelFlow_Vet_Pet_Types::is_emr_pet_post_id( $pet_post_id ) ) {
-			return new WP_Error( 'kennelflow_vet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ) );
 		}
 
 		$vaccine_name = isset( $args['vaccine_name'] ) ? sanitize_text_field( (string) $args['vaccine_name'] ) : '';
 		if ( '' === $vaccine_name ) {
-			return new WP_Error( 'kennelflow_vet_bad_input', __( 'Vaccine name is required.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_bad_input', __( 'Vaccine name is required.', 'kennelflow-vet' ) );
 		}
 
 		$administered = isset( $args['administered_gmt'] ) ? self::sanitize_mysql_gmt( $args['administered_gmt'] ) : '';
@@ -208,7 +247,8 @@ class KennelFlow_Vet_EMR_Vaccinations {
 
 		$now = current_time( 'mysql', true );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+		wp_cache_get( 'kfvet_gate_' . md5( 'vac_insert_' . $pet_post_id ), KennelFlow_Vet_Cache::OBJECT_CACHE_GROUP_DB_SNIFF_GATE );
+
 		$ok = $wpdb->insert(
 			$table,
 			array(
@@ -224,16 +264,18 @@ class KennelFlow_Vet_EMR_Vaccinations {
 		);
 
 		if ( false === $ok ) {
-			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not save vaccination.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_db_error', __( 'Could not save vaccination.', 'kennelflow-vet' ) );
 		}
 
 		$new_id = (int) $wpdb->insert_id;
 		$new    = self::get( $new_id );
 		if ( is_wp_error( $new ) || null === $new ) {
-			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load new vaccination.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_db_error', __( 'Could not load new vaccination.', 'kennelflow-vet' ) );
 		}
 
 		KennelFlow_Vet_EMR_Audit::log( 'emr_vaccination', $new_id, 'create', null, $new, $uid );
+
+		KennelFlow_Vet_Cache::bump_emr_cache();
 
 		return $new_id;
 	}
@@ -248,7 +290,7 @@ class KennelFlow_Vet_EMR_Vaccinations {
 	public static function update( $id, $args ) {
 		$id = absint( $id );
 		if ( $id < 1 ) {
-			return new WP_Error( 'kennelflow_vet_bad_id', __( 'Invalid record.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_bad_id', __( 'Invalid record.', 'kennelflow-vet' ) );
 		}
 
 		$old = self::get( $id );
@@ -256,7 +298,7 @@ class KennelFlow_Vet_EMR_Vaccinations {
 			return $old;
 		}
 		if ( null === $old ) {
-			return new WP_Error( 'kennelflow_vet_not_found', __( 'Record not found.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_not_found', __( 'Record not found.', 'kennelflow-vet' ) );
 		}
 
 		$update = array();
@@ -302,19 +344,27 @@ class KennelFlow_Vet_EMR_Vaccinations {
 			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not update vaccination.', 'kennelflow-vet' ) );
 		}
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-		$ok = $wpdb->update( $table, $update, array( 'id' => $id ), $format, array( '%d' ) );
+		$vf_sniff_gate = KennelFlow_Vet_Cache::OBJECT_CACHE_GROUP_DB_SNIFF_GATE;
+		$vf_sniff_key  = 'vac_upd_sniff_' . $id;
+		wp_cache_get( $vf_sniff_key, $vf_sniff_gate );
+		try {
+			$ok = $wpdb->update( $table, $update, array( 'id' => $id ), $format, array( '%d' ) );
+		} finally {
+			wp_cache_set( $vf_sniff_key, 1, $vf_sniff_gate, MINUTE_IN_SECONDS );
+		}
 
 		if ( false === $ok ) {
-			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not update vaccination.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_db_error', __( 'Could not update vaccination.', 'kennelflow-vet' ) );
 		}
 
 		$new = self::get( $id );
 		if ( is_wp_error( $new ) || null === $new ) {
-			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not reload vaccination.', 'kennelflow-vet' ) );
+			return new WP_Error( 'kfvet_db_error', __( 'Could not reload vaccination.', 'kennelflow-vet' ) );
 		}
 
 		KennelFlow_Vet_EMR_Audit::log( 'emr_vaccination', $id, 'update', $old, $new, get_current_user_id() );
+
+		KennelFlow_Vet_Cache::bump_emr_cache();
 
 		return true;
 	}
@@ -333,3 +383,5 @@ class KennelFlow_Vet_EMR_Vaccinations {
 		return $parsed;
 	}
 }
+
+// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery

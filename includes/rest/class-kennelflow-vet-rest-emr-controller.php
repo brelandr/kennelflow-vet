@@ -27,6 +27,26 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 	public function register_routes() {
 		$base = 'pets/(?P<pet_id>[\d]+)';
 
+		$lab_import_args = array_merge(
+			$this->rest_args_pet_route(),
+			array(
+				'format'  => array(
+					'description'       => __( 'Importer format slug (CSV/JSON parsers).', 'kennelflow-vet' ),
+					'type'              => 'string',
+					'required'          => false,
+					'default'           => 'generic_csv',
+					'sanitize_callback' => 'sanitize_key',
+				),
+				'payload' => array(
+					'description'       => __( 'Raw file body to parse.', 'kennelflow-vet' ),
+					'type'              => 'string',
+					'required'          => false,
+					'default'           => '',
+					'sanitize_callback' => array( $this, 'sanitize_rest_lab_payload_string' ),
+				),
+			)
+		);
+
 		register_rest_route(
 			$this->namespace,
 			'/' . $base . '/vaccinations',
@@ -35,11 +55,13 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => array( $this, 'get_vaccinations' ),
 					'permission_callback' => array( $this, 'permissions_read_emr' ),
+					'args'                => $this->rest_args_pet_route(),
 				),
 				array(
 					'methods'             => WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'create_vaccination' ),
 					'permission_callback' => array( $this, 'permissions_edit_emr' ),
+					'args'                => $this->rest_args_pet_route(),
 				),
 			)
 		);
@@ -52,11 +74,13 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => array( $this, 'get_vaccination' ),
 					'permission_callback' => array( $this, 'permissions_read_emr' ),
+					'args'                => $this->rest_args_pet_and_row_route(),
 				),
 				array(
 					'methods'             => WP_REST_Server::EDITABLE,
 					'callback'            => array( $this, 'update_vaccination' ),
 					'permission_callback' => array( $this, 'permissions_edit_emr' ),
+					'args'                => $this->rest_args_pet_and_row_route(),
 				),
 			)
 		);
@@ -69,11 +93,13 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => array( $this, 'get_soap_notes' ),
 					'permission_callback' => array( $this, 'permissions_read_soap' ),
+					'args'                => $this->rest_args_pet_route(),
 				),
 				array(
 					'methods'             => WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'create_soap_note' ),
 					'permission_callback' => array( $this, 'permissions_edit_soap' ),
+					'args'                => $this->rest_args_pet_route(),
 				),
 			)
 		);
@@ -86,6 +112,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => array( $this, 'get_soap_note' ),
 					'permission_callback' => array( $this, 'permissions_read_soap' ),
+					'args'                => $this->rest_args_pet_and_row_route(),
 				),
 			)
 		);
@@ -98,11 +125,13 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => array( $this, 'get_clinical_appointments' ),
 					'permission_callback' => array( $this, 'permissions_read_emr' ),
+					'args'                => $this->rest_args_pet_route(),
 				),
 				array(
 					'methods'             => WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'create_clinical_appointment' ),
 					'permission_callback' => array( $this, 'permissions_edit_emr' ),
+					'args'                => $this->rest_args_pet_route(),
 				),
 			)
 		);
@@ -115,16 +144,19 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => array( $this, 'get_clinical_appointment' ),
 					'permission_callback' => array( $this, 'permissions_read_emr' ),
+					'args'                => $this->rest_args_pet_and_row_route(),
 				),
 				array(
 					'methods'             => WP_REST_Server::EDITABLE,
 					'callback'            => array( $this, 'update_clinical_appointment' ),
 					'permission_callback' => array( $this, 'permissions_edit_emr' ),
+					'args'                => $this->rest_args_pet_and_row_route(),
 				),
 				array(
 					'methods'             => WP_REST_Server::DELETABLE,
 					'callback'            => array( $this, 'delete_clinical_appointment' ),
 					'permission_callback' => array( $this, 'permissions_edit_emr' ),
+					'args'                => $this->rest_args_pet_and_row_route(),
 				),
 			)
 		);
@@ -137,11 +169,13 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => array( $this, 'get_encounters' ),
 					'permission_callback' => array( $this, 'permissions_read_soap' ),
+					'args'                => $this->rest_args_pet_route(),
 				),
 				array(
 					'methods'             => WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'create_encounter' ),
 					'permission_callback' => array( $this, 'permissions_edit_soap' ),
+					'args'                => $this->rest_args_pet_route(),
 				),
 			)
 		);
@@ -154,11 +188,13 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => array( $this, 'get_lab_results' ),
 					'permission_callback' => array( $this, 'permissions_read_emr' ),
+					'args'                => $this->rest_args_lab_results_collection(),
 				),
 				array(
 					'methods'             => WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'create_lab_result' ),
 					'permission_callback' => array( $this, 'permissions_edit_emr' ),
+					'args'                => $this->rest_args_pet_route(),
 				),
 			)
 		);
@@ -171,6 +207,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 					'methods'             => WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'import_lab_results' ),
 					'permission_callback' => array( $this, 'permissions_edit_emr' ),
+					'args'                => $lab_import_args,
 				),
 			)
 		);
@@ -183,6 +220,17 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 					'methods'             => WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'import_hl7_lab_results' ),
 					'permission_callback' => array( $this, 'permissions_edit_emr' ),
+					'args'                => array_merge(
+						$this->rest_args_pet_route(),
+						array(
+							'hl7' => array(
+								'description'       => __( 'Optional HL7 pipe message when Content-Type is not text/plain.', 'kennelflow-vet' ),
+								'type'              => 'string',
+								'required'          => false,
+								'sanitize_callback' => array( $this, 'sanitize_rest_lab_payload_string' ),
+							),
+						)
+					),
 				),
 			)
 		);
@@ -195,6 +243,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => array( $this, 'get_lab_result' ),
 					'permission_callback' => array( $this, 'permissions_read_emr' ),
+					'args'                => $this->rest_args_pet_and_row_route(),
 				),
 			)
 		);
@@ -207,9 +256,96 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 					'methods'             => WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'upload_medical_file' ),
 					'permission_callback' => array( $this, 'permissions_edit_emr' ),
+					'args'                => $this->rest_args_pet_route(),
 				),
 			)
 		);
+	}
+
+	/**
+	 * REST schema: `{pet_id}` route segments (validated pet record in callbacks).
+	 *
+	 * Used by veterinarians/clinical staff authenticated via Cookie or REST Application Passwords (`wp_rest` nonce applies for same-origin client JS).
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	protected function rest_args_pet_route() {
+		return array(
+			'pet_id' => array(
+				'description'       => __( 'Pet post ID (kfvet_pet or kf_pet).', 'kennelflow-vet' ),
+				'type'              => 'integer',
+				'required'          => true,
+				'sanitize_callback' => 'absint',
+			),
+		);
+	}
+
+	/**
+	 * REST schema: `{pet_id}` plus numeric row `{id}`.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	protected function rest_args_pet_and_row_route() {
+		return array_merge(
+			$this->rest_args_pet_route(),
+			array(
+				'id' => array(
+					'description'       => __( 'EMR database row identifier.', 'kennelflow-vet' ),
+					'type'              => 'integer',
+					'required'          => true,
+					'sanitize_callback' => 'absint',
+				),
+			)
+		);
+	}
+
+	/**
+	 * Same-origin lab list accepts optional pagination cap (`per_page` query string or JSON member).
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	protected function rest_args_lab_results_collection() {
+		return array_merge(
+			$this->rest_args_pet_route(),
+			array(
+				'per_page' => array(
+					'description'       => __( 'Maximum lab rows returned (cap 500).', 'kennelflow-vet' ),
+					'type'              => 'integer',
+					'required'          => false,
+					'default'           => 100,
+					'sanitize_callback' => array( $this, 'sanitize_lab_rest_per_page' ),
+				),
+			)
+		);
+	}
+
+	/**
+	 * Preserve importer / HL7 bodies as raw strings (pipes `|` must survive; do **not** use `sanitize_text_field()`).
+	 *
+	 * Values are parsed by HL7/CSV ingest and stored via EMR helpers — never emit this string unescaped to HTML.
+	 *
+	 * @param mixed $value Raw JSON member, form field, or request body fragment.
+	 * @return string Preserved payload or empty string when an object/array was passed.
+	 */
+	public function sanitize_rest_lab_payload_string( $value ) {
+		if ( is_array( $value ) || is_object( $value ) ) {
+			return '';
+		}
+		return is_string( $value ) ? $value : (string) $value;
+	}
+
+	/**
+	 * Clamp lab-results list size for REST callers.
+	 *
+	 * @param mixed $value Requested page size.
+	 * @return int
+	 */
+	public function sanitize_lab_rest_per_page( $value ) {
+		$n = absint( $value );
+		if ( $n < 1 ) {
+			return 100;
+		}
+		return min( 500, $n );
 	}
 
 	/**
@@ -265,11 +401,11 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 	protected function validate_pet_route( $pet_id ) {
 		$pet_id = absint( $pet_id );
 		if ( $pet_id < 1 ) {
-			return new WP_Error( 'kennelflow_vet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+			return new WP_Error( 'kfvet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 		$pt = get_post_type( $pet_id );
-		if ( ! in_array( $pt, array( 'kf_pet' ), true ) ) {
-			return new WP_Error( 'kennelflow_vet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+		if ( ! in_array( $pt, array( 'kfvet_pet', 'kf_pet' ), true ) ) {
+			return new WP_Error( 'kfvet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 		return true;
 	}
@@ -287,10 +423,10 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 			return $row;
 		}
 		if ( null === $row ) {
-			return new WP_Error( 'kennelflow_vet_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+			return new WP_Error( 'kfvet_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 		if ( absint( $pet_id ) !== (int) $row['pet_post_id'] ) {
-			return new WP_Error( 'kennelflow_vet_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+			return new WP_Error( 'kfvet_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 		return $row;
 	}
@@ -343,7 +479,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 		}
 		$row = KennelFlow_Vet_EMR_Vaccinations::get( $id );
 		if ( is_wp_error( $row ) || null === $row ) {
-			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load vaccination.', 'kennelflow-vet' ), array( 'status' => 500 ) );
+			return new WP_Error( 'kfvet_db_error', __( 'Could not load vaccination.', 'kennelflow-vet' ), array( 'status' => 500 ) );
 		}
 		$res = rest_ensure_response( $row );
 		$res->set_status( 201 );
@@ -397,7 +533,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 		}
 		$updated = KennelFlow_Vet_EMR_Vaccinations::get( $id );
 		if ( is_wp_error( $updated ) || null === $updated ) {
-			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load vaccination.', 'kennelflow-vet' ), array( 'status' => 500 ) );
+			return new WP_Error( 'kfvet_db_error', __( 'Could not load vaccination.', 'kennelflow-vet' ), array( 'status' => 500 ) );
 		}
 		return rest_ensure_response( $updated );
 	}
@@ -450,7 +586,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 		}
 		$row = KennelFlow_Vet_EMR_Soap_Notes::get( $id );
 		if ( is_wp_error( $row ) || null === $row ) {
-			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load SOAP note.', 'kennelflow-vet' ), array( 'status' => 500 ) );
+			return new WP_Error( 'kfvet_db_error', __( 'Could not load SOAP note.', 'kennelflow-vet' ), array( 'status' => 500 ) );
 		}
 		$res = rest_ensure_response( $row );
 		$res->set_status( 201 );
@@ -475,7 +611,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 			return $row;
 		}
 		if ( null === $row || absint( $pet_id ) !== (int) $row['pet_post_id'] ) {
-			return new WP_Error( 'kennelflow_vet_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+			return new WP_Error( 'kfvet_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 		return rest_ensure_response( $row );
 	}
@@ -528,7 +664,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 		}
 		$row = KennelFlow_Vet_EMR_Clinical_Appointments::get( $id );
 		if ( is_wp_error( $row ) || null === $row ) {
-			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load clinical appointment.', 'kennelflow-vet' ), array( 'status' => 500 ) );
+			return new WP_Error( 'kfvet_db_error', __( 'Could not load clinical appointment.', 'kennelflow-vet' ), array( 'status' => 500 ) );
 		}
 		$res = rest_ensure_response( $row );
 		$res->set_status( 201 );
@@ -553,7 +689,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 			return $row;
 		}
 		if ( null === $row || absint( $pet_id ) !== (int) $row['pet_post_id'] ) {
-			return new WP_Error( 'kennelflow_vet_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+			return new WP_Error( 'kfvet_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 		return rest_ensure_response( $row );
 	}
@@ -576,7 +712,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 			return $ex;
 		}
 		if ( null === $ex || absint( $pet_id ) !== (int) $ex['pet_post_id'] ) {
-			return new WP_Error( 'kennelflow_vet_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+			return new WP_Error( 'kfvet_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 		$params = $request->get_json_params();
 		if ( ! is_array( $params ) ) {
@@ -588,7 +724,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 		}
 		$out = KennelFlow_Vet_EMR_Clinical_Appointments::get( $id );
 		if ( is_wp_error( $out ) || null === $out ) {
-			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load clinical appointment.', 'kennelflow-vet' ), array( 'status' => 500 ) );
+			return new WP_Error( 'kfvet_db_error', __( 'Could not load clinical appointment.', 'kennelflow-vet' ), array( 'status' => 500 ) );
 		}
 		return rest_ensure_response( $out );
 	}
@@ -611,7 +747,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 			return $ex;
 		}
 		if ( null === $ex || absint( $pet_id ) !== (int) $ex['pet_post_id'] ) {
-			return new WP_Error( 'kennelflow_vet_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+			return new WP_Error( 'kfvet_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 		$del = KennelFlow_Vet_EMR_Clinical_Appointments::delete( $id );
 		if ( is_wp_error( $del ) ) {
@@ -673,7 +809,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 		}
 		$row = KennelFlow_Vet_EMR_Encounters::get( $id );
 		if ( is_wp_error( $row ) || null === $row ) {
-			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load encounter.', 'kennelflow-vet' ), array( 'status' => 500 ) );
+			return new WP_Error( 'kfvet_db_error', __( 'Could not load encounter.', 'kennelflow-vet' ), array( 'status' => 500 ) );
 		}
 		$res = rest_ensure_response( $row );
 		$res->set_status( 201 );
@@ -732,7 +868,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 		}
 		$row = KennelFlow_Vet_EMR_Lab_Results::get( $id );
 		if ( is_wp_error( $row ) || null === $row ) {
-			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load lab result.', 'kennelflow-vet' ), array( 'status' => 500 ) );
+			return new WP_Error( 'kfvet_db_error', __( 'Could not load lab result.', 'kennelflow-vet' ), array( 'status' => 500 ) );
 		}
 		$res = rest_ensure_response( $row );
 		$res->set_status( 201 );
@@ -751,12 +887,11 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 		if ( is_wp_error( $ok ) ) {
 			return $ok;
 		}
-		$params = $request->get_json_params();
-		if ( ! is_array( $params ) ) {
-			$params = array();
+		$format = sanitize_key( (string) $request->get_param( 'format' ) );
+		if ( '' === $format ) {
+			$format = 'generic_csv';
 		}
-		$format  = isset( $params['format'] ) ? sanitize_key( (string) $params['format'] ) : 'generic_csv';
-		$payload = isset( $params['payload'] ) ? $params['payload'] : '';
+		$payload = $request->get_param( 'payload' );
 		if ( ! is_string( $payload ) ) {
 			$payload = '';
 		}
@@ -790,10 +925,16 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 			return $ok;
 		}
 
-		$body   = $request->get_body();
-		$params = $request->get_json_params();
-		if ( is_array( $params ) && isset( $params['hl7'] ) && is_string( $params['hl7'] ) ) {
-			$body = $params['hl7'];
+		$body = $request->get_body();
+
+		$hl7_param = $request->get_param( 'hl7' );
+		if ( is_string( $hl7_param ) && '' !== $hl7_param ) {
+			$body = $hl7_param;
+		}
+
+		$params_json = $request->get_json_params();
+		if ( ( ! is_string( $body ) || '' === trim( $body ) ) && is_array( $params_json ) && isset( $params_json['hl7'] ) && is_string( $params_json['hl7'] ) ) {
+			$body = $params_json['hl7'];
 		}
 		if ( ! is_string( $body ) ) {
 			$body = '';
@@ -836,7 +977,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 			return $row;
 		}
 		if ( null === $row || absint( $pet_id ) !== (int) $row['pet_post_id'] ) {
-			return new WP_Error( 'kennelflow_vet_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+			return new WP_Error( 'kfvet_not_found', __( 'Record not found.', 'kennelflow-vet' ), array( 'status' => 404 ) );
 		}
 		return rest_ensure_response( $row );
 	}
@@ -857,7 +998,7 @@ class KennelFlow_Vet_REST_EMR_Controller extends WP_REST_Controller {
 		$files = $request->get_file_params();
 		if ( empty( $files['file'] ) || ! is_array( $files['file'] ) ) {
 			return new WP_Error(
-				'kennelflow_vet_no_file',
+				'kfvet_no_file',
 				__( 'Missing file; use multipart field name "file".', 'kennelflow-vet' ),
 				array( 'status' => 400 )
 			);
