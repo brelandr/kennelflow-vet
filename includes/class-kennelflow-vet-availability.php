@@ -336,9 +336,9 @@ class KennelFlow_Vet_Availability {
 			FROM %i AS p
 			INNER JOIN %i AS tr ON tr.object_id = p.ID
 			INNER JOIN %i AS tt ON tt.term_taxonomy_id = tr.term_taxonomy_id
-			WHERE p.post_type = \'kennelflow_vet_room\'
+			WHERE p.post_type = \'kfvet_room\'
 			AND p.post_status = \'publish\'
-			AND tt.taxonomy = \'kennelflow_vet_location\'
+			AND tt.taxonomy = \'kfvet_location\'
 			AND tt.term_id = %d
 			AND NOT EXISTS (
 				SELECT 1

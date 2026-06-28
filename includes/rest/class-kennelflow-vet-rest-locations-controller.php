@@ -157,6 +157,20 @@ class KennelFlow_Vet_REST_Locations_Controller extends WP_REST_Controller {
 		}
 		$total = max( 0, (int) $total_raw );
 
+		if ( 0 === $total && class_exists( 'KennelFlow_Vet_Location_Sync' ) ) {
+			KennelFlow_Vet_Location_Sync::maybe_sync_all_from_hub();
+			$total_raw = wp_count_terms(
+				array(
+					'taxonomy'   => 'kfvet_location',
+					'hide_empty' => false,
+				)
+			);
+			if ( is_wp_error( $total_raw ) ) {
+				return $total_raw;
+			}
+			$total = max( 0, (int) $total_raw );
+		}
+
 		$total_pages = $per_page > 0 ? (int) ceil( $total / $per_page ) : 0;
 
 		$terms = get_terms(
@@ -180,11 +194,21 @@ class KennelFlow_Vet_REST_Locations_Controller extends WP_REST_Controller {
 				continue;
 			}
 			$out[] = array(
-				'id'          => (int) $term->term_id,
-				'name'        => $term->name,
-				'slug'        => $term->slug,
-				'description' => $term->description,
+				'id'              => (int) $term->term_id,
+				'name'            => $term->name,
+				'slug'            => $term->slug,
+				'description'     => $term->description,
+				'hub_location_id' => function_exists( 'kfvet_get_hub_location_id_for_vet_term' )
+					? absint( kfvet_get_hub_location_id_for_vet_term( (int) $term->term_id ) )
+					: 0,
+				'clinic_name'     => $term->name,
+				'campus_name'     => '',
 			);
+			$last = count( $out ) - 1;
+			$hub_id = $out[ $last ]['hub_location_id'];
+			if ( $hub_id > 0 ) {
+				$out[ $last ]['campus_name'] = get_the_title( $hub_id );
+			}
 		}
 
 		wp_cache_set(

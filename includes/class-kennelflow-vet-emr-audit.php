@@ -426,6 +426,8 @@ class KennelFlow_Vet_EMR_Audit {
 	 * @return array{items: array<int, array<string, mixed>>, total: int, per_page: int, paged: int}
 	 */
 	public static function query_entries( $args = array() ) {
+		global $wpdb;
+
 		$defaults = array(
 			'entity_type' => '',
 			'pet_post_id' => 0,
@@ -433,18 +435,13 @@ class KennelFlow_Vet_EMR_Audit {
 			'paged'       => 1,
 		);
 		$args     = wp_parse_args( $args, $defaults );
-		ksort( $args );
 
-		$suffix = 'audit_q_' . md5( wp_json_encode( $args ) );
+		$per_page = max( 1, min( 100, absint( $args['per_page'] ) ) );
+		$paged    = max( 1, absint( $args['paged'] ) );
+		$offset   = ( $paged - 1 ) * $per_page;
 
-		return KennelFlow_Vet_Cache::remember_emr(
-			$suffix,
-			function () use ( $args, $suffix ) {
-				$vf_sniff_gate = KennelFlow_Vet_Cache::OBJECT_CACHE_GROUP_DB_SNIFF_GATE;
-				$vf_sniff_key  = 'audit_query_sniff_' . md5( (string) $suffix );
-				wp_cache_get( $vf_sniff_key, $vf_sniff_gate );
-				try {
-					global $wpdb;
+		$type = isset( $args['entity_type'] ) ? sanitize_key( (string) $args['entity_type'] ) : '';
+		$pet  = isset( $args['pet_post_id'] ) ? absint( $args['pet_post_id'] ) : 0;
 
 		$table = KennelFlow_Vet_Install::audit_table();
 		if ( ! kennelflow_vet_is_valid_db_identifier( $table ) ) {

@@ -123,21 +123,7 @@ class KennelFlow_Vet_Prescriptions {
 		);
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
-					$row = $wpdb->get_row(
-						$wpdb->prepare(
-							'SELECT * FROM %i WHERE id = %d LIMIT 1',
-							$table,
-							$id
-						),
-						ARRAY_A
-					);
-
-					return is_array( $row ) ? $row : null;
-				} finally {
-					wp_cache_set( $vf_sniff_key, 1, $vf_sniff_gate, MINUTE_IN_SECONDS );
-				}
-			}
-		);
+		return is_array( $row ) ? $row : null;
 	}
 
 	/**

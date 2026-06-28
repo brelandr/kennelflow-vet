@@ -52,7 +52,7 @@ class KennelFlow_Vet_Booking_Query {
 				INNER JOIN {$wpdb->postmeta} AS pm_k ON pm_k.post_id = b.ID AND pm_k.meta_key = %s
 				INNER JOIN {$wpdb->term_relationships} AS tr ON tr.object_id = CAST( pm_k.meta_value AS UNSIGNED )
 				INNER JOIN {$wpdb->term_taxonomy} AS tt ON tt.term_taxonomy_id = tr.term_taxonomy_id
-					AND tt.taxonomy = 'kennelflow_vet_location'
+					AND tt.taxonomy = 'kfvet_location'
 					AND tt.term_id = %d
 				INNER JOIN {$wpdb->postmeta} AS pm_s ON pm_s.post_id = b.ID AND pm_s.meta_key = %s
 				INNER JOIN {$wpdb->postmeta} AS pm_e ON pm_e.post_id = b.ID AND pm_e.meta_key = %s

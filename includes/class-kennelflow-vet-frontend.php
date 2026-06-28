@@ -20,6 +20,8 @@ class KennelFlow_Vet_Frontend {
 	public static function init() {
 		add_shortcode( 'kennelflow_vet_booking', array( __CLASS__, 'shortcode_booking_wizard' ) );
 		add_shortcode( 'kfvet_booking', array( __CLASS__, 'shortcode_booking_wizard' ) );
+		// Backward compatibility: Core defers `[ltkf_booking]` when Vet is active; pages may still use it.
+		add_shortcode( 'ltkf_booking', array( __CLASS__, 'shortcode_booking_wizard' ) );
 	}
 
 	/**
@@ -70,7 +72,7 @@ class KennelFlow_Vet_Frontend {
 					'nonce'                        => wp_create_nonce( 'wp_rest' ),
 					'isLoggedIn'                   => is_user_logged_in(),
 					'loginUrl'                     => esc_url_raw( wp_login_url( get_permalink() ) ),
-					'allowOwnerClinicianSelection' => wp_validate_boolean( get_option( 'kfvet_allow_owner_clinician_selection', '0' ) ),
+					'allowOwnerClinicianSelection' => wp_validate_boolean( get_option( 'ltkf_allow_owner_clinician_selection', '0' ) ),
 					'complianceUploadUrl'          => esc_url_raw( rest_url( 'kennelflow/v1/compliance/upload' ) ),
 					'complianceUploadAvailable'    => true,
 					'i18n'                         => array(

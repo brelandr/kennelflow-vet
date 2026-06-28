@@ -39,6 +39,8 @@ class KennelFlow_Vet_Plugin {
 		KennelFlow_Vet_Cron::maybe_schedule();
 		KennelFlow_Vet_Ajax::register_hooks();
 		KennelFlow_Vet_Frontend::init();
+		KennelFlow_Vet_Location_Sync::init();
+		add_filter( 'ltkf_public_clinicians_role_slugs', array( $this, 'filter_public_clinicians_role_slugs' ) );
 		KennelFlow_Vet_Portal_Prescriptions::init();
 		add_action( 'init', array( $this, 'register_content' ), 5 );
 		add_action( 'rest_api_init', array( $this, 'register_rest' ) );
@@ -182,5 +184,19 @@ class KennelFlow_Vet_Plugin {
 		 * @since 0.1.0
 		 */
 		kennelflow_vet_do_action( 'deactivate' );
+	}
+
+	/**
+	 * Include KennelFlow Vet provider role in public clinician directory queries.
+	 *
+	 * @param string[] $role_slugs Role slugs from Core defaults.
+	 * @return string[]
+	 */
+	public function filter_public_clinicians_role_slugs( $role_slugs ) {
+		$role_slugs = array_filter( array_map( 'sanitize_key', (array) $role_slugs ) );
+		if ( class_exists( 'KennelFlow_Vet_Roles' ) ) {
+			$role_slugs[] = KennelFlow_Vet_Roles::ROLE_PROVIDER;
+		}
+		return array_values( array_unique( $role_slugs ) );
 	}
 }

@@ -47,9 +47,14 @@ function kfvet_get_clinic_page_hook_suffix( $page_slug ) {
  * @return string Parent file/slug for `add_submenu_page` / CPT `show_in_menu`.
  */
 function kfvet_get_hub_menu_slug() {
+	if ( function_exists( 'ltkf_get_hub_menu_slug' ) ) {
+		return ltkf_get_hub_menu_slug();
+	}
+
 	if ( ! class_exists( 'KennelFlow_Vet_Pet_Types' ) ) {
 		return 'edit.php?post_type=kf_pet';
 	}
+
 	$default = 'edit.php?post_type=' . KennelFlow_Vet_Pet_Types::primary_pet_post_type();
 
 	return apply_filters( 'kfvet_hub_menu_parent', $default );
@@ -92,7 +97,64 @@ function kfvet_get_pet_owner_user_id( $pet_id ) {
  * @return int Hub location ID or 0.
  */
 function kfvet_get_hub_location_id_for_vet_term( $location_term_id ) {
-	return (int) apply_filters( 'kfvet_hub_location_id_for_vet_term', 0, absint( $location_term_id ) );
+	$location_term_id = absint( $location_term_id );
+	if ( $location_term_id < 1 ) {
+		return 0;
+	}
+
+	$direct = absint( get_term_meta( $location_term_id, '_kf_hub_location_id', true ) );
+	if ( $direct > 0 ) {
+		return $direct;
+	}
+
+	/**
+	 * Filters Hub `kf_location` post ID for a Vet `kfvet_location` term.
+	 *
+	 * @since 0.1.0
+	 *
+	 * @param int $hub_location_id Default 0.
+	 * @param int $location_term_id Vet location term ID.
+	 */
+	return (int) apply_filters( 'kfvet_hub_location_id_for_vet_term', 0, $location_term_id );
+}
+
+/**
+ * Post meta key for the veterinary clinic display name on a Hub location.
+ *
+ * @return string
+ */
+function kfvet_clinic_display_name_meta_key() {
+	return '_kf_clinic_display_name';
+}
+
+/**
+ * Public clinic / animal hospital name for a Hub kf_location post.
+ *
+ * @param int $hub_location_id Hub location post ID.
+ * @return string
+ */
+function kfvet_get_clinic_display_name_for_hub( $hub_location_id ) {
+	$hub_location_id = absint( $hub_location_id );
+	if ( $hub_location_id < 1 ) {
+		return '';
+	}
+
+	$meta = get_post_meta( $hub_location_id, kfvet_clinic_display_name_meta_key(), true );
+	if ( is_string( $meta ) && '' !== trim( $meta ) ) {
+		return sanitize_text_field( $meta );
+	}
+
+	$title = get_the_title( $hub_location_id );
+
+	/**
+	 * Filters the clinic display name when Hub location meta is unset.
+	 *
+	 * @since 0.1.2
+	 *
+	 * @param string $title           Default (usually campus post title).
+	 * @param int    $hub_location_id Hub kf_location post ID.
+	 */
+	return (string) apply_filters( 'kfvet_clinic_display_name_for_hub', $title, $hub_location_id );
 }
 
 /**

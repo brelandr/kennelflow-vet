@@ -61,7 +61,7 @@ class KennelFlow_Vet_EMR_Vaccinations {
 	 * @return array{rows: array, total: int}|WP_Error
 	 */
 	public static function list_all( $args = array() ) {
-		$resolved = wp_parse_args(
+		$args = wp_parse_args(
 			$args,
 			array(
 				'per_page'    => 20,
@@ -69,9 +69,11 @@ class KennelFlow_Vet_EMR_Vaccinations {
 				'pet_post_id' => 0,
 			)
 		);
-		ksort( $resolved );
 
-		$list_emr_key = 'vac_list_' . md5( wp_json_encode( $resolved ) );
+		$per_page = max( 1, min( 100, absint( $args['per_page'] ) ) );
+		$page     = max( 1, absint( $args['page'] ) );
+		$offset   = ( $page - 1 ) * $per_page;
+		$pet      = absint( $args['pet_post_id'] );
 
 		global $wpdb;
 		$table = KennelFlow_Vet_Install::vaccinations_table();
@@ -121,52 +123,13 @@ class KennelFlow_Vet_EMR_Vaccinations {
 		}
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
-					if ( $pet > 0 ) {
-						$rows = $wpdb->get_results(
-							$wpdb->prepare(
-								'SELECT * FROM %i WHERE pet_post_id = %d ORDER BY administered_gmt DESC, id DESC LIMIT %d OFFSET %d',
-								$table,
-								$pet,
-								$per_page,
-								$offset
-							),
-							ARRAY_A
-						);
-					} else {
-						$rows = $wpdb->get_results(
-							$wpdb->prepare(
-								'SELECT * FROM %i ORDER BY administered_gmt DESC, id DESC LIMIT %d OFFSET %d',
-								$table,
-								$per_page,
-								$offset
-							),
-							ARRAY_A
-						);
-					}
-
-					if ( ! is_array( $rows ) ) {
-						return array(
-							'err' => new WP_Error( 'kfvet_db_error', __( 'Could not load vaccinations.', 'kennelflow-vet' ) ),
-						);
-					}
-
-					return array(
-						'rows'  => $rows,
-						'total' => $total,
-					);
-				} finally {
-					wp_cache_set( $vf_sniff_key, 1, $vf_sniff_gate, MINUTE_IN_SECONDS );
-				}
-			}
-		);
-
-		if ( isset( $result['err'] ) && is_wp_error( $result['err'] ) ) {
-			return $result['err'];
+		if ( ! is_array( $rows ) ) {
+			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load vaccinations.', 'kennelflow-vet' ) );
 		}
 
 		return array(
-			'rows'  => $result['rows'],
-			'total' => isset( $result['total'] ) ? (int) $result['total'] : 0,
+			'rows'  => $rows,
+			'total' => $total,
 		);
 	}
 

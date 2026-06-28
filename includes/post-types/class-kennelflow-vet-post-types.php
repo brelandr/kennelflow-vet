@@ -41,17 +41,17 @@ class KennelFlow_Vet_Post_Types {
 	 */
 	protected static function register_taxonomy() {
 		$labels = array(
-			'name'              => __( 'Locations', 'kennelflow-vet' ),
-			'singular_name'     => __( 'Location', 'kennelflow-vet' ),
-			'search_items'      => __( 'Search Locations', 'kennelflow-vet' ),
-			'all_items'         => __( 'All Locations', 'kennelflow-vet' ),
-			'parent_item'       => __( 'Parent Location', 'kennelflow-vet' ),
-			'parent_item_colon' => __( 'Parent Location:', 'kennelflow-vet' ),
-			'edit_item'         => __( 'Edit Location', 'kennelflow-vet' ),
-			'update_item'       => __( 'Update Location', 'kennelflow-vet' ),
-			'add_new_item'      => __( 'Add New Location', 'kennelflow-vet' ),
-			'new_item_name'     => __( 'New Location Name', 'kennelflow-vet' ),
-			'menu_name'         => __( 'Locations', 'kennelflow-vet' ),
+			'name'              => __( 'Clinic locations', 'kennelflow-vet' ),
+			'singular_name'     => __( 'Clinic location', 'kennelflow-vet' ),
+			'search_items'      => __( 'Search clinic locations', 'kennelflow-vet' ),
+			'all_items'         => __( 'All clinic locations', 'kennelflow-vet' ),
+			'parent_item'       => __( 'Parent clinic location', 'kennelflow-vet' ),
+			'parent_item_colon' => __( 'Parent clinic location:', 'kennelflow-vet' ),
+			'edit_item'         => __( 'Edit clinic location', 'kennelflow-vet' ),
+			'update_item'       => __( 'Update clinic location', 'kennelflow-vet' ),
+			'add_new_item'      => __( 'Add new clinic location', 'kennelflow-vet' ),
+			'new_item_name'     => __( 'New clinic location name', 'kennelflow-vet' ),
+			'menu_name'         => __( 'Clinic locations', 'kennelflow-vet' ),
 		);
 
 		$args = array(

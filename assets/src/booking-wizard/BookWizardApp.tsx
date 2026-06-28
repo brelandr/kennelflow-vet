@@ -6,6 +6,9 @@ import { bioPreview, localDatetimeToMysqlUtc, UPLOAD_MAX_BYTES } from './utils';
 interface LocationRow {
 	id: number;
 	name?: string;
+	clinic_name?: string;
+	campus_name?: string;
+	hub_location_id?: number;
 }
 
 interface PetRow {
@@ -183,13 +186,24 @@ export function BookWizardApp(): React.ReactElement {
 			setCliniciansErr('');
 			return;
 		}
+		const selected = locations.find((l) => String(l.id) === String(locId));
+		const cliniciansLocationId =
+			selected && selected.hub_location_id && selected.hub_location_id > 0
+				? selected.hub_location_id
+				: parseInt(locId, 10) || 0;
+		if (cliniciansLocationId < 1) {
+			setClinicians([]);
+			return;
+		}
 		let cancelled = false;
 		(async () => {
 			setCliniciansBusy(true);
 			setCliniciansErr('');
 			try {
 				const url =
-					kfRest + 'public-clinicians?location_id=' + encodeURIComponent(locId);
+					kfRest +
+					'public-clinicians?location_id=' +
+					encodeURIComponent(String(cliniciansLocationId));
 				const res = await fetch(url, {
 					credentials: 'same-origin',
 					headers: { Accept: 'application/json' },
@@ -207,7 +221,7 @@ export function BookWizardApp(): React.ReactElement {
 		return () => {
 			cancelled = true;
 		};
-	}, [kfRest, locId, pickProvider]);
+	}, [kfRest, locId, locations, pickProvider]);
 
 	useEffect(() => {
 		if (!cfg.isLoggedIn || !locId) {
@@ -602,7 +616,12 @@ export function BookWizardApp(): React.ReactElement {
 							<option value="">— Select —</option>
 							{locations.map((l) => (
 								<option key={l.id} value={String(l.id)}>
-									{l.name || 'Location #' + l.id}
+									{l.clinic_name || l.name || 'Location #' + l.id}
+									{l.campus_name &&
+									(l.clinic_name || l.name) &&
+									l.campus_name !== (l.clinic_name || l.name)
+										? ' — ' + l.campus_name
+										: ''}
 								</option>
 							))}
 						</select>
