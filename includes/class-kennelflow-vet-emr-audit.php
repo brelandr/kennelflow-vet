@@ -547,12 +547,6 @@ class KennelFlow_Vet_EMR_Audit {
 	 * @return string[]
 	 */
 	public static function get_distinct_entity_types() {
-		$cached = get_transient( self::TRANSIENT_AUDIT_DISTINCT_ENTITY_TYPES );
-
-		if ( is_array( $cached ) ) {
-			return array_map( 'strval', $cached );
-		}
-
 		global $wpdb;
 
 		$table = KennelFlow_Vet_Install::audit_table();

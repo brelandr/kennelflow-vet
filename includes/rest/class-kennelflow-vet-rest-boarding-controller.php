@@ -71,6 +71,13 @@ class KennelFlow_Vet_REST_Boarding_Controller extends WP_REST_Controller {
 						'required'          => false,
 						'sanitize_callback' => 'sanitize_key',
 					),
+					'pet_sizes'                => array(
+						'type'     => 'array',
+						'required' => false,
+						'items'    => array(
+							'type' => 'string',
+						),
+					),
 					'pet_count'                => array(
 						'type'              => 'integer',
 						'required'          => false,
@@ -92,6 +99,43 @@ class KennelFlow_Vet_REST_Boarding_Controller extends WP_REST_Controller {
 						'sanitize_callback' => 'rest_sanitize_boolean',
 					),
 					'extra_day_after_extended' => array(
+						'type'              => 'boolean',
+						'required'          => false,
+						'sanitize_callback' => 'rest_sanitize_boolean',
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			$this->namespace,
+			'/boarding/validate-interval',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'post_validate_interval' ),
+				'permission_callback' => array( $this, 'permissions_logged_in' ),
+				'args'                => array(
+					'location_id'    => array(
+						'type'              => 'integer',
+						'required'          => true,
+						'sanitize_callback' => 'absint',
+					),
+					'start'          => array(
+						'type'              => 'string',
+						'required'          => true,
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'end'            => array(
+						'type'              => 'string',
+						'required'          => true,
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'emergency_drop' => array(
+						'type'              => 'boolean',
+						'required'          => false,
+						'sanitize_callback' => 'rest_sanitize_boolean',
+					),
+					'extended_pickup' => array(
 						'type'              => 'boolean',
 						'required'          => false,
 						'sanitize_callback' => 'rest_sanitize_boolean',
@@ -199,8 +243,15 @@ class KennelFlow_Vet_REST_Boarding_Controller extends WP_REST_Controller {
 
 		$start = $request->get_param( 'start' );
 		$end   = $request->get_param( 'end' );
+
+		$interval_check = $this->validate_location_interval( $id, (string) $start, (string) $end, $request );
+		if ( is_wp_error( $interval_check ) ) {
+			return $interval_check;
+		}
+
 		$args  = array(
 			'pet_size'                 => sanitize_key( (string) $request->get_param( 'pet_size' ) ),
+			'pet_sizes'                => KennelFlow_Vet_Boarding_Quote::sanitize_pet_sizes( $request->get_param( 'pet_sizes' ) ),
 			'pet_count'                => absint( $request->get_param( 'pet_count' ) ),
 			'emergency_drop'           => (bool) $request->get_param( 'emergency_drop' ),
 			'extended_pickup'          => (bool) $request->get_param( 'extended_pickup' ),
@@ -217,5 +268,66 @@ class KennelFlow_Vet_REST_Boarding_Controller extends WP_REST_Controller {
 		}
 
 		return rest_ensure_response( $quote );
+	}
+
+	/**
+	 * POST boarding/validate-interval — facility hours / boarding windows for owner wizard.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function post_validate_interval( $request ) {
+		$id = absint( $request->get_param( 'location_id' ) );
+		if ( $id < 1 ) {
+			return new WP_Error( 'kfvet_bad_location', __( 'Invalid location.', 'kennelflow-vet' ), array( 'status' => 400 ) );
+		}
+
+		$check = $this->validate_location_interval(
+			$id,
+			(string) $request->get_param( 'start' ),
+			(string) $request->get_param( 'end' ),
+			$request
+		);
+		if ( is_wp_error( $check ) ) {
+			return $check;
+		}
+
+		return rest_ensure_response(
+			array(
+				'valid' => true,
+			)
+		);
+	}
+
+	/**
+	 * Validate drop-off / pick-up against facility rules.
+	 *
+	 * @param int             $location_term_id Location term ID.
+	 * @param string          $start           Start UTC mysql/ISO.
+	 * @param string          $end             End UTC mysql/ISO.
+	 * @param WP_REST_Request $request         Request (emergency/extended flags).
+	 * @return true|WP_Error
+	 */
+	protected function validate_location_interval( $location_term_id, $start, $end, $request ) {
+		$term = get_term( $location_term_id, 'kfvet_location' );
+		if ( ! $term instanceof WP_Term || is_wp_error( $term ) ) {
+			return new WP_Error( 'kfvet_unknown_location', __( 'Unknown location.', 'kennelflow-vet' ), array( 'status' => 404 ) );
+		}
+
+		$start_gmt = KennelFlow_Vet_Availability::parse_gmt_mysql( $start );
+		if ( is_wp_error( $start_gmt ) ) {
+			return $start_gmt;
+		}
+		$end_gmt = KennelFlow_Vet_Availability::parse_gmt_mysql( $end );
+		if ( is_wp_error( $end_gmt ) ) {
+			return $end_gmt;
+		}
+
+		$context = array(
+			'emergency_drop'  => (bool) $request->get_param( 'emergency_drop' ),
+			'extended_pickup' => (bool) $request->get_param( 'extended_pickup' ),
+		);
+
+		return KennelFlow_Vet_Facility_Settings::validate_booking_interval( $location_term_id, $start_gmt, $end_gmt, $context );
 	}
 }

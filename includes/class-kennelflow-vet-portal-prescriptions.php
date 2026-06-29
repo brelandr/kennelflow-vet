@@ -12,9 +12,9 @@ defined( 'ABSPATH' ) || exit;
  */
 class KennelFlow_Vet_Portal_Prescriptions {
 
-	const AJAX_ACTION = 'kfvet_rx_refill';
+	const AJAX_ACTION = 'kennelflow_vet_rx_refill';
 
-	const NONCE_ACTION = 'kfvet_rx_refill';
+	const NONCE_ACTION = 'kennelflow_vet_rx_refill';
 
 	/**
 	 * Register hooks.
@@ -22,62 +22,13 @@ class KennelFlow_Vet_Portal_Prescriptions {
 	 * @return void
 	 */
 	public static function init() {
-		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'register_refill_script' ), 5 );
-		add_filter( 'kfvet_portal_medications_panel', array( __CLASS__, 'filter_medications_panel' ), 10, 2 );
-		add_filter( 'kfvet_portal_localize_vars', array( __CLASS__, 'filter_localize_vars' ) );
+		add_filter( 'ltkf_portal_medications_panel', array( __CLASS__, 'filter_medications_panel' ), 10, 2 );
+		add_filter( 'ltkf_portal_localize_vars', array( __CLASS__, 'filter_localize_vars' ) );
 		add_action( 'wp_ajax_' . self::AJAX_ACTION, array( __CLASS__, 'ajax_refill' ) );
 	}
 
 	/**
-	 * Register frontend refill handler (enqueued only when the medications table renders).
-	 *
-	 * @return void
-	 */
-	public static function register_refill_script() {
-		wp_register_script(
-			'kfvet-portal-prescriptions-refill',
-			KENNELFLOW_VET_PLUGIN_URL . 'assets/js/portal-prescriptions-refill.js',
-			array(),
-			KENNELFLOW_VET_VERSION,
-			true
-		);
-	}
-
-	/**
-	 * Localized strings for refill UX (portal script + Core portal bundle).
-	 *
-	 * @return array<string, string>
-	 */
-	protected static function get_refill_strings() {
-		return array(
-			'requesting' => __( 'Sending…', 'kennelflow-vet' ),
-			'sent'       => __( 'Refill request sent. The clinic will follow up.', 'kennelflow-vet' ),
-			'error'      => __( 'Something went wrong. Please try again.', 'kennelflow-vet' ),
-			'network'    => __( 'Network error. Please try again.', 'kennelflow-vet' ),
-		);
-	}
-
-	/**
-	 * Load refill script + pass AJAX settings (late escaping via wp_localize_script JSON encoding).
-	 *
-	 * @return void
-	 */
-	protected static function enqueue_refill_script() {
-		wp_enqueue_script( 'kfvet-portal-prescriptions-refill' );
-		wp_localize_script(
-			'kfvet-portal-prescriptions-refill',
-			'kfvetPortalRx',
-			array(
-				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-				'action'  => self::AJAX_ACTION,
-				'nonce'   => wp_create_nonce( self::NONCE_ACTION ),
-				'strings' => self::get_refill_strings(),
-			)
-		);
-	}
-
-	/**
-	 * Medications tab HTML for [kennelflow_dashboard].
+	 * Medications tab HTML for [ltkf_dashboard].
 	 *
 	 * @param string $html    Default empty.
 	 * @param int[]  $pet_ids Owned pet IDs.
@@ -104,8 +55,6 @@ class KennelFlow_Vet_Portal_Prescriptions {
 		if ( empty( $rows ) ) {
 			return '<p class="kf-portal__empty">' . esc_html__( 'No active prescriptions on file.', 'kennelflow-vet' ) . '</p>';
 		}
-
-		self::enqueue_refill_script();
 
 		ob_start();
 		echo '<table class="kf-portal__table"><thead><tr>';
@@ -135,7 +84,7 @@ class KennelFlow_Vet_Portal_Prescriptions {
 			echo '<td>' . esc_html( $dose ) . '</td>';
 			echo '<td>' . esc_html( $inst ) . '</td>';
 			echo '<td>' . esc_html( (string) $ref ) . '</td>';
-			echo '<td><button type="button" class="button" data-kfvet-refill="' . esc_attr( (string) $rid ) . '">';
+			echo '<td><button type="button" class="button" data-kennelflow-vet-refill="' . esc_attr( (string) $rid ) . '">';
 			echo esc_html__( 'Request Refill', 'kennelflow-vet' );
 			echo '</button></td>';
 			echo '</tr>';
@@ -160,32 +109,15 @@ class KennelFlow_Vet_Portal_Prescriptions {
 		$vars['rx'] = array(
 			'action'  => self::AJAX_ACTION,
 			'nonce'   => wp_create_nonce( self::NONCE_ACTION ),
-			'strings' => self::get_refill_strings(),
+			'strings' => array(
+				'requesting' => __( 'Sending…', 'kennelflow-vet' ),
+				'sent'       => __( 'Refill request sent. The clinic will follow up.', 'kennelflow-vet' ),
+				'error'      => __( 'Something went wrong. Please try again.', 'kennelflow-vet' ),
+				'network'    => __( 'Network error. Please try again.', 'kennelflow-vet' ),
+			),
 		);
 
 		return $vars;
-	}
-
-	/**
-	 * Verify refill AJAX nonce from POST (`nonce` or `_wpnonce`).
-	 *
-	 * @return bool
-	 */
-	protected static function verify_refill_ajax_nonce() {
-		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified here.
-		$nonce_value = '';
-		if ( isset( $_POST['nonce'] ) && is_string( $_POST['nonce'] ) ) {
-			$nonce_value = sanitize_text_field( wp_unslash( $_POST['nonce'] ) );
-		} elseif ( isset( $_POST['_wpnonce'] ) && is_string( $_POST['_wpnonce'] ) ) {
-			$nonce_value = sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) );
-		}
-		// phpcs:enable WordPress.Security.NonceVerification.Missing
-
-		if ( '' === $nonce_value ) {
-			return false;
-		}
-
-		return (bool) wp_verify_nonce( $nonce_value, self::NONCE_ACTION );
 	}
 
 	/**
@@ -204,10 +136,7 @@ class KennelFlow_Vet_Portal_Prescriptions {
 		}
 
 		$user_id = get_current_user_id();
-
-		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified above.
-		$rx_id = isset( $_POST['prescription_id'] ) ? absint( wp_unslash( $_POST['prescription_id'] ) ) : 0;
-		// phpcs:enable WordPress.Security.NonceVerification.Missing
+		$rx_id   = isset( $_POST['prescription_id'] ) ? absint( wp_unslash( $_POST['prescription_id'] ) ) : 0;
 		if ( $rx_id < 1 ) {
 			wp_send_json_error( array( 'message' => __( 'Invalid prescription.', 'kennelflow-vet' ) ), 400 );
 		}
@@ -254,7 +183,7 @@ class KennelFlow_Vet_Portal_Prescriptions {
 			home_url( '/' )
 		);
 
-		$recipients = apply_filters( 'kfvet_rx_refill_email_recipients', array( get_option( 'admin_email' ) ) );
+		$recipients = apply_filters( 'kennelflow_vet_rx_refill_email_recipients', array( get_option( 'admin_email' ) ) );
 		if ( ! is_array( $recipients ) ) {
 			$recipients = array( get_option( 'admin_email' ) );
 		}

@@ -20,7 +20,7 @@ class KennelFlow_Vet_Install {
 	/**
 	 * Schema version.
 	 */
-	const DB_VERSION = '12';
+	const DB_VERSION = '13';
 
 	/**
 	 * Option key for installed schema version.
@@ -224,6 +224,21 @@ class KennelFlow_Vet_Install {
 			self::maybe_add_kf_medical_records_expiration_column();
 
 			self::maybe_add_medical_records_user_foreign_key();
+
+			dbDelta( $sql );
+
+			$session_media = $wpdb->prefix . 'kfvet_session_media';
+			$sql_session   = "CREATE TABLE {$session_media} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			booking_post_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			media_kind varchar(32) NOT NULL DEFAULT 'intake',
+			attachment_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			staff_user_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			created_gmt datetime NOT NULL,
+			PRIMARY KEY  (id),
+			KEY booking_post_id (booking_post_id)
+		) {$charset_collate};";
+			dbDelta( $sql_session );
 
 			self::maybe_migrate_booking_post_type();
 

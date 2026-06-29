@@ -56,6 +56,16 @@ class KennelFlow_Vet_Post_Meta {
 	const BOOKING_WC_ORDER_ID = '_kfvet_wc_order_id';
 
 	/**
+	 * Clinic visit reason (shared Hub key `_kf_reason_for_visit`).
+	 */
+	const BOOKING_REASON_FOR_VISIT = '_kf_reason_for_visit';
+
+	/**
+	 * Staff / clinical notes for clinic appointments (shared Hub key).
+	 */
+	const BOOKING_APPOINTMENT_NOTES = '_kf_appointment_notes';
+
+	/**
 	 * Register meta keys.
 	 *
 	 * @return void
@@ -277,6 +287,30 @@ class KennelFlow_Vet_Post_Meta {
 				'auth_callback'     => $auth_booking,
 			)
 		);
+
+		register_post_meta(
+			kennelflow_vet_get_booking_post_type(),
+			self::BOOKING_REASON_FOR_VISIT,
+			array(
+				'type'              => 'string',
+				'single'            => true,
+				'show_in_rest'      => true,
+				'sanitize_callback' => array( __CLASS__, 'sanitize_clinic_text' ),
+				'auth_callback'     => $auth_booking,
+			)
+		);
+
+		register_post_meta(
+			kennelflow_vet_get_booking_post_type(),
+			self::BOOKING_APPOINTMENT_NOTES,
+			array(
+				'type'              => 'string',
+				'single'            => true,
+				'show_in_rest'      => true,
+				'sanitize_callback' => array( __CLASS__, 'sanitize_clinic_text' ),
+				'auth_callback'     => $auth_booking,
+			)
+		);
 	}
 
 	/**
@@ -361,6 +395,16 @@ class KennelFlow_Vet_Post_Meta {
 			return 'boarding';
 		}
 		return $value;
+	}
+
+	/**
+	 * Sanitize clinic reason / appointment notes (textarea).
+	 *
+	 * @param mixed $value Raw value.
+	 * @return string
+	 */
+	public static function sanitize_clinic_text( $value ) {
+		return sanitize_textarea_field( (string) $value );
 	}
 
 	/**

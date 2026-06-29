@@ -1,10 +1,11 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import listPlugin from '@fullcalendar/list';
 import interactionPlugin from '@fullcalendar/interaction';
-import type { EventInput } from '@fullcalendar/core';
+import type { EventClickArg, EventInput } from '@fullcalendar/core';
+import { BookingEventPopover, type BookingPopoverRow } from './BookingEventPopover';
 
 declare global {
 	interface Window {
@@ -15,14 +16,8 @@ declare global {
 	}
 }
 
-interface BookingRow {
-	id: number;
+interface BookingRow extends BookingPopoverRow {
 	title: string;
-	start_gmt: string;
-	end_gmt: string;
-	pet_title?: string;
-	booking_kind?: string;
-	status?: string;
 }
 
 export function AdminCalendarApp(): React.ReactElement {
@@ -31,6 +26,8 @@ export function AdminCalendarApp(): React.ReactElement {
 		nonce: '',
 		...(typeof window !== 'undefined' ? window.kennelflowVetCalendar : undefined),
 	};
+
+	const [selected, setSelected] = useState<BookingPopoverRow | null>(null);
 
 	const eventSource = useMemo(
 		() => ({
@@ -87,7 +84,17 @@ export function AdminCalendarApp(): React.ReactElement {
 				height="auto"
 				nowIndicator
 				eventSources={[eventSource]}
+				eventClick={(info: EventClickArg) => {
+					info.jsEvent.preventDefault();
+					const row = info.event.extendedProps as BookingRow;
+					const parsedId = parseInt(String(info.event.id), 10);
+					setSelected({
+						...row,
+						id: row.id ?? (Number.isNaN(parsedId) ? 0 : parsedId),
+					});
+				}}
 			/>
+			<BookingEventPopover booking={selected} onClose={() => setSelected(null)} />
 		</div>
 	);
 }

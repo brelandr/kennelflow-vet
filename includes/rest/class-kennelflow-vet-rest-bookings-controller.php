@@ -234,6 +234,13 @@ class KennelFlow_Vet_REST_Bookings_Controller extends WP_REST_Controller {
 			return new WP_Error( 'kfvet_bad_pet', __( 'Invalid pet.', 'kennelflow-vet' ), array( 'status' => 400 ) );
 		}
 
+		if ( ! $this->permissions_staff() && 'boarding' === $kind && function_exists( 'ltkf_rest_guard_owner_online_boarding' ) ) {
+			$guard = ltkf_rest_guard_owner_online_boarding( $pet_id );
+			if ( is_wp_error( $guard ) ) {
+				return $guard;
+			}
+		}
+
 		$start_gmt = KennelFlow_Vet_Availability::parse_gmt_mysql( $start );
 		if ( is_wp_error( $start_gmt ) ) {
 			return $start_gmt;
@@ -277,7 +284,15 @@ class KennelFlow_Vet_REST_Bookings_Controller extends WP_REST_Controller {
 				);
 			}
 
-			$facility = KennelFlow_Vet_Facility_Settings::validate_booking_interval( $location_term_id, $start_gmt, $end_gmt );
+			$facility = KennelFlow_Vet_Facility_Settings::validate_booking_interval(
+				$location_term_id,
+				$start_gmt,
+				$end_gmt,
+				array(
+					'emergency_drop'  => (bool) $request->get_param( 'boarding_emergency_drop' ),
+					'extended_pickup' => (bool) $request->get_param( 'boarding_extended_pickup' ),
+				)
+			);
 			if ( is_wp_error( $facility ) ) {
 				return $facility;
 			}
@@ -301,10 +316,14 @@ class KennelFlow_Vet_REST_Bookings_Controller extends WP_REST_Controller {
 			);
 		}
 		$notes = $request->get_param( 'notes' );
+		if ( null === $notes ) {
+			$notes = $request->get_param( 'appointment_notes' );
+		}
+		$appointment_notes = '';
 		if ( null !== $notes && '' !== $notes ) {
-			$notes = sanitize_text_field( (string) $notes );
-			if ( '' !== $notes ) {
-				$title .= ' — ' . $notes;
+			$appointment_notes = KennelFlow_Vet_Post_Meta::sanitize_clinic_text( (string) $notes );
+			if ( '' !== $appointment_notes ) {
+				$title .= ' — ' . $appointment_notes;
 			}
 		}
 
@@ -336,6 +355,8 @@ class KennelFlow_Vet_REST_Bookings_Controller extends WP_REST_Controller {
 		if ( $kf_clin > 0 && get_userdata( $kf_clin ) ) {
 			update_post_meta( $post_id, KennelFlow_Vet_Post_Meta::BOOKING_KF_CLINICIAN_ID, $kf_clin );
 		}
+
+		self::save_clinic_meta_from_request( (int) $post_id, $request, $appointment_notes );
 
 		$commerce_extra = array();
 		if ( 'boarding' === $kind && $location_term_id > 0 ) {
@@ -380,8 +401,52 @@ class KennelFlow_Vet_REST_Bookings_Controller extends WP_REST_Controller {
 			KennelFlow_Vet_Cache::bump_query_bust();
 		}
 
+		self::save_clinic_meta_from_request( $id, $request, '' );
+
 		$item = $this->prepare_booking( $id );
 		return rest_ensure_response( $item );
+	}
+
+	/**
+	 * Persist reason for visit and appointment notes from REST.
+	 *
+	 * @param int             $post_id           Booking post ID.
+	 * @param WP_REST_Request $request           Request.
+	 * @param string          $fallback_notes    Notes already applied on create (legacy title suffix).
+	 * @return void
+	 */
+	protected static function save_clinic_meta_from_request( $post_id, $request, $fallback_notes = '' ) {
+		$post_id = absint( $post_id );
+		if ( $post_id < 1 || ! $request instanceof WP_REST_Request ) {
+			return;
+		}
+
+		if ( $request->has_param( 'reason_for_visit' ) ) {
+			$reason = KennelFlow_Vet_Post_Meta::sanitize_clinic_text( (string) $request->get_param( 'reason_for_visit' ) );
+			if ( '' !== $reason ) {
+				update_post_meta( $post_id, KennelFlow_Vet_Post_Meta::BOOKING_REASON_FOR_VISIT, $reason );
+			} else {
+				delete_post_meta( $post_id, KennelFlow_Vet_Post_Meta::BOOKING_REASON_FOR_VISIT );
+			}
+		}
+
+		$notes_param = null;
+		if ( $request->has_param( 'appointment_notes' ) ) {
+			$notes_param = $request->get_param( 'appointment_notes' );
+		} elseif ( $request->has_param( 'notes' ) ) {
+			$notes_param = $request->get_param( 'notes' );
+		}
+
+		if ( null !== $notes_param ) {
+			$notes = KennelFlow_Vet_Post_Meta::sanitize_clinic_text( (string) $notes_param );
+			if ( '' !== $notes ) {
+				update_post_meta( $post_id, KennelFlow_Vet_Post_Meta::BOOKING_APPOINTMENT_NOTES, $notes );
+			} else {
+				delete_post_meta( $post_id, KennelFlow_Vet_Post_Meta::BOOKING_APPOINTMENT_NOTES );
+			}
+		} elseif ( '' !== (string) $fallback_notes ) {
+			update_post_meta( $post_id, KennelFlow_Vet_Post_Meta::BOOKING_APPOINTMENT_NOTES, (string) $fallback_notes );
+		}
 	}
 
 	/**
@@ -456,6 +521,32 @@ class KennelFlow_Vet_REST_Bookings_Controller extends WP_REST_Controller {
 		$wc_oid = (int) get_post_meta( $post_id, KennelFlow_Vet_Post_Meta::BOOKING_WC_ORDER_ID, true );
 		if ( $wc_oid > 0 ) {
 			$data['wc_order_id'] = $wc_oid;
+		}
+
+		$owner_user_id = 0;
+		if ( $pet_id > 0 && function_exists( 'ltkf_get_pet_owner_user_id' ) ) {
+			$owner_user_id = absint( ltkf_get_pet_owner_user_id( $pet_id ) );
+		}
+		if ( $owner_user_id > 0 ) {
+			$data['owner_user_id'] = $owner_user_id;
+		}
+		if ( $pet_id > 0 && function_exists( 'ltkf_get_pet_owner_display_name' ) ) {
+			$data['owner_name'] = (string) ltkf_get_pet_owner_display_name( $pet_id );
+		}
+
+		$data['reason_for_visit']  = (string) get_post_meta( $post_id, KennelFlow_Vet_Post_Meta::BOOKING_REASON_FOR_VISIT, true );
+		$data['appointment_notes'] = (string) get_post_meta( $post_id, KennelFlow_Vet_Post_Meta::BOOKING_APPOINTMENT_NOTES, true );
+
+		$data['booking_post_id'] = $post_id;
+		if ( function_exists( 'ltkf_get_calendar_booking_record_links' ) ) {
+			$data['record_links'] = ltkf_get_calendar_booking_record_links(
+				array(
+					'pet_id'          => $pet_id,
+					'booking_post_id' => $post_id,
+					'booking_kind'    => $kind,
+					'owner_user_id'   => $owner_user_id,
+				)
+			);
 		}
 
 		/**
@@ -542,7 +633,17 @@ class KennelFlow_Vet_REST_Bookings_Controller extends WP_REST_Controller {
 			'notes'                             => array(
 				'type'              => 'string',
 				'required'          => false,
-				'sanitize_callback' => 'sanitize_text_field',
+				'sanitize_callback' => 'sanitize_textarea_field',
+			),
+			'reason_for_visit'                  => array(
+				'type'              => 'string',
+				'required'          => false,
+				'sanitize_callback' => 'sanitize_textarea_field',
+			),
+			'appointment_notes'                 => array(
+				'type'              => 'string',
+				'required'          => false,
+				'sanitize_callback' => 'sanitize_textarea_field',
 			),
 			'_kf_clinician_id'                  => array(
 				'type'              => 'integer',
@@ -553,6 +654,10 @@ class KennelFlow_Vet_REST_Bookings_Controller extends WP_REST_Controller {
 				'type'              => 'string',
 				'required'          => false,
 				'sanitize_callback' => 'sanitize_key',
+			),
+			'boarding_pet_sizes'                => array(
+				'type'     => 'object',
+				'required' => false,
 			),
 			'boarding_pet_count'                => array(
 				'type'              => 'integer',
@@ -603,9 +708,15 @@ class KennelFlow_Vet_REST_Bookings_Controller extends WP_REST_Controller {
 	 * @return array<string, string>
 	 */
 	protected function save_boarding_booking_meta( $post_id, $location_term_id, $start_gmt, $end_gmt, $request ) {
-		$settings = KennelFlow_Vet_Facility_Settings::get_for_location( $location_term_id );
+		$settings      = KennelFlow_Vet_Facility_Settings::get_for_location( $location_term_id );
+		$sizes_by_id   = KennelFlow_Vet_Boarding_Quote::sanitize_pet_sizes_by_id( $request->get_param( 'boarding_pet_sizes' ) );
+		$pet_sizes     = KennelFlow_Vet_Boarding_Quote::sanitize_pet_sizes( $request->get_param( 'boarding_pet_sizes' ) );
+		if ( empty( $pet_sizes ) && ! empty( $sizes_by_id ) ) {
+			$pet_sizes = array_values( $sizes_by_id );
+		}
 		$args     = array(
 			'pet_size'                 => sanitize_key( (string) $request->get_param( 'boarding_pet_size' ) ),
+			'pet_sizes'                => $pet_sizes,
 			'pet_count'                => absint( $request->get_param( 'boarding_pet_count' ) ),
 			'emergency_drop'           => (bool) $request->get_param( 'boarding_emergency_drop' ),
 			'extended_pickup'          => (bool) $request->get_param( 'boarding_extended_pickup' ),
@@ -628,6 +739,8 @@ class KennelFlow_Vet_REST_Bookings_Controller extends WP_REST_Controller {
 		$choices = array(
 			'pet_size'                 => $args['pet_size'],
 			'pet_count'                => $args['pet_count'],
+			'pet_sizes'                => $pet_sizes,
+			'pet_sizes_by_id'          => $sizes_by_id,
 			'emergency_drop'           => $args['emergency_drop'],
 			'extended_pickup'          => $args['extended_pickup'],
 			'kennel_food'              => $args['kennel_food'],

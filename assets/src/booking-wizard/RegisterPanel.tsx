@@ -9,10 +9,12 @@ declare global {
 export interface VetBookingWizardCfg {
 	restUrl: string;
 	kennelflowRestUrl?: string;
+	boardingRestUrl?: string;
 	nonce?: string;
 	isLoggedIn?: boolean;
 	loginUrl?: string;
 	allowOwnerClinicianSelection?: boolean;
+	allowOwnerOnlineBoarding?: boolean;
 	complianceUploadUrl?: string;
 	complianceUploadAvailable?: boolean;
 	i18n?: Record<string, string>;

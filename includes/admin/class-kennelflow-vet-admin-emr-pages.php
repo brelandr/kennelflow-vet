@@ -1334,8 +1334,7 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 		echo '<h1>' . esc_html__( 'Patient history', 'kennelflow-vet' ) . '</h1>';
 		echo '<p class="description">' . esc_html__( 'Single timeline of boarding/clinic bookings, vaccinations, structured encounters, legacy SOAP notes, clinical appointments, lab results, and grooming.', 'kennelflow-vet' ) . '</p>';
 
-		echo '<form method="get">';
-		echo '<input type="hidden" name="post_type" value="' . esc_attr( KennelFlow_Vet_Pet_Types::primary_pet_post_type() ) . '" />';
+		echo '<form method="get" action="' . esc_url( admin_url( 'admin.php' ) ) . '">';
 		echo '<input type="hidden" name="page" value="' . esc_attr( self::PAGE_HISTORY ) . '" />';
 		echo '<p>';
 		self::render_pet_dropdown( 'pet_id', $pet_id, false, array( 'id' => 'kfvet-ph-pet' ) );
@@ -1454,7 +1453,7 @@ class KennelFlow_Vet_Admin_EMR_Pages {
 				class="regular-text kfvet-emr-pet-search"
 				id="<?php echo esc_attr( $id_base ); ?>"
 				value="<?php echo esc_attr( $selected_title ); ?>"
-				placeholder="<?php esc_attr_e( 'Type at least 2 letters to search pets…', 'kennelflow-vet' ); ?>"
+				placeholder="<?php esc_attr_e( 'Type pet or owner name (2+ letters)…', 'kennelflow-vet' ); ?>"
 				autocomplete="off"
 				<?php
 				if ( '1' === $required ) {

@@ -79,6 +79,38 @@ class KennelFlow_Vet_Capabilities {
 		add_action( 'init', array( __CLASS__, 'register_roles' ), 4 );
 		add_filter( 'map_meta_cap', array( __CLASS__, 'map_meta_cap' ), 10, 4 );
 		add_filter( 'user_has_cap', array( __CLASS__, 'grant_implied_caps' ), 10, 4 );
+		add_filter( 'ltkf_user_can_view_hub_calendar', array( __CLASS__, 'filter_user_can_view_hub_calendar' ), 10, 2 );
+	}
+
+	/**
+	 * Front-end Staff Calendar and Hub calendar REST for clinical / vet staff.
+	 *
+	 * @param bool $can     Prior result.
+	 * @param int  $user_id User ID (0 = current).
+	 * @return bool
+	 */
+	public static function filter_user_can_view_hub_calendar( $can, $user_id ) {
+		if ( $can ) {
+			return true;
+		}
+		self::register_roles();
+		$caps = array(
+			'edit_posts',
+			self::CAP_MANAGE_BOOKINGS,
+			self::CAP_READ_FACILITY,
+			self::CAP_VIEW_BOOKINGS,
+			self::CAP_READ_EMR,
+		);
+		foreach ( $caps as $cap ) {
+			if ( $user_id > 0 ) {
+				if ( user_can( $user_id, $cap ) ) {
+					return true;
+				}
+			} elseif ( current_user_can( $cap ) ) {
+				return true;
+			}
+		}
+		return $can;
 	}
 
 	/**
@@ -104,6 +136,7 @@ class KennelFlow_Vet_Capabilities {
 					'edit_posts'              => true,
 					'publish_posts'           => true,
 					'edit_published_posts'    => true,
+					'edit_others_posts'       => true,
 					'read_private_posts'      => true,
 					self::CAP_READ_EMR        => true,
 					self::CAP_EDIT_EMR        => true,
@@ -158,6 +191,9 @@ class KennelFlow_Vet_Capabilities {
 			$r = get_role( $role_slug );
 			if ( $r ) {
 				$r->add_cap( self::CAP_READ_FACILITY );
+				if ( ! $r->has_cap( 'edit_others_posts' ) ) {
+					$r->add_cap( 'edit_others_posts' );
+				}
 			}
 		}
 
@@ -165,6 +201,23 @@ class KennelFlow_Vet_Capabilities {
 			$r = get_role( $role_slug );
 			if ( $r ) {
 				$r->add_cap( self::CAP_VIEW_AUDIT_LOG );
+			}
+		}
+
+		self::ensure_session_photo_caps();
+	}
+
+	/**
+	 * Clinical and desk staff need upload_files for visit photos on the calendar.
+	 *
+	 * @return void
+	 */
+	public static function ensure_session_photo_caps() {
+		$roles = array( 'administrator', 'kfvet_veterinarian', 'kfvet_staff', 'kfvet_kennel_attendant' );
+		foreach ( $roles as $role_slug ) {
+			$role = get_role( sanitize_key( (string) $role_slug ) );
+			if ( $role && ! $role->has_cap( 'upload_files' ) ) {
+				$role->add_cap( 'upload_files' );
 			}
 		}
 	}
@@ -293,7 +346,7 @@ class KennelFlow_Vet_Capabilities {
 		$is_emr_pet        = KennelFlow_Vet_Pet_Types::is_emr_pet_post_type( $ptype );
 		$is_kennel_vet_cpt = kennelflow_vet_get_booking_post_type() === $ptype || 'kennelflow_vet_room' === $ptype;
 
-		if ( ! $is_emr_pet && ! $is_kfvet_cpt ) {
+		if ( ! $is_emr_pet && ! $is_kennel_vet_cpt ) {
 			return $caps;
 		}
 
@@ -321,6 +374,31 @@ class KennelFlow_Vet_Capabilities {
 				return array( self::CAP_VIEW_BOOKINGS );
 			}
 			return $caps;
+		}
+
+		$booking_pt = function_exists( 'kennelflow_vet_get_booking_post_type' ) ? kennelflow_vet_get_booking_post_type() : 'kf_vet_booking';
+		if ( $booking_pt === $ptype ) {
+			if ( 'read_post' === $cap ) {
+				if ( self::user_has_primitive_cap( $user_id, self::CAP_EDIT_EMR ) || self::user_has_primitive_cap( $user_id, self::CAP_MANAGE_BOOKINGS ) ) {
+					return array( self::CAP_MANAGE_BOOKINGS );
+				}
+				if ( self::user_has_primitive_cap( $user_id, self::CAP_VIEW_BOOKINGS ) ) {
+					return array( self::CAP_VIEW_BOOKINGS );
+				}
+				return $caps;
+			}
+			if ( in_array( $cap, array( 'edit_post', 'delete_post' ), true ) ) {
+				if ( 'delete_post' === $cap ) {
+					if ( self::user_has_primitive_cap( $user_id, self::CAP_MANAGE_BOOKINGS ) ) {
+						return array( self::CAP_MANAGE_BOOKINGS );
+					}
+					return array( 'do_not_allow' );
+				}
+				if ( self::user_has_primitive_cap( $user_id, self::CAP_MANAGE_BOOKINGS ) || self::user_has_primitive_cap( $user_id, self::CAP_EDIT_EMR ) ) {
+					return array( self::CAP_MANAGE_BOOKINGS );
+				}
+				return array( 'do_not_allow' );
+			}
 		}
 
 		if ( in_array( $cap, array( 'edit_post', 'delete_post' ), true ) ) {

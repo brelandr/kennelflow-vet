@@ -158,7 +158,7 @@ class KennelFlow_Vet_Admin {
 				);
 				wp_localize_script(
 					'kfvet-facility-settings',
-					'kfvetFacilitySettings',
+					'kennelflowVetFacilitySettings',
 					array(
 						'restUrl'           => esc_url_raw( rest_url( 'kennelflow-vet/v1/facility-settings' ) ),
 						'nonce'             => wp_create_nonce( 'wp_rest' ),
@@ -192,7 +192,7 @@ class KennelFlow_Vet_Admin {
 				);
 				wp_localize_script(
 					'kfvet-admin-calendar',
-					'kfvetCalendar',
+					'kennelflowVetCalendar',
 					array(
 						'restUrl' => esc_url_raw( rest_url( 'kennelflow-vet/v1/bookings' ) ),
 						'nonce'   => wp_create_nonce( 'wp_rest' ),
@@ -404,7 +404,7 @@ class KennelFlow_Vet_Admin {
 					<?php esc_html_e( 'Calendar UI assets are missing. From the kennelflow_vet plugin folder run: npm install && npm run build', 'kennelflow-vet' ); ?>
 				</p></div>
 			<?php endif; ?>
-			<div id="kfvet-calendar-root" class="kfvet-calendar-root" aria-live="polite"></div>
+			<div id="kennelflow-vet-calendar-root" class="kfvet-calendar-root" aria-live="polite"></div>
 		</div>
 		<?php
 	}
@@ -440,7 +440,7 @@ class KennelFlow_Vet_Admin {
 					<?php esc_html_e( 'Facility settings UI is missing. From the kennelflow_vet plugin folder run: npm install && npm run build', 'kennelflow-vet' ); ?>
 				</p></div>
 			<?php endif; ?>
-			<div id="kfvet-facility-settings-root" class="kfvet-facility-settings-root" aria-live="polite"></div>
+			<div id="kennelflow-vet-facility-settings-root" class="kfvet-facility-settings-root" aria-live="polite"></div>
 		</div>
 		<?php
 	}
@@ -596,6 +596,8 @@ class KennelFlow_Vet_Admin {
 		if ( '' === $status ) {
 			$status = 'pending';
 		}
+		$reason_for_visit   = (string) get_post_meta( $post->ID, KennelFlow_Vet_Post_Meta::BOOKING_REASON_FOR_VISIT, true );
+		$appointment_notes  = (string) get_post_meta( $post->ID, KennelFlow_Vet_Post_Meta::BOOKING_APPOINTMENT_NOTES, true );
 
 		$pets  = self::get_posts_options( 'kf_pet' );
 		$rooms = self::get_room_options();
@@ -652,6 +654,20 @@ class KennelFlow_Vet_Admin {
 						<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $status, $value ); ?>><?php echo esc_html( $label ); ?></option>
 					<?php endforeach; ?>
 				</select>
+			</td>
+		</tr>
+		<tr>
+			<th scope="row"><label for="kfvet_booking_reason_for_visit"><?php esc_html_e( 'Reason for visit', 'kennelflow-vet' ); ?></label></th>
+			<td>
+				<input type="text" class="large-text" name="kfvet_booking_reason_for_visit" id="kfvet_booking_reason_for_visit" value="<?php echo esc_attr( $reason_for_visit ); ?>" />
+				<p class="description"><?php esc_html_e( 'Chief complaint or visit purpose shown to clinical staff.', 'kennelflow-vet' ); ?></p>
+			</td>
+		</tr>
+		<tr>
+			<th scope="row"><label for="kfvet_booking_appointment_notes"><?php esc_html_e( 'Appointment notes', 'kennelflow-vet' ); ?></label></th>
+			<td>
+				<textarea class="large-text" rows="4" name="kfvet_booking_appointment_notes" id="kfvet_booking_appointment_notes"><?php echo esc_textarea( $appointment_notes ); ?></textarea>
+				<p class="description"><?php esc_html_e( 'Internal notes for the care team (not shown on the owner portal).', 'kennelflow-vet' ); ?></p>
 			</td>
 		</tr>
 		</tbody></table>
@@ -761,6 +777,8 @@ class KennelFlow_Vet_Admin {
 		if ( '' === $status ) {
 			$status = 'pending';
 		}
+		$reason_for_visit  = (string) get_post_meta( $post->ID, KennelFlow_Vet_Post_Meta::BOOKING_REASON_FOR_VISIT, true );
+		$appointment_notes = (string) get_post_meta( $post->ID, KennelFlow_Vet_Post_Meta::BOOKING_APPOINTMENT_NOTES, true );
 
 		$pet_title  = $pet_id > 0 ? get_the_title( $pet_id ) : '—';
 		$room_title = $room_id > 0 ? get_the_title( $room_id ) : '—';
@@ -786,6 +804,14 @@ class KennelFlow_Vet_Admin {
 			<tr>
 				<th scope="row"><?php esc_html_e( 'Status', 'kennelflow-vet' ); ?></th>
 				<td><?php echo esc_html( $status ); ?></td>
+			</tr>
+			<tr>
+				<th scope="row"><?php esc_html_e( 'Reason for visit', 'kennelflow-vet' ); ?></th>
+				<td><?php echo '' !== $reason_for_visit ? esc_html( $reason_for_visit ) : '—'; ?></td>
+			</tr>
+			<tr>
+				<th scope="row"><?php esc_html_e( 'Appointment notes', 'kennelflow-vet' ); ?></th>
+				<td><?php echo '' !== $appointment_notes ? nl2br( esc_html( $appointment_notes ) ) : '—'; ?></td>
 			</tr>
 		</tbody></table>
 		<?php
@@ -1000,6 +1026,8 @@ class KennelFlow_Vet_Admin {
 		$end   = isset( $_POST['kfvet_booking_end_gmt'] ) ? sanitize_text_field( wp_unslash( $_POST['kfvet_booking_end_gmt'] ) ) : '';
 
 		$status = isset( $_POST['kfvet_booking_status'] ) ? sanitize_key( wp_unslash( $_POST['kfvet_booking_status'] ) ) : 'pending';
+		$reason = isset( $_POST['kfvet_booking_reason_for_visit'] ) ? KennelFlow_Vet_Post_Meta::sanitize_clinic_text( wp_unslash( $_POST['kfvet_booking_reason_for_visit'] ) ) : '';
+		$notes  = isset( $_POST['kfvet_booking_appointment_notes'] ) ? KennelFlow_Vet_Post_Meta::sanitize_clinic_text( wp_unslash( $_POST['kfvet_booking_appointment_notes'] ) ) : '';
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 		$start_ok = KennelFlow_Vet_Availability::parse_gmt_mysql( $start );
@@ -1018,6 +1046,17 @@ class KennelFlow_Vet_Admin {
 
 		$status = KennelFlow_Vet_Post_Meta::sanitize_booking_status( $status );
 		update_post_meta( $post_id, KennelFlow_Vet_Post_Meta::BOOKING_STATUS, $status );
+
+		if ( '' !== $reason ) {
+			update_post_meta( $post_id, KennelFlow_Vet_Post_Meta::BOOKING_REASON_FOR_VISIT, $reason );
+		} else {
+			delete_post_meta( $post_id, KennelFlow_Vet_Post_Meta::BOOKING_REASON_FOR_VISIT );
+		}
+		if ( '' !== $notes ) {
+			update_post_meta( $post_id, KennelFlow_Vet_Post_Meta::BOOKING_APPOINTMENT_NOTES, $notes );
+		} else {
+			delete_post_meta( $post_id, KennelFlow_Vet_Post_Meta::BOOKING_APPOINTMENT_NOTES );
+		}
 	}
 
 	/**

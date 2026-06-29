@@ -1,7 +1,19 @@
-import React, { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RegisterPanel, VetBookingWizardCfg } from './RegisterPanel';
-import { bioPreview, localDatetimeToMysqlUtc, UPLOAD_MAX_BYTES } from './utils';
+import { QuoteEstimate } from './QuoteEstimate';
+import {
+	bioPreview,
+	localDatetimeToMysqlUtc,
+	parseBookingWizardPrefillFromUrl,
+	restErrorMessage,
+	UPLOAD_MAX_BYTES,
+} from './utils';
+import {
+	getDropOffHoursHint,
+	getPickUpHoursHint,
+	validateBoardingTimesLocally,
+} from './boarding-hours';
 
 interface LocationRow {
 	id: number;
@@ -42,25 +54,49 @@ export function BookWizardApp(): React.ReactElement {
 	};
 	const i18n = cfg.i18n ?? {};
 	const kfRest = typeof cfg.kennelflowRestUrl === 'string' ? cfg.kennelflowRestUrl : '';
-	const pickProvider = !!cfg.allowOwnerClinicianSelection;
+	const boardingRestUrl =
+		typeof cfg.boardingRestUrl === 'string' && cfg.boardingRestUrl !== ''
+			? cfg.boardingRestUrl
+			: '';
+	const useBoardingAvailability = boardingRestUrl !== '';
+	// Boarding owner wizard: kennel stay only — clinician selection is for clinic visits, not boarding.
+	const pickProvider = false;
+	const onlineBoardingEnabled = !!cfg.allowOwnerOnlineBoarding;
+	const prefill = useMemo(() => parseBookingWizardPrefillFromUrl(), []);
+	const prefillApplied = useRef({
+		loc: false,
+		pet: false,
+		availability: false,
+		skipLocReset: false,
+	});
+	const [allowPetStep, setAllowPetStep] = useState(
+		() => !(prefill && prefill.petIds.length > 0)
+	);
 
 	const [locations, setLocations] = useState<LocationRow[]>([]);
 	const [locationsReady, setLocationsReady] = useState(false);
 	const [locId, setLocId] = useState('');
 	const [pets, setPets] = useState<PetRow[]>([]);
-	const [petId, setPetId] = useState(0);
+	const [petsLoaded, setPetsLoaded] = useState(false);
+	const [selectedPetIds, setSelectedPetIds] = useState<number[]>(() =>
+		prefill && prefill.petIds.length > 0 ? [...prefill.petIds] : []
+	);
+	const petId = selectedPetIds.length > 0 ? selectedPetIds[0] : 0;
 	const [newPetTitle, setNewPetTitle] = useState('');
 	const [addingPet, setAddingPet] = useState(false);
+	const [showAddPetForm, setShowAddPetForm] = useState(false);
+	const [pendingPetStep, setPendingPetStep] = useState(false);
 
 	const [clinicians, setClinicians] = useState<ClinicianRow[]>([]);
 	const [cliniciansBusy, setCliniciansBusy] = useState(false);
 	const [cliniciansErr, setCliniciansErr] = useState('');
 	const [clinicianPick, setClinicianPick] = useState(0);
 
-	const [startLocal, setStartLocal] = useState('');
-	const [endLocal, setEndLocal] = useState('');
+	const [startLocal, setStartLocal] = useState(() => prefill?.startLocal ?? '');
+	const [endLocal, setEndLocal] = useState(() => prefill?.endLocal ?? '');
 	const [rooms, setRooms] = useState<RoomRow[]>([]);
 	const [roomId, setRoomId] = useState(0);
+	const [availBusy, setAvailBusy] = useState(false);
 
 	const [boardingCfg, setBoardingCfg] = useState<Record<string, unknown> | null>(null);
 	const [boardingCfgErr, setBoardingCfgErr] = useState('');
@@ -69,7 +105,7 @@ export function BookWizardApp(): React.ReactElement {
 	const [quoteBusy, setQuoteBusy] = useState(false);
 	const [quoteErr, setQuoteErr] = useState('');
 
-	const [petSize, setPetSize] = useState('medium');
+	const [petSizesByPetId, setPetSizesByPetId] = useState<Record<number, string>>({});
 	const [petCount, setPetCount] = useState(1);
 	const [emergencyDrop, setEmergencyDrop] = useState(false);
 	const [extendedPickup, setExtendedPickup] = useState(false);
@@ -85,6 +121,8 @@ export function BookWizardApp(): React.ReactElement {
 	const [vaccines, setVaccines] = useState<VaccineRow[]>([]);
 	const [vaccinesBusy, setVaccinesBusy] = useState(false);
 	const [vaccinesErr, setVaccinesErr] = useState('');
+	const [boardingEligible, setBoardingEligible] = useState(false);
+	const [boardingActionMessages, setBoardingActionMessages] = useState<string[]>([]);
 	const [uploadingKey, setUploadingKey] = useState('');
 
 	const [bioModal, setBioModal] = useState<{ name: string; html: string } | null>(null);
@@ -102,11 +140,115 @@ export function BookWizardApp(): React.ReactElement {
 	}, [pickProvider]);
 
 	const steps = useMemo(() => {
+		let s = [...allSteps];
 		if (locationsReady && locations.length === 1) {
-			return allSteps.filter((s) => s !== 'location');
+			s = s.filter((step) => step !== 'location');
 		}
-		return [...allSteps];
-	}, [allSteps, locations.length, locationsReady]);
+		if (!allowPetStep && prefill && prefill.petIds.length > 0) {
+			s = s.filter((step) => step !== 'pet');
+		}
+		return s;
+	}, [allSteps, locations.length, locationsReady, allowPetStep, prefill]);
+
+	const selectedPetLabels = useMemo(() => {
+		return selectedPetIds.map((id) => {
+			const row = pets.find((p) => p.id === id);
+			return row?.title || 'Pet #' + id;
+		});
+	}, [pets, selectedPetIds]);
+
+	const orderedPetSizes = useMemo(() => {
+		return selectedPetIds.map((id) => petSizesByPetId[id] || 'medium');
+	}, [selectedPetIds, petSizesByPetId]);
+
+	const dropHoursHint = useMemo(() => {
+		return boardingCfg ? getDropOffHoursHint(boardingCfg, startLocal) : '';
+	}, [boardingCfg, startLocal]);
+
+	const pickHoursHint = useMemo(() => {
+		return boardingCfg ? getPickUpHoursHint(boardingCfg, endLocal) : '';
+	}, [boardingCfg, endLocal]);
+
+	const hoursValidation = useMemo(() => {
+		return validateBoardingTimesLocally(boardingCfg, startLocal, endLocal, {
+			emergencyDrop,
+			extendedPickup,
+		});
+	}, [boardingCfg, startLocal, endLocal, emergencyDrop, extendedPickup]);
+
+	const quoteLooksLikeHoursError = useMemo(() => {
+		const msg = quoteErr.toLowerCase();
+		return (
+			msg.indexOf('operating hours') !== -1 ||
+			msg.indexOf('drop-off') !== -1 ||
+			msg.indexOf('pick-up') !== -1 ||
+			msg.indexOf('boarding window') !== -1 ||
+			msg.indexOf('closed') !== -1
+		);
+	}, [quoteErr]);
+
+	useEffect(() => {
+		setPetCount(Math.max(1, selectedPetIds.length || 1));
+	}, [selectedPetIds.length]);
+
+	useEffect(() => {
+		setPetSizesByPetId((prev) => {
+			const next = { ...prev };
+			let changed = false;
+			for (const id of selectedPetIds) {
+				if (!next[id]) {
+					next[id] = 'medium';
+					changed = true;
+				}
+			}
+			for (const key of Object.keys(next)) {
+				const id = parseInt(key, 10);
+				if (selectedPetIds.indexOf(id) === -1) {
+					delete next[id];
+					changed = true;
+				}
+			}
+			return changed ? next : prev;
+		});
+	}, [selectedPetIds]);
+
+	const togglePetSelection = useCallback((id: number) => {
+		setSelectedPetIds((prev) => {
+			if (prev.indexOf(id) !== -1) {
+				return prev.filter((pid) => pid !== id);
+			}
+			return [...prev, id].sort((a, b) => a - b);
+		});
+	}, []);
+
+	const goFromLocation = useCallback(() => {
+		const petIdx = steps.indexOf('pet');
+		if (petIdx >= 0) {
+			setStepIndex(petIdx);
+			return;
+		}
+		const providerIdx = steps.indexOf('provider');
+		if (providerIdx >= 0) {
+			setStepIndex(providerIdx);
+			return;
+		}
+		const datesIdx = steps.indexOf('dates');
+		if (datesIdx >= 0) {
+			setStepIndex(datesIdx);
+		}
+	}, [steps]);
+
+	const goBackToPetOrLocation = useCallback(() => {
+		const petIdx = steps.indexOf('pet');
+		if (petIdx >= 0) {
+			setStepIndex(petIdx);
+			return;
+		}
+		const locIdx = steps.indexOf('location');
+		if (locIdx >= 0) {
+			setStepIndex(locIdx);
+		}
+	}, [steps]);
 
 	const stepLabels: Record<(typeof allSteps)[number], string> = {
 		location: 'Location',
@@ -121,6 +263,21 @@ export function BookWizardApp(): React.ReactElement {
 	const stepKey = steps[stepIndex] ?? 'done';
 
 	useEffect(() => {
+		if (!pendingPetStep) {
+			return;
+		}
+		const idx = steps.indexOf('pet');
+		if (idx >= 0) {
+			setStepIndex(idx);
+			setPendingPetStep(false);
+		}
+	}, [pendingPetStep, steps]);
+
+	useEffect(() => {
+		if (prefillApplied.current.skipLocReset) {
+			prefillApplied.current.skipLocReset = false;
+			return;
+		}
 		setStepIndex(0);
 	}, [locId]);
 
@@ -137,7 +294,12 @@ export function BookWizardApp(): React.ReactElement {
 				const list = Array.isArray(data) ? data : [];
 				if (cancelled) return;
 				setLocations(list);
-				if (list.length === 1 && list[0].id != null && String(list[0].id) !== '') {
+				if (
+					!prefill &&
+					list.length === 1 &&
+					list[0].id != null &&
+					String(list[0].id) !== ''
+				) {
 					setLocId(String(list[0].id));
 				}
 			} catch (e) {
@@ -149,7 +311,38 @@ export function BookWizardApp(): React.ReactElement {
 		return () => {
 			cancelled = true;
 		};
-	}, [cfg.restUrl]);
+	}, [cfg.restUrl, prefill]);
+
+	useEffect(() => {
+		if (!prefill || !locationsReady || prefillApplied.current.loc) {
+			return;
+		}
+
+		let resolved = '';
+		if (prefill.vetLocationId > 0) {
+			const match = locations.find((l) => l.id === prefill.vetLocationId);
+			if (match) {
+				resolved = String(match.id);
+			}
+		}
+		if (!resolved && prefill.hubLocationId > 0) {
+			const byHub = locations.find((l) => l.hub_location_id === prefill.hubLocationId);
+			if (byHub) {
+				resolved = String(byHub.id);
+			} else {
+				const direct = locations.find((l) => l.id === prefill.hubLocationId);
+				if (direct) {
+					resolved = String(direct.id);
+				}
+			}
+		}
+
+		if (resolved) {
+			prefillApplied.current.skipLocReset = true;
+			setLocId(resolved);
+			prefillApplied.current.loc = true;
+		}
+	}, [prefill, locationsReady, locations]);
 
 	const loadPets = useCallback(async () => {
 		if (!cfg.isLoggedIn) return [];
@@ -172,12 +365,35 @@ export function BookWizardApp(): React.ReactElement {
 				await loadPets();
 			} catch (e) {
 				if (!cancelled) setErr(e instanceof Error ? e.message : String(e));
+			} finally {
+				if (!cancelled) setPetsLoaded(true);
 			}
 		})();
 		return () => {
 			cancelled = true;
 		};
 	}, [cfg.isLoggedIn, loadPets]);
+
+	useEffect(() => {
+		if (!prefill || prefillApplied.current.pet || !petsLoaded) {
+			return;
+		}
+		if (prefill.petIds.length > 0) {
+			const valid = prefill.petIds.filter((id) => pets.some((p) => p.id === id));
+			if (valid.length > 0) {
+				setSelectedPetIds(valid);
+			} else {
+				setAllowPetStep(true);
+			}
+		}
+		prefillApplied.current.pet = true;
+	}, [prefill, pets, petsLoaded]);
+
+	useEffect(() => {
+		if (selectedPetIds.length > 0) {
+			setPetCount(Math.max(1, selectedPetIds.length));
+		}
+	}, [selectedPetIds]);
 
 	useEffect(() => {
 		if (!pickProvider || !kfRest || !locId) {
@@ -261,6 +477,147 @@ export function BookWizardApp(): React.ReactElement {
 	const startMysql = localDatetimeToMysqlUtc(startLocal);
 	const endMysql = localDatetimeToMysqlUtc(endLocal);
 
+	const checkAvailability = useCallback(async () => {
+		setErr('');
+		if (!locId || !startMysql || !endMysql) {
+			setErr('Choose location and valid date/time.');
+			return;
+		}
+		if (boardingCfg) {
+			const hoursCheck = validateBoardingTimesLocally(boardingCfg, startLocal, endLocal, {
+				emergencyDrop: false,
+				extendedPickup: false,
+			});
+			if (!hoursCheck.ok) {
+				setErr(hoursCheck.message);
+				return;
+			}
+		}
+		const selected = locations.find((l) => String(l.id) === String(locId));
+		let availabilityLocation = locId;
+		if (useBoardingAvailability) {
+			let hubId =
+				selected && selected.hub_location_id && selected.hub_location_id > 0
+					? selected.hub_location_id
+					: parseInt(locId, 10) || 0;
+			if (hubId < 1 && prefill && prefill.hubLocationId > 0) {
+				hubId = prefill.hubLocationId;
+			}
+			if (hubId < 1) {
+				setErr('Could not resolve facility for availability.');
+				return;
+			}
+			availabilityLocation = String(hubId);
+		}
+		const restBase = useBoardingAvailability ? boardingRestUrl : cfg.restUrl;
+		setAvailBusy(true);
+		try {
+			let url =
+				restBase +
+				'availability?location=' +
+				encodeURIComponent(availabilityLocation) +
+				'&start=' +
+				encodeURIComponent(startMysql) +
+				'&end=' +
+				encodeURIComponent(endMysql);
+			if (clinicianPick > 0) {
+				url += '&clinician_id=' + encodeURIComponent(String(clinicianPick));
+			}
+			const res = await fetch(url, {
+				credentials: 'same-origin',
+				headers: { Accept: 'application/json' },
+			});
+			if (!res.ok) {
+				setErr(
+					await restErrorMessage(
+						res,
+						useBoardingAvailability
+							? 'Could not check kennel availability'
+							: 'Could not check room availability'
+					)
+				);
+				return;
+			}
+			const data = await res.json();
+			const list = useBoardingAvailability
+				? Array.isArray(data.kennels)
+					? data.kennels
+					: []
+				: Array.isArray(data.rooms)
+					? data.rooms
+					: [];
+			setRooms(list);
+			setRoomId(0);
+			const roomIdx = steps.indexOf('room');
+			if (roomIdx >= 0) {
+				setStepIndex(roomIdx);
+			} else {
+				setErr('Room selection is not available in this booking flow.');
+			}
+		} catch (e) {
+			setErr(e instanceof Error ? e.message : String(e));
+		} finally {
+			setAvailBusy(false);
+		}
+	}, [
+		boardingCfg,
+		boardingRestUrl,
+		cfg.restUrl,
+		clinicianPick,
+		endLocal,
+		endMysql,
+		locId,
+		locations,
+		startLocal,
+		startMysql,
+		steps,
+		useBoardingAvailability,
+		prefill,
+	]);
+
+	useEffect(() => {
+		if (!cfg.isLoggedIn || !prefill) {
+			return;
+		}
+		if (!prefillApplied.current.loc || !locId) {
+			return;
+		}
+		if (prefill.petIds.length > 0 && !prefillApplied.current.pet) {
+			return;
+		}
+		if (selectedPetIds.length < 1 && prefill.petIds.length > 0) {
+			return;
+		}
+		if (!startLocal || !endLocal) {
+			return;
+		}
+
+		const datesIdx = steps.indexOf('dates');
+		if (datesIdx >= 0) {
+			setStepIndex((current) => (current < datesIdx ? datesIdx : current));
+		}
+
+		if (!prefill.skipToAvailability || prefillApplied.current.availability) {
+			return;
+		}
+		if (!startMysql || !endMysql) {
+			return;
+		}
+
+		prefillApplied.current.availability = true;
+		void checkAvailability();
+	}, [
+		cfg.isLoggedIn,
+		prefill,
+		locId,
+		startLocal,
+		endLocal,
+		startMysql,
+		endMysql,
+		steps,
+		checkAvailability,
+	]);
+
 	useEffect(() => {
 		if (!boardingCfg || !startMysql || !endMysql || !cfg.isLoggedIn) {
 			setQuote(null);
@@ -275,7 +632,8 @@ export function BookWizardApp(): React.ReactElement {
 					location_id: parseInt(locId, 10),
 					start: startMysql,
 					end: endMysql,
-					pet_size: petSize,
+					pet_size: orderedPetSizes[0] || 'medium',
+					pet_sizes: orderedPetSizes,
 					pet_count: petCount,
 					emergency_drop: emergencyDrop,
 					extended_pickup: extendedPickup,
@@ -325,46 +683,83 @@ export function BookWizardApp(): React.ReactElement {
 		extraDayAfterExtended,
 		kennelFood,
 		locId,
+		orderedPetSizes,
 		petCount,
-		petSize,
 		startMysql,
 	]);
 
 	useEffect(() => {
-		if (!petId || !kfRest) {
+		if (!kfRest || selectedPetIds.length < 1) {
 			setVaccines([]);
 			setVaccinesErr('');
+			setBoardingEligible(false);
+			setBoardingActionMessages([]);
 			return;
 		}
 		let cancelled = false;
 		(async () => {
 			setVaccinesBusy(true);
 			setVaccinesErr('');
+			const blocked: string[] = [];
+			let primaryVaccines: VaccineRow[] = [];
+			let primaryMessages: string[] = [];
 			try {
-				const res = await fetch(
-					kfRest + 'me/pets/' + encodeURIComponent(String(petId)) + '/compliance-vaccines',
-					{
-						credentials: 'same-origin',
-						headers: { Accept: 'application/json', 'X-WP-Nonce': cfg.nonce ?? '' },
+				for (const id of selectedPetIds) {
+					const res = await fetch(
+						kfRest + 'me/pets/' + encodeURIComponent(String(id)) + '/compliance-vaccines',
+						{
+							credentials: 'same-origin',
+							headers: { Accept: 'application/json', 'X-WP-Nonce': cfg.nonce ?? '' },
+						}
+					);
+					if (!res.ok) {
+						throw new Error(await res.text());
 					}
+					const data = await res.json();
+					if (cancelled) {
+						return;
+					}
+					if (id === selectedPetIds[0]) {
+						primaryVaccines = Array.isArray(data.vaccines) ? data.vaccines : [];
+						primaryMessages = Array.isArray(data.action_messages)
+							? data.action_messages.map((m: unknown) => String(m))
+							: [];
+					}
+					if (!data.boarding_eligible) {
+						const row = pets.find((p) => p.id === id);
+						blocked.push(row?.title || 'Pet #' + id);
+					}
+				}
+				if (cancelled) {
+					return;
+				}
+				setVaccines(primaryVaccines);
+				setBoardingEligible(blocked.length === 0);
+				setBoardingActionMessages(
+					blocked.length > 0
+						? [
+								'These pets still need boarding requirements: ' + blocked.join(', ') + '.',
+								...primaryMessages,
+						  ]
+						: primaryMessages
 				);
-				if (!res.ok) throw new Error(await res.text());
-				const data = await res.json();
-				if (cancelled) return;
-				setVaccines(Array.isArray(data.vaccines) ? data.vaccines : []);
 			} catch (e) {
 				if (!cancelled) {
 					setVaccinesErr(e instanceof Error ? e.message : String(e));
 					setVaccines([]);
+					setBoardingEligible(false);
+					setBoardingActionMessages([]);
 				}
 			} finally {
-				if (!cancelled) setVaccinesBusy(false);
+				if (!cancelled) {
+					setVaccinesBusy(false);
+				}
 			}
 		})();
 		return () => {
 			cancelled = true;
 		};
-	}, [cfg.nonce, kfRest, petId]);
+	}, [cfg.nonce, kfRest, pets, selectedPetIds]);
 
 	useEffect(() => {
 		const onKey = (ev: KeyboardEvent) => {
@@ -409,8 +804,14 @@ export function BookWizardApp(): React.ReactElement {
 			}
 			setNewPetTitle('');
 			const list = await loadPets();
-			if (data && data.id) setPetId(data.id);
-			else if (list.length) setPetId(list[list.length - 1].id);
+			if (data && data.id) {
+				setSelectedPetIds((prev) =>
+					prev.indexOf(data.id as number) === -1 ? [...prev, data.id as number] : prev
+				);
+			} else if (list.length) {
+				const lastId = list[list.length - 1].id;
+				setSelectedPetIds((prev) => (prev.indexOf(lastId) === -1 ? [...prev, lastId] : prev));
+			}
 		} catch (e) {
 			setErr(e instanceof Error ? e.message : String(e));
 		} finally {
@@ -418,55 +819,56 @@ export function BookWizardApp(): React.ReactElement {
 		}
 	};
 
-	const checkAvailability = async () => {
-		setErr('');
-		if (!locId || !startMysql || !endMysql) {
-			setErr('Choose location and valid date/time.');
-			return;
-		}
-		try {
-			let url =
-				cfg.restUrl +
-				'availability?location=' +
-				encodeURIComponent(locId) +
-				'&start=' +
-				encodeURIComponent(startMysql) +
-				'&end=' +
-				encodeURIComponent(endMysql);
-			if (clinicianPick > 0) {
-				url += '&clinician_id=' + encodeURIComponent(String(clinicianPick));
-			}
-			const res = await fetch(url, {
-				credentials: 'same-origin',
-				headers: { Accept: 'application/json' },
-			});
-			if (!res.ok) throw new Error('availability ' + res.status);
-			const data = await res.json();
-			setRooms(Array.isArray(data.rooms) ? data.rooms : []);
-			setRoomId(0);
-			setStepIndex(steps.indexOf('room'));
-		} catch (e) {
-			setErr(e instanceof Error ? e.message : String(e));
-		}
-	};
-
 	const submitBooking = async () => {
 		setErr('');
-		if (!petId || !roomId) {
-			setErr('Select a pet and a room.');
+		if (!onlineBoardingEnabled) {
+			setErr(
+				'Online boarding booking is not available on this site. Please contact the facility.'
+			);
 			return;
 		}
+		if (!boardingEligible) {
+			setErr(
+				boardingActionMessages.length
+					? boardingActionMessages.join(' ')
+					: 'Complete boarding requirements (waiver and vaccinations) before submitting.'
+			);
+			return;
+		}
+		if (!petId || !roomId || selectedPetIds.length < 1) {
+			setErr('Select at least one pet and a room.');
+			return;
+		}
+		const companionIds = selectedPetIds.length > 1 ? selectedPetIds.slice(1) : [];
+		const bookingsUrl = useBoardingAvailability
+			? boardingRestUrl + 'bookings'
+			: cfg.restUrl + 'bookings';
 		const body: Record<string, unknown> = {
 			pet_id: petId,
-			room_id: roomId,
 			start: startMysql,
 			end: endMysql,
 			notes: notes.trim(),
 		};
+		if (useBoardingAvailability) {
+			body.kennel_id = roomId;
+			body.booking_kind = 'boarding';
+		} else {
+			body.room_id = roomId;
+		}
+		if (companionIds.length > 0) {
+			body.boarding_companion_pet_ids = companionIds;
+		}
 		if (clinicianPick > 0) body._kf_clinician_id = clinicianPick;
 		if (boardingCfg) {
-			body.boarding_pet_size = petSize;
+			body.boarding_pet_size = orderedPetSizes[0] || 'medium';
 			body.boarding_pet_count = petCount;
+			if (selectedPetIds.length > 0) {
+				const sizesMap: Record<string, string> = {};
+				for (const id of selectedPetIds) {
+					sizesMap[String(id)] = petSizesByPetId[id] || 'medium';
+				}
+				body.boarding_pet_sizes = sizesMap;
+			}
 			body.boarding_emergency_drop = emergencyDrop;
 			body.boarding_extended_pickup = extendedPickup;
 			body.boarding_kennel_food = kennelFood;
@@ -483,7 +885,7 @@ export function BookWizardApp(): React.ReactElement {
 			body.boarding_interview_requested = interviewRequested;
 		}
 		try {
-			const res = await fetch(cfg.restUrl + 'bookings', {
+			const res = await fetch(bookingsUrl, {
 				method: 'POST',
 				credentials: 'same-origin',
 				headers: {
@@ -574,6 +976,12 @@ export function BookWizardApp(): React.ReactElement {
 			if (vr.ok) {
 				const vd = await vr.json();
 				setVaccines(Array.isArray(vd.vaccines) ? vd.vaccines : []);
+				setBoardingEligible(!!vd.boarding_eligible);
+				setBoardingActionMessages(
+					Array.isArray(vd.action_messages)
+						? vd.action_messages.map((m: unknown) => String(m))
+						: []
+				);
 			}
 		} catch (e) {
 			setErr(e instanceof Error ? e.message : String(e));
@@ -593,6 +1001,28 @@ export function BookWizardApp(): React.ReactElement {
 
 	return (
 		<div className="kfvet-bw">
+			{!onlineBoardingEnabled ? (
+				<p className="kfvet-bw-msg-error">
+					Online boarding booking is not enabled on this site. Please contact the facility
+					to schedule a stay.
+				</p>
+			) : null}
+			{selectedPetIds.length > 0 && !allowPetStep ? (
+				<p className="kfvet-bw-prefill-summary">
+					Booking for: <strong>{selectedPetLabels.join(', ')}</strong>
+					{' '}
+					<button
+						type="button"
+						className="button-link"
+						onClick={() => {
+							setAllowPetStep(true);
+							setPendingPetStep(true);
+						}}
+					>
+						Change pets
+					</button>
+				</p>
+			) : null}
 			<div className="kfvet-bw-steps" aria-hidden="true">
 				{steps.map((s, i) => (
 					<span key={s} className={i === stepIndex ? 'is-active' : ''}>
@@ -631,7 +1061,7 @@ export function BookWizardApp(): React.ReactElement {
 							type="button"
 							className="button button-primary"
 							disabled={!locId}
-							onClick={() => setStepIndex(steps.indexOf('pet'))}
+							onClick={goFromLocation}
 						>
 							Next
 						</button>
@@ -641,39 +1071,56 @@ export function BookWizardApp(): React.ReactElement {
 
 			{stepKey === 'pet' ? (
 				<div className="kfvet-bw-step">
-					<h3>Pet</h3>
+					<h3>Pets</h3>
+					<p className="kfvet-bw-muted">Select every pet staying in this booking.</p>
 					<div className="kfvet-bw-field">
-						<label htmlFor="kfvet-bw-pet">Your pets</label>
-						<select
-							id="kfvet-bw-pet"
-							value={petId ? String(petId) : ''}
-							onChange={(e) => setPetId(parseInt(e.target.value, 10) || 0)}
-						>
-							<option value="">— Select —</option>
-							{pets.map((p) => (
-								<option key={p.id} value={String(p.id)}>
-									{p.title || 'Pet #' + p.id}
-								</option>
-							))}
-						</select>
+						<fieldset className="kfvet-bw-pet-list">
+							<legend className="screen-reader-text">Your pets</legend>
+							{pets.map((p) => {
+								const checked = selectedPetIds.indexOf(p.id) !== -1;
+								return (
+									<label key={p.id} className="kfvet-bw-pet-choice">
+										<input
+											type="checkbox"
+											checked={checked}
+											onChange={() => togglePetSelection(p.id)}
+										/>{' '}
+										{p.title || 'Pet #' + p.id}
+									</label>
+								);
+							})}
+						</fieldset>
 					</div>
 					{kfRest ? (
-						<form className="kfvet-bw-add-pet" onSubmit={onAddPet}>
-							<div className="kfvet-bw-field">
-								<label htmlFor="kfvet-bw-new-pet">Add pet name</label>
-								<input
-									id="kfvet-bw-new-pet"
-									type="text"
-									value={newPetTitle}
-									onChange={(e) => setNewPetTitle(e.target.value)}
-								/>
-							</div>
-							<button type="submit" className="button" disabled={addingPet}>
-								{addingPet ? 'Adding…' : 'Add pet'}
-							</button>
-						</form>
+						<div className="kfvet-bw-add-pet-wrap">
+							{!showAddPetForm && selectedPetIds.length > 0 ? (
+								<button
+									type="button"
+									className="button-link"
+									onClick={() => setShowAddPetForm(true)}
+								>
+									Add another pet to your account
+								</button>
+							) : null}
+							{showAddPetForm || selectedPetIds.length < 1 ? (
+								<form className="kfvet-bw-add-pet" onSubmit={onAddPet}>
+									<div className="kfvet-bw-field">
+										<label htmlFor="kfvet-bw-new-pet">New pet name</label>
+										<input
+											id="kfvet-bw-new-pet"
+											type="text"
+											value={newPetTitle}
+											onChange={(e) => setNewPetTitle(e.target.value)}
+										/>
+									</div>
+									<button type="submit" className="button" disabled={addingPet}>
+										{addingPet ? 'Adding…' : 'Add pet'}
+									</button>
+								</form>
+							) : null}
+						</div>
 					) : null}
-					{petId && kfRest ? (
+					{selectedPetIds.length > 0 && kfRest ? (
 						<div className="kfvet-bw-compliance">
 							<h4 className="kfvet-bw-compliance-heading">Required vaccination records</h4>
 							{vaccinesBusy ? <p className="kfvet-bw-muted">Loading compliance…</p> : null}
@@ -707,6 +1154,23 @@ export function BookWizardApp(): React.ReactElement {
 									</li>
 								))}
 							</ul>
+							{onlineBoardingEnabled && !vaccinesBusy && !boardingEligible ? (
+								<div className="kfvet-bw-compliance-blocked">
+									<p className="kfvet-bw-msg-error">
+										Complete the items below before you can book boarding online.
+									</p>
+									{boardingActionMessages.length ? (
+										<ul className="kfvet-bw-compliance-actions">
+											{boardingActionMessages.map((msg, idx) => (
+												<li key={idx}>{msg}</li>
+											))}
+										</ul>
+									) : null}
+								</div>
+							) : null}
+							{onlineBoardingEnabled && boardingEligible ? (
+								<p className="kfvet-bw-msg-ok">This pet meets boarding requirements for online booking.</p>
+							) : null}
 						</div>
 					) : null}
 					<div className="kfvet-bw-actions">
@@ -721,7 +1185,11 @@ export function BookWizardApp(): React.ReactElement {
 						<button
 							type="button"
 							className="button button-primary"
-							disabled={!petId}
+							disabled={
+								!onlineBoardingEnabled ||
+								!boardingEligible ||
+								selectedPetIds.length < 1
+							}
 							onClick={() =>
 								setStepIndex(
 									steps.indexOf(pickProvider ? 'provider' : 'dates')
@@ -819,7 +1287,7 @@ export function BookWizardApp(): React.ReactElement {
 						<button
 							type="button"
 							className="button"
-							onClick={() => setStepIndex(steps.indexOf('pet'))}
+							onClick={goBackToPetOrLocation}
 						>
 							Back
 						</button>
@@ -845,6 +1313,9 @@ export function BookWizardApp(): React.ReactElement {
 							value={startLocal}
 							onChange={(e) => setStartLocal(e.target.value)}
 						/>
+						{dropHoursHint ? (
+							<p className="kfvet-bw-muted description">{dropHoursHint}</p>
+						) : null}
 					</div>
 					<div className="kfvet-bw-field">
 						<label htmlFor="kfvet-bw-end">Check-out</label>
@@ -854,7 +1325,13 @@ export function BookWizardApp(): React.ReactElement {
 							value={endLocal}
 							onChange={(e) => setEndLocal(e.target.value)}
 						/>
+						{pickHoursHint ? (
+							<p className="kfvet-bw-muted description">{pickHoursHint}</p>
+						) : null}
 					</div>
+					{boardingCfg && !hoursValidation.ok ? (
+						<p className="kfvet-bw-msg-error">{hoursValidation.message}</p>
+					) : null}
 					<div className="kfvet-bw-actions">
 						<button
 							type="button"
@@ -865,8 +1342,13 @@ export function BookWizardApp(): React.ReactElement {
 						>
 							Back
 						</button>
-						<button type="button" className="button button-primary" onClick={() => void checkAvailability()}>
-							Check availability
+						<button
+							type="button"
+							className="button button-primary"
+							disabled={availBusy || (boardingCfg ? !hoursValidation.ok : false)}
+							onClick={() => void checkAvailability()}
+						>
+							{availBusy ? 'Checking…' : 'Check availability'}
 						</button>
 					</div>
 				</div>
@@ -874,20 +1356,27 @@ export function BookWizardApp(): React.ReactElement {
 
 			{stepKey === 'room' ? (
 				<div className="kfvet-bw-step">
-					<h3>Choose a room</h3>
-					<div className="kfvet-bw-room-list">
-						{rooms.map((m) => (
-							<label key={m.id}>
-								<input
-									type="radio"
-									name="kfvet-bw-room"
-									checked={roomId === m.id}
-									onChange={() => setRoomId(m.id)}
-								/>{' '}
-								{m.title || 'Room #' + m.id}
-							</label>
-						))}
-					</div>
+					<h3>{useBoardingAvailability ? 'Choose a kennel' : 'Choose a room'}</h3>
+					{rooms.length < 1 ? (
+						<p className="kfvet-bw-msg-error">
+							No {useBoardingAvailability ? 'kennels' : 'rooms'} are available for these dates.
+							Go back and try different dates, or contact the facility to join the waitlist.
+						</p>
+					) : (
+						<div className="kfvet-bw-room-list">
+							{rooms.map((m) => (
+								<label key={m.id}>
+									<input
+										type="radio"
+										name="kfvet-bw-room"
+										checked={roomId === m.id}
+										onChange={() => setRoomId(m.id)}
+									/>{' '}
+									{m.title || (useBoardingAvailability ? 'Kennel #' : 'Room #') + m.id}
+								</label>
+							))}
+						</div>
+					)}
 					<div className="kfvet-bw-actions">
 						<button
 							type="button"
@@ -915,30 +1404,67 @@ export function BookWizardApp(): React.ReactElement {
 					{boardingCfg ? (
 						<div className="kfvet-bw-boarding">
 							<h4>Boarding options</h4>
+							{selectedPetIds.length > 0 ? (
+								<div className="kfvet-bw-pet-sizes">
+									<h5>Pet size (for rate)</h5>
+									{selectedPetIds.map((id) => {
+										const label =
+											pets.find((p) => p.id === id)?.title || 'Pet #' + id;
+										return (
+											<div className="kfvet-bw-field" key={'pet-size-' + id}>
+												<label htmlFor={'kfvet-bw-pet-size-' + id}>{label}</label>
+												<select
+													id={'kfvet-bw-pet-size-' + id}
+													value={petSizesByPetId[id] || 'medium'}
+													onChange={(e) =>
+														setPetSizesByPetId((prev) => ({
+															...prev,
+															[id]: e.target.value,
+														}))
+													}
+												>
+													<option value="small">Small</option>
+													<option value="medium">Medium</option>
+													<option value="large">Large</option>
+												</select>
+											</div>
+										);
+									})}
+								</div>
+							) : (
+								<div className="kfvet-bw-field">
+									<label htmlFor="kfvet-bw-pet-size">Pet size (for rate)</label>
+									<select
+										id="kfvet-bw-pet-size"
+										value={orderedPetSizes[0] || 'medium'}
+										onChange={(e) =>
+											setPetSizesByPetId({ 0: e.target.value })
+										}
+									>
+										<option value="small">Small</option>
+										<option value="medium">Medium</option>
+										<option value="large">Large</option>
+									</select>
+								</div>
+							)}
 							<div className="kfvet-bw-field">
-								<label htmlFor="kfvet-bw-pet-size">Pet size (for rate)</label>
-								<select
-									id="kfvet-bw-pet-size"
-									value={petSize}
-									onChange={(e) => setPetSize(e.target.value)}
-								>
-									<option value="small">Small</option>
-									<option value="medium">Medium</option>
-									<option value="large">Large</option>
-								</select>
-							</div>
-							<div className="kfvet-bw-field">
-								<label htmlFor="kfvet-bw-pet-count">Number of pets</label>
+								<label htmlFor="kfvet-bw-pet-count">Number of pets in this stay</label>
 								<input
 									id="kfvet-bw-pet-count"
 									type="number"
 									min={1}
 									max={20}
 									value={petCount}
+									readOnly={selectedPetIds.length > 1}
 									onChange={(e) =>
 										setPetCount(Math.max(1, parseInt(e.target.value, 10) || 1))
 									}
 								/>
+								{selectedPetIds.length > 1 ? (
+									<p className="kfvet-bw-muted description">
+										Matches pets selected: {selectedPetLabels.join(', ')}
+									</p>
+								) : null}
 							</div>
 							{boardingCfg.boarding_emergency_drop_enabled ? (
 								<p>
@@ -989,15 +1515,37 @@ export function BookWizardApp(): React.ReactElement {
 								</p>
 							) : null}
 							{quoteBusy ? <p className="kfvet-bw-muted">Updating estimate…</p> : null}
-							{quoteErr ? <p className="kfvet-bw-msg-error">{quoteErr}</p> : null}
-							{quote ? (
-								<div>
-									<h4>Estimate</h4>
-									<pre className="kfvet-bw-muted" style={{ whiteSpace: 'pre-wrap', fontSize: 12 }}>
-										{JSON.stringify(quote, null, 2)}
-									</pre>
+							{quoteErr ? (
+								<div className="kfvet-bw-hours-error">
+									<p className="kfvet-bw-msg-error">{quoteErr}</p>
+									{quoteLooksLikeHoursError || !hoursValidation.ok ? (
+										<p>
+											<button
+												type="button"
+												className="button button-secondary"
+												onClick={() => setStepIndex(steps.indexOf('dates'))}
+											>
+												Change check-in/out times
+											</button>
+										</p>
+									) : null}
 								</div>
 							) : null}
+							{!quoteErr && boardingCfg && !hoursValidation.ok ? (
+								<div className="kfvet-bw-hours-error">
+									<p className="kfvet-bw-msg-error">{hoursValidation.message}</p>
+									<p>
+										<button
+											type="button"
+											className="button button-secondary"
+											onClick={() => setStepIndex(steps.indexOf('dates'))}
+										>
+											Change check-in/out times
+										</button>
+									</p>
+								</div>
+							) : null}
+							{quote ? <QuoteEstimate quote={quote} /> : null}
 						</div>
 					) : null}
 					{boardingCfg?.boarding_intake_form_enabled ? (
@@ -1073,7 +1621,17 @@ export function BookWizardApp(): React.ReactElement {
 						>
 							Back
 						</button>
-						<button type="button" className="button button-primary" onClick={() => void submitBooking()}>
+						<button
+							type="button"
+							className="button button-primary"
+							disabled={
+								!onlineBoardingEnabled ||
+								!boardingEligible ||
+								selectedPetIds.length < 1 ||
+								!roomId
+							}
+							onClick={() => void submitBooking()}
+						>
 							Submit request
 						</button>
 					</div>

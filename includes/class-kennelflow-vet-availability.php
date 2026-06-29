@@ -356,8 +356,10 @@ class KennelFlow_Vet_Availability {
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( ! is_array( $ids ) ) {
-			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load availability.', 'kennelflow-vet' ) );
+			$ids = array();
 		}
+
+		$room_ids = array_map( 'absint', $ids );
 
 		$busy_room_ids = self::get_room_post_ids_blocked_by_booking_index( $room_ids, $start_gmt, $end_gmt, $kinds, $statuses );
 		if ( is_wp_error( $busy_room_ids ) ) {
@@ -366,7 +368,7 @@ class KennelFlow_Vet_Availability {
 
 		$ids = array_values(
 			array_diff(
-				array_map( 'absint', $room_ids ),
+				$room_ids,
 				$busy_room_ids
 			)
 		);

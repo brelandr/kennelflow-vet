@@ -27,6 +27,8 @@ class KennelFlow_Vet_Plugin {
 			KennelFlow_Vet_Admin::init();
 		}
 		KennelFlow_Vet_Capabilities::init();
+		KennelFlow_Vet_Calendar_Access::init();
+		KennelFlow_Vet_Session_Media_REST::init();
 		if ( class_exists( 'KennelFlow_Vet_Admin_Clinical' ) ) {
 			KennelFlow_Vet_Admin_Clinical::init();
 		}
@@ -125,6 +127,10 @@ class KennelFlow_Vet_Plugin {
 	 * @return void
 	 */
 	public function boot_admin() {
+		if ( class_exists( 'KennelFlow_Vet_Admin_Booking_Session_Media' ) ) {
+			KennelFlow_Vet_Admin_Booking_Session_Media::init();
+		}
+
 		/**
 		 * Fires after KennelFlow Vet admin is bootstrapped.
 		 *

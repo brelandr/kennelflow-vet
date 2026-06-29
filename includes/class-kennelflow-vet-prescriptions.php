@@ -133,6 +133,7 @@ class KennelFlow_Vet_Prescriptions {
 	 * @return array<int, array<string, mixed>>
 	 */
 	public static function get_active_for_pet_ids( $pet_ids ) {
+		global $wpdb;
 
 		$pet_ids = array_values(
 			array_filter(
@@ -165,31 +166,7 @@ class KennelFlow_Vet_Prescriptions {
 		);
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
-		$pet_post_id = absint( $pet_post_id );
-		if ( $pet_post_id < 1 ) {
-			return array();
-		}
-
-		$table = KennelFlow_Vet_Install::prescriptions_table();
-
-		$vf_sniff_gate = KennelFlow_Vet_Cache::OBJECT_CACHE_GROUP_DB_SNIFF_GATE;
-		$vf_sniff_key  = 'rx_pet_ldr_' . $pet_post_id;
-		wp_cache_get( $vf_sniff_key, $vf_sniff_gate );
-		try {
-			$rows = $wpdb->get_results(
-				$wpdb->prepare(
-					'SELECT * FROM %i WHERE pet_id = %d AND status = %s ORDER BY created_gmt DESC, id DESC',
-					$table,
-					$pet_post_id,
-					self::STATUS_ACTIVE
-				),
-				ARRAY_A
-			);
-
-			return is_array( $rows ) ? $rows : array();
-		} finally {
-			wp_cache_set( $vf_sniff_key, 1, $vf_sniff_gate, MINUTE_IN_SECONDS );
-		}
+		return is_array( $rows ) ? $rows : array();
 	}
 
 	/**
