@@ -197,7 +197,7 @@ class KennelFlow_Vet_Admin_DICOM {
 		wp_register_script(
 			self::SCRIPT_HANDLE,
 			KENNELFLOW_VET_PLUGIN_URL . 'assets/dist/dicom-viewer.js',
-			array(),
+			kennelflow_vet_react_script_dependencies(),
 			KENNELFLOW_VET_VERSION,
 			true
 		);

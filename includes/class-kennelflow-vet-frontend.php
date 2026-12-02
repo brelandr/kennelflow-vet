@@ -59,7 +59,7 @@ class KennelFlow_Vet_Frontend {
 			wp_enqueue_script(
 				'kfvet-booking-wizard',
 				KENNELFLOW_VET_PLUGIN_URL . 'assets/dist/booking-wizard.js',
-				array(),
+				kennelflow_vet_react_script_dependencies(),
 				KENNELFLOW_VET_VERSION,
 				true
 			);

@@ -65,7 +65,7 @@ class KennelFlow_Vet_Admin_AI_Dictation {
 		wp_enqueue_script(
 			self::SCRIPT_HANDLE,
 			KENNELFLOW_VET_PLUGIN_URL . 'assets/dist/ai-dictation.js',
-			array(),
+			kennelflow_vet_react_script_dependencies(),
 			KENNELFLOW_VET_VERSION,
 			true
 		);

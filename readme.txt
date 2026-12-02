@@ -1,10 +1,10 @@
 === KennelFlow Vet ===
 Contributors: brelandr
 Tags: pets, veterinary, clinic, bookings
-Requires at least: 6.2
+Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.2.12
+Stable tag: 0.2.13
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -99,9 +99,9 @@ Dependency versions remain pinned via **package.json** / **package-lock.json**.
 
 = Third-party libraries included in the bundled JS/CSS =
 
-The bundled UI loads these runtime OSS libraries straight from the emitted JavaScript payloads (matching **package.json** majors):
+The bundled UI loads these runtime OSS libraries from WordPress script handles or the emitted JavaScript payloads (matching **package.json** majors where bundled):
 
-* React and React DOM — https://react.dev/
+* React and React DOM / jsx-runtime — provided by WordPress (script handles `react`, `react-dom`, `react-jsx-runtime`; Requires 6.6+) — https://react.dev/
 * FullCalendar (core, React adapters, calendars) — https://fullcalendar.io/
 * Cornerstone3D (**@cornerstonejs/core**, **@cornerstonejs/dicom-image-loader**) — https://github.com/cornerstonejs/cornerstone3D — https://www.cornerstonejs.org/
 * dicom-parser (transitive dependency of the DICOM image loader) — https://github.com/cornerstonejs/dicomParser/
@@ -150,20 +150,22 @@ Data received: JSON lab result payloads (patient identifiers and result rows as 
 
 The plugin stores clinical and booking data in your WordPress database and media library per your configuration. Review your site privacy policy and any other active plugins for how data is shared.
 
+== Credits ==
+
+**Security research:** Thanks to kta1kri, an independent security researcher focused on coordinated vulnerability disclosure and security audits, for the responsible report that informed the 0.2.13 REST hardening.
+
 == Changelog ==
 
-= 0.2.12 =
-* Security: require staff capabilities for /wp/v2/kfvet-rooms and /wp/v2/kfvet-bookings; stop anonymous listing of rooms, bookings, and editor content. Curated public catalogs under kennelflow-vet/v1 remain available. Thanks to kta1kri, an independent security researcher focused on coordinated vulnerability disclosure and security audits, for the responsible report.
-
-= 0.2.11 =
-* Compatibility: WordPress 7.2; Plugin Check — remove Tested up to from plugin header.
+= 0.2.13 =
+* Security: require staff capabilities for /wp/v2/kfvet-rooms and /wp/v2/kfvet-bookings; stop anonymous listing of rooms, bookings, and editor content. Curated public catalogs under kennelflow-vet/v1 remain available. Thanks to kta1kri for the responsible report.
+* Compliance: externalize React / ReactDOM / jsx-runtime in booking wizard, admin calendar, facility settings, AI dictation, and DICOM viewer (WordPress script handles; Requires at least 6.6).
 
 Older entries: see `changelog.txt` in the plugin package.
 
 == Upgrade Notice ==
 
-= 0.2.12 =
-Security: Vet rooms/bookings REST no longer public. Thanks to kta1kri for the responsible disclosure.
+= 0.2.13 =
+Security: Vet rooms/bookings REST no longer public. Requires WordPress 6.6+. Thanks to kta1kri for the responsible disclosure.
 
 == Developer Resources ==
 

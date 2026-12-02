@@ -3,8 +3,8 @@
  * Plugin Name:       KennelFlow Vet
  * Plugin URI:        https://wordpress.org/plugins/kennelflow-vet/
  * Description:       Clinical foundation: patients, rooms, locations, and bookings with availability checks and REST API.
- * Version:           0.2.12
- * Requires at least: 6.2
+ * Version:           0.2.13
+ * Requires at least: 6.6
  * Requires PHP:      7.4
  * Author:            LandTech Web Designs
  * License:           GPL-2.0-or-later
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'KENNELFLOW_VET_VERSION', '0.2.12' );
+define( 'KENNELFLOW_VET_VERSION', '0.2.13' );
 define( 'KENNELFLOW_VET_PLUGIN_FILE', __FILE__ );
 define( 'KENNELFLOW_VET_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'KENNELFLOW_VET_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

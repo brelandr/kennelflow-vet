@@ -256,12 +256,16 @@ class KennelFlow_Vet_REST_Pets_Controller extends WP_REST_Controller {
 			? ltkf_get_pet_owner_user_meta_key()
 			: 'kf_owner_user_id';
 
+		/*
+		 * Owner→pet lookup is staff autocomplete only (≤25 owners, ≤50 pets). Prefer PHP
+		 * exclusion over post__not_in so the SQL stays cache-friendly.
+		 */
+		// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Bounded owner IN list (≤25) + posts_per_page 50; EMR pet search only.
 		$q = new WP_Query(
 			array(
 				'post_type'              => $pet_types,
 				'post_status'            => array( 'publish', 'draft', 'pending', 'private' ),
 				'posts_per_page'         => 50,
-				'post__not_in'           => array_map( 'absint', (array) $exclude_ids ),
 				'orderby'                => 'title',
 				'order'                  => 'ASC',
 				'no_found_rows'          => true,
@@ -277,8 +281,19 @@ class KennelFlow_Vet_REST_Pets_Controller extends WP_REST_Controller {
 				),
 			)
 		);
+		// phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 
-		return array_map( 'absint', wp_list_pluck( $q->posts, 'ID' ) );
+		$found    = array_map( 'absint', wp_list_pluck( $q->posts, 'ID' ) );
+		$exclude  = array_fill_keys( array_map( 'absint', (array) $exclude_ids ), true );
+		$filtered = array();
+		foreach ( $found as $pid ) {
+			if ( $pid < 1 || isset( $exclude[ $pid ] ) ) {
+				continue;
+			}
+			$filtered[] = $pid;
+		}
+
+		return $filtered;
 	}
 
 	/**

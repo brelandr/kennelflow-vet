@@ -875,8 +875,8 @@ class KennelFlow_Vet_Admin_EMR {
 		echo '<p class="description">' . esc_html__( 'Separate from boarding bookings; stored in the clinical appointments table. Provider and exam room use different resources than kennel occupancy — a pet can be boarded and have a clinical visit at the same time.', 'kennelflow-vet' ) . '</p>';
 
 		echo '<table class="widefat striped"><thead><tr>';
-		echo '<th>' . esc_html__( 'Start (UTC)', 'kennelflow-vet' ) . '</th>';
-		echo '<th>' . esc_html__( 'End (UTC)', 'kennelflow-vet' ) . '</th>';
+		echo '<th>' . esc_html__( 'Start', 'kennelflow-vet' ) . '</th>';
+		echo '<th>' . esc_html__( 'End', 'kennelflow-vet' ) . '</th>';
 		echo '<th>' . esc_html__( 'Provider', 'kennelflow-vet' ) . '</th>';
 		echo '<th>' . esc_html__( 'Exam room', 'kennelflow-vet' ) . '</th>';
 		echo '<th>' . esc_html__( 'Status', 'kennelflow-vet' ) . '</th>';
@@ -894,10 +894,14 @@ class KennelFlow_Vet_Admin_EMR {
 			$rid         = (int) $row['id'];
 			$prov_row_id = KennelFlow_Vet_EMR_Clinical_Appointments::row_provider_user_id( $row );
 			$room_row_id = KennelFlow_Vet_EMR_Clinical_Appointments::row_exam_room_id( $row );
+			$start_local = function_exists( 'ltkf_gmt_to_local_mysql' ) ? ltkf_gmt_to_local_mysql( (string) $row['start_gmt'] ) : (string) $row['start_gmt'];
+			$end_local   = function_exists( 'ltkf_gmt_to_local_mysql' ) ? ltkf_gmt_to_local_mysql( (string) $row['end_gmt'] ) : (string) $row['end_gmt'];
+			$start_disp  = function_exists( 'ltkf_format_gmt_datetime' ) ? ltkf_format_gmt_datetime( (string) $row['start_gmt'] ) : (string) $row['start_gmt'];
+			$end_disp    = function_exists( 'ltkf_format_gmt_datetime' ) ? ltkf_format_gmt_datetime( (string) $row['end_gmt'] ) : (string) $row['end_gmt'];
 			if ( $can && $edit_id === $rid ) {
 				echo '<tr>';
-				echo '<td><input type="text" class="regular-text" name="kfvet_clinical_edit_start" value="' . esc_attr( (string) $row['start_gmt'] ) . '" /></td>';
-				echo '<td><input type="text" class="regular-text" name="kfvet_clinical_edit_end" value="' . esc_attr( (string) $row['end_gmt'] ) . '" /></td>';
+				echo '<td><input type="text" class="regular-text" name="kfvet_clinical_edit_start" value="' . esc_attr( $start_local ) . '" /></td>';
+				echo '<td><input type="text" class="regular-text" name="kfvet_clinical_edit_end" value="' . esc_attr( $end_local ) . '" /></td>';
 				echo '<td>';
 				self::render_clinical_provider_select( 'kfvet_clinical_edit_provider', $prov_row_id, '' );
 				echo '</td>';
@@ -937,8 +941,8 @@ class KennelFlow_Vet_Admin_EMR {
 					$room_disp = '—';
 				}
 				echo '<tr>';
-				echo '<td>' . esc_html( (string) $row['start_gmt'] ) . '</td>';
-				echo '<td>' . esc_html( (string) $row['end_gmt'] ) . '</td>';
+				echo '<td>' . esc_html( $start_disp ) . '</td>';
+				echo '<td>' . esc_html( $end_disp ) . '</td>';
 				echo '<td>' . esc_html( $prov_disp ) . '</td>';
 				echo '<td>' . esc_html( $room_disp ) . '</td>';
 				echo '<td>' . esc_html( (string) $row['status'] ) . '</td>';
@@ -965,10 +969,21 @@ class KennelFlow_Vet_Admin_EMR {
 		}
 
 		echo '<h4>' . esc_html__( 'Add clinical appointment', 'kennelflow-vet' ) . '</h4>';
-		echo '<p><label>' . esc_html__( 'Start (UTC)', 'kennelflow-vet' ) . '</label><br />';
+		echo '<p><label>' . esc_html__( 'Start', 'kennelflow-vet' ) . '</label><br />';
 		echo '<input type="text" class="regular-text" name="kfvet_new_clinical_start" value="" placeholder="YYYY-MM-DD HH:MM:SS" /></p>';
-		echo '<p><label>' . esc_html__( 'End (UTC)', 'kennelflow-vet' ) . '</label><br />';
+		echo '<p><label>' . esc_html__( 'End', 'kennelflow-vet' ) . '</label><br />';
 		echo '<input type="text" class="regular-text" name="kfvet_new_clinical_end" value="" placeholder="YYYY-MM-DD HH:MM:SS" /></p>';
+		$tz_label = function_exists( 'wp_timezone_string' ) ? (string) wp_timezone_string() : 'UTC';
+		if ( '' === $tz_label ) {
+			$tz_label = 'UTC';
+		}
+		echo '<p class="description">';
+		printf(
+			/* translators: %s: IANA timezone string */
+			esc_html__( 'Enter local time in %s. Stored as UTC.', 'kennelflow-vet' ),
+			esc_html( $tz_label )
+		);
+		echo '</p>';
 		echo '<p><label>' . esc_html__( 'Provider', 'kennelflow-vet' ) . '</label><br />';
 		self::render_clinical_provider_select( 'kfvet_new_clinical_provider', 0, '' );
 		echo '</p>';
@@ -1023,10 +1038,16 @@ class KennelFlow_Vet_Admin_EMR {
 				if ( is_array( $row ) && (int) $row['pet_post_id'] === (int) $post_id ) {
 					$args = array();
 					if ( isset( $_POST['kfvet_clinical_edit_start'] ) ) {
-						$args['start_gmt'] = sanitize_text_field( wp_unslash( $_POST['kfvet_clinical_edit_start'] ) );
+						$start_local       = sanitize_text_field( wp_unslash( $_POST['kfvet_clinical_edit_start'] ) );
+						$args['start_gmt'] = function_exists( 'ltkf_local_mysql_to_gmt' )
+							? ltkf_local_mysql_to_gmt( $start_local )
+							: $start_local;
 					}
 					if ( isset( $_POST['kfvet_clinical_edit_end'] ) ) {
-						$args['end_gmt'] = sanitize_text_field( wp_unslash( $_POST['kfvet_clinical_edit_end'] ) );
+						$end_local       = sanitize_text_field( wp_unslash( $_POST['kfvet_clinical_edit_end'] ) );
+						$args['end_gmt'] = function_exists( 'ltkf_local_mysql_to_gmt' )
+							? ltkf_local_mysql_to_gmt( $end_local )
+							: $end_local;
 					}
 					if ( isset( $_POST['kfvet_clinical_edit_status'] ) ) {
 						$args['status'] = KennelFlow_Vet_EMR_Clinical_Appointments::sanitize_status(
@@ -1047,10 +1068,27 @@ class KennelFlow_Vet_Admin_EMR {
 			}
 		}
 
-		$clinical_add = isset( $_POST['kennelflow_vet_clinical_add'] ) ? sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_clinical_add'] ) ) : '';
+		$clinical_add = '';
+		if ( isset( $_POST['kfvet_clinical_add'] ) ) {
+			$clinical_add = sanitize_text_field( wp_unslash( $_POST['kfvet_clinical_add'] ) );
+		} elseif ( isset( $_POST['kennelflow_vet_clinical_add'] ) ) {
+			$clinical_add = sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_clinical_add'] ) );
+		}
 		if ( '1' === $clinical_add ) {
-			$start = isset( $_POST['kennelflow_vet_new_clinical_start'] ) ? sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_new_clinical_start'] ) ) : '';
-			$end   = isset( $_POST['kennelflow_vet_new_clinical_end'] ) ? sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_new_clinical_end'] ) ) : '';
+			$start_local = '';
+			$end_local   = '';
+			if ( isset( $_POST['kfvet_new_clinical_start'] ) ) {
+				$start_local = sanitize_text_field( wp_unslash( $_POST['kfvet_new_clinical_start'] ) );
+			} elseif ( isset( $_POST['kennelflow_vet_new_clinical_start'] ) ) {
+				$start_local = sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_new_clinical_start'] ) );
+			}
+			if ( isset( $_POST['kfvet_new_clinical_end'] ) ) {
+				$end_local = sanitize_text_field( wp_unslash( $_POST['kfvet_new_clinical_end'] ) );
+			} elseif ( isset( $_POST['kennelflow_vet_new_clinical_end'] ) ) {
+				$end_local = sanitize_text_field( wp_unslash( $_POST['kennelflow_vet_new_clinical_end'] ) );
+			}
+			$start = function_exists( 'ltkf_local_mysql_to_gmt' ) ? ltkf_local_mysql_to_gmt( $start_local ) : $start_local;
+			$end   = function_exists( 'ltkf_local_mysql_to_gmt' ) ? ltkf_local_mysql_to_gmt( $end_local ) : $end_local;
 			if ( '' !== $start && '' !== $end ) {
 				$args = array(
 					'pet_post_id' => $post_id,

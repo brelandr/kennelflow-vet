@@ -2,6 +2,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import {
+	kennelflowVetWpReactExternal,
+	kennelflowVetWpReactGlobals,
+} from './scripts/wp-react-externals-vite.mjs';
 
 const rootDir = path.dirname( fileURLToPath( import.meta.url ) );
 const dicomEntry = path.resolve( rootDir, 'assets/src/dicom-viewer-entry.jsx' );
@@ -35,7 +39,9 @@ export default defineConfig(
 				fileName: () => 'dicom-viewer.js',
 			},
 			rollupOptions: {
+				external: kennelflowVetWpReactExternal,
 				output: {
+					globals: kennelflowVetWpReactGlobals,
 					inlineDynamicImports: true,
 					assetFileNames: 'dicom-viewer.[ext]',
 				},

@@ -56,6 +56,16 @@ function collectButtons(links: CalendarRecordLinks | undefined) {
 	return buttons;
 }
 
+function getSiteTimezone(): string {
+	const settings =
+		typeof window !== 'undefined' &&
+		(window as Window & { kennelflowVetCalendar?: { siteTimezone?: string } }).kennelflowVetCalendar
+			? (window as Window & { kennelflowVetCalendar?: { siteTimezone?: string } }).kennelflowVetCalendar
+			: undefined;
+	const tz = settings?.siteTimezone && typeof settings.siteTimezone === 'string' ? settings.siteTimezone.trim() : '';
+	return tz || 'UTC';
+}
+
 function formatWhen(gmt: string | undefined): string {
 	if (!gmt) {
 		return '—';
@@ -65,7 +75,12 @@ function formatWhen(gmt: string | undefined): string {
 	if (Number.isNaN(d.getTime())) {
 		return gmt;
 	}
-	return d.toLocaleString();
+	const timeZone = getSiteTimezone();
+	try {
+		return d.toLocaleString(undefined, { timeZone });
+	} catch {
+		return d.toLocaleString();
+	}
 }
 
 type Props = {
@@ -114,7 +129,7 @@ export function BookingEventPopover({ booking, onClose }: Props): React.ReactEle
 						<strong>Status</strong> {booking.status && booking.status.trim() !== '' ? booking.status : '—'}
 					</p>
 					<p className="kfvet-cal-popover__line">
-						<strong>When (UTC)</strong>
+						<strong>When</strong>
 						<br />
 						{formatWhen(booking.start_gmt)} → {formatWhen(booking.end_gmt)}
 					</p>

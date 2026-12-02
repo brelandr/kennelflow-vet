@@ -33,6 +33,10 @@ Cornerstone3D upstream (npm devDependencies; compiled into dist, not enqueued se
   @cornerstonejs/dicom-image-loader
   dicom-parser (transitive)        https://github.com/cornerstonejs/dicomParser
 
+React / ReactDOM / jsx-runtime are externalized to WordPress script handles
+(react, react-dom, react-jsx-runtime; Requires WordPress 6.6+). See
+scripts/wp-react-externals-esbuild.mjs and scripts/wp-react-externals-vite.mjs.
+
 Rebuild everything from plugin root:
 
   npm ci

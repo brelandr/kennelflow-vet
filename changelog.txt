@@ -2,6 +2,12 @@
 
 Earlier releases (readme.txt keeps the current Stable tag entry).
 
+= 0.2.12 =
+* Security: require staff capabilities for /wp/v2/kfvet-rooms and /wp/v2/kfvet-bookings; stop anonymous listing of rooms, bookings, and editor content. Curated public catalogs under kennelflow-vet/v1 remain available. Thanks to kta1kri for the responsible report. (Also shipped in 0.2.13 for WordPress.org.)
+
+= 0.2.11 =
+* Compatibility: WordPress 7.2; Plugin Check — remove Tested up to from plugin header.
+
 = 0.2.10 =
 * Booking CPT, list, EMR clinical appointments, and calendar popover: display and edit times in the WordPress site timezone; convert to UTC on save.
 

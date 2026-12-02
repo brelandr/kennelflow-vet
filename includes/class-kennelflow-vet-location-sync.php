@@ -154,6 +154,18 @@ class KennelFlow_Vet_Location_Sync {
 			return 0;
 		}
 
+		$bust      = KennelFlow_Vet_Cache::get_locations_bust();
+		$cache_key = 'hub_loc_term_' . $bust . '_' . $hub_location_id;
+		$cached    = wp_cache_get( $cache_key, KennelFlow_Vet_Cache::OBJECT_CACHE_GROUP_LOCATIONS );
+		if ( false !== $cached ) {
+			return absint( $cached );
+		}
+
+		/*
+		 * One-term reverse lookup by Hub location ID. Taxonomy term meta is the supported
+		 * WordPress API for this link; result is cached until locations bust.
+		 */
+		// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Single-term hub→clinic map; number=1; cached via locations bust.
 		$terms = get_terms(
 			array(
 				'taxonomy'   => 'kfvet_location',
@@ -167,12 +179,21 @@ class KennelFlow_Vet_Location_Sync {
 				),
 			)
 		);
+		// phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 
-		if ( is_wp_error( $terms ) || empty( $terms ) || ! $terms[0] instanceof WP_Term ) {
-			return 0;
+		$term_id = 0;
+		if ( ! is_wp_error( $terms ) && ! empty( $terms ) && $terms[0] instanceof WP_Term ) {
+			$term_id = (int) $terms[0]->term_id;
 		}
 
-		return (int) $terms[0]->term_id;
+		wp_cache_set(
+			$cache_key,
+			$term_id,
+			KennelFlow_Vet_Cache::OBJECT_CACHE_GROUP_LOCATIONS,
+			KennelFlow_Vet_Cache::TRANSIENT_TTL
+		);
+
+		return $term_id;
 	}
 
 	/**

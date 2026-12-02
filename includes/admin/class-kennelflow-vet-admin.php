@@ -152,7 +152,7 @@ class KennelFlow_Vet_Admin {
 				wp_enqueue_script(
 					'kfvet-facility-settings',
 					KENNELFLOW_VET_PLUGIN_URL . 'assets/dist/facility-settings.js',
-					array(),
+					kennelflow_vet_react_script_dependencies(),
 					KENNELFLOW_VET_VERSION,
 					true
 				);
@@ -186,16 +186,21 @@ class KennelFlow_Vet_Admin {
 				wp_enqueue_script(
 					'kfvet-admin-calendar',
 					KENNELFLOW_VET_PLUGIN_URL . 'assets/dist/admin-calendar.js',
-					array(),
+					kennelflow_vet_react_script_dependencies(),
 					KENNELFLOW_VET_VERSION,
 					true
 				);
+				$site_tz = function_exists( 'wp_timezone_string' ) ? (string) wp_timezone_string() : 'UTC';
+				if ( '' === $site_tz ) {
+					$site_tz = 'UTC';
+				}
 				wp_localize_script(
 					'kfvet-admin-calendar',
 					'kennelflowVetCalendar',
 					array(
-						'restUrl' => esc_url_raw( rest_url( 'kennelflow-vet/v1/bookings' ) ),
-						'nonce'   => wp_create_nonce( 'wp_rest' ),
+						'restUrl'      => esc_url_raw( rest_url( 'kennelflow-vet/v1/bookings' ) ),
+						'nonce'        => wp_create_nonce( 'wp_rest' ),
+						'siteTimezone' => $site_tz,
 					)
 				);
 			}
@@ -590,14 +595,21 @@ class KennelFlow_Vet_Admin {
 
 		$pet_id  = (int) get_post_meta( $post->ID, KennelFlow_Vet_Post_Meta::BOOKING_PET_ID, true );
 		$room_id = (int) get_post_meta( $post->ID, KennelFlow_Vet_Post_Meta::BOOKING_ROOM_ID, true );
-		$start   = (string) get_post_meta( $post->ID, KennelFlow_Vet_Post_Meta::BOOKING_START_GMT, true );
-		$end     = (string) get_post_meta( $post->ID, KennelFlow_Vet_Post_Meta::BOOKING_END_GMT, true );
+		$start_gmt = (string) get_post_meta( $post->ID, KennelFlow_Vet_Post_Meta::BOOKING_START_GMT, true );
+		$end_gmt   = (string) get_post_meta( $post->ID, KennelFlow_Vet_Post_Meta::BOOKING_END_GMT, true );
 		$status  = (string) get_post_meta( $post->ID, KennelFlow_Vet_Post_Meta::BOOKING_STATUS, true );
 		if ( '' === $status ) {
 			$status = 'pending';
 		}
 		$reason_for_visit   = (string) get_post_meta( $post->ID, KennelFlow_Vet_Post_Meta::BOOKING_REASON_FOR_VISIT, true );
 		$appointment_notes  = (string) get_post_meta( $post->ID, KennelFlow_Vet_Post_Meta::BOOKING_APPOINTMENT_NOTES, true );
+
+		$display_tz = function_exists( 'wp_timezone_string' ) ? (string) wp_timezone_string() : 'UTC';
+		if ( '' === $display_tz ) {
+			$display_tz = 'UTC';
+		}
+		$start = function_exists( 'ltkf_gmt_to_local_mysql' ) ? ltkf_gmt_to_local_mysql( $start_gmt, $display_tz ) : $start_gmt;
+		$end   = function_exists( 'ltkf_gmt_to_local_mysql' ) ? ltkf_gmt_to_local_mysql( $end_gmt, $display_tz ) : $end_gmt;
 
 		$pets  = self::get_posts_options( 'kf_pet' );
 		$rooms = self::get_room_options();
@@ -634,14 +646,22 @@ class KennelFlow_Vet_Admin {
 			</td>
 		</tr>
 		<tr>
-			<th scope="row"><label for="kfvet_booking_start_gmt"><?php esc_html_e( 'Start (UTC)', 'kennelflow-vet' ); ?></label></th>
+			<th scope="row"><label for="kfvet_booking_start_gmt"><?php esc_html_e( 'Start', 'kennelflow-vet' ); ?></label></th>
 			<td>
 				<input type="text" class="regular-text" name="kfvet_booking_start_gmt" id="kfvet_booking_start_gmt" value="<?php echo esc_attr( $start ); ?>" placeholder="<?php echo esc_attr__( 'YYYY-MM-DD HH:MM:SS', 'kennelflow-vet' ); ?>" />
-				<p class="description"><?php esc_html_e( 'Store as GMT, e.g. 2026-04-10 15:00:00', 'kennelflow-vet' ); ?></p>
+				<p class="description">
+					<?php
+					printf(
+						/* translators: %s: IANA timezone string */
+						esc_html__( 'Local time in %s. Stored as UTC in the database.', 'kennelflow-vet' ),
+						esc_html( $display_tz )
+					);
+					?>
+				</p>
 			</td>
 		</tr>
 		<tr>
-			<th scope="row"><label for="kfvet_booking_end_gmt"><?php esc_html_e( 'End (UTC)', 'kennelflow-vet' ); ?></label></th>
+			<th scope="row"><label for="kfvet_booking_end_gmt"><?php esc_html_e( 'End', 'kennelflow-vet' ); ?></label></th>
 			<td>
 				<input type="text" class="regular-text" name="kfvet_booking_end_gmt" id="kfvet_booking_end_gmt" value="<?php echo esc_attr( $end ); ?>" placeholder="<?php echo esc_attr__( 'YYYY-MM-DD HH:MM:SS', 'kennelflow-vet' ); ?>" />
 			</td>
@@ -771,14 +791,17 @@ class KennelFlow_Vet_Admin {
 	protected static function render_booking_details_readonly( $post ) {
 		$pet_id  = (int) get_post_meta( $post->ID, KennelFlow_Vet_Post_Meta::BOOKING_PET_ID, true );
 		$room_id = (int) get_post_meta( $post->ID, KennelFlow_Vet_Post_Meta::BOOKING_ROOM_ID, true );
-		$start   = (string) get_post_meta( $post->ID, KennelFlow_Vet_Post_Meta::BOOKING_START_GMT, true );
-		$end     = (string) get_post_meta( $post->ID, KennelFlow_Vet_Post_Meta::BOOKING_END_GMT, true );
+		$start_gmt = (string) get_post_meta( $post->ID, KennelFlow_Vet_Post_Meta::BOOKING_START_GMT, true );
+		$end_gmt   = (string) get_post_meta( $post->ID, KennelFlow_Vet_Post_Meta::BOOKING_END_GMT, true );
 		$status  = (string) get_post_meta( $post->ID, KennelFlow_Vet_Post_Meta::BOOKING_STATUS, true );
 		if ( '' === $status ) {
 			$status = 'pending';
 		}
 		$reason_for_visit  = (string) get_post_meta( $post->ID, KennelFlow_Vet_Post_Meta::BOOKING_REASON_FOR_VISIT, true );
 		$appointment_notes = (string) get_post_meta( $post->ID, KennelFlow_Vet_Post_Meta::BOOKING_APPOINTMENT_NOTES, true );
+
+		$start = function_exists( 'ltkf_format_gmt_datetime' ) ? ltkf_format_gmt_datetime( $start_gmt ) : $start_gmt;
+		$end   = function_exists( 'ltkf_format_gmt_datetime' ) ? ltkf_format_gmt_datetime( $end_gmt ) : $end_gmt;
 
 		$pet_title  = $pet_id > 0 ? get_the_title( $pet_id ) : '—';
 		$room_title = $room_id > 0 ? get_the_title( $room_id ) : '—';
@@ -794,12 +817,12 @@ class KennelFlow_Vet_Admin {
 				<td><?php echo esc_html( $room_title ); ?></td>
 			</tr>
 			<tr>
-				<th scope="row"><?php esc_html_e( 'Start (UTC)', 'kennelflow-vet' ); ?></th>
-				<td><code><?php echo esc_html( $start ); ?></code></td>
+				<th scope="row"><?php esc_html_e( 'Start', 'kennelflow-vet' ); ?></th>
+				<td><?php echo esc_html( $start ); ?></td>
 			</tr>
 			<tr>
-				<th scope="row"><?php esc_html_e( 'End (UTC)', 'kennelflow-vet' ); ?></th>
-				<td><code><?php echo esc_html( $end ); ?></code></td>
+				<th scope="row"><?php esc_html_e( 'End', 'kennelflow-vet' ); ?></th>
+				<td><?php echo esc_html( $end ); ?></td>
 			</tr>
 			<tr>
 				<th scope="row"><?php esc_html_e( 'Status', 'kennelflow-vet' ); ?></th>
@@ -1022,25 +1045,28 @@ class KennelFlow_Vet_Admin {
 			delete_post_meta( $post_id, KennelFlow_Vet_Post_Meta::BOOKING_ROOM_ID );
 		}
 
-		$start = isset( $_POST['kfvet_booking_start_gmt'] ) ? sanitize_text_field( wp_unslash( $_POST['kfvet_booking_start_gmt'] ) ) : '';
-		$end   = isset( $_POST['kfvet_booking_end_gmt'] ) ? sanitize_text_field( wp_unslash( $_POST['kfvet_booking_end_gmt'] ) ) : '';
+		$start_local = isset( $_POST['kfvet_booking_start_gmt'] ) ? sanitize_text_field( wp_unslash( $_POST['kfvet_booking_start_gmt'] ) ) : '';
+		$end_local   = isset( $_POST['kfvet_booking_end_gmt'] ) ? sanitize_text_field( wp_unslash( $_POST['kfvet_booking_end_gmt'] ) ) : '';
 
 		$status = isset( $_POST['kfvet_booking_status'] ) ? sanitize_key( wp_unslash( $_POST['kfvet_booking_status'] ) ) : 'pending';
 		$reason = isset( $_POST['kfvet_booking_reason_for_visit'] ) ? KennelFlow_Vet_Post_Meta::sanitize_clinic_text( wp_unslash( $_POST['kfvet_booking_reason_for_visit'] ) ) : '';
 		$notes  = isset( $_POST['kfvet_booking_appointment_notes'] ) ? KennelFlow_Vet_Post_Meta::sanitize_clinic_text( wp_unslash( $_POST['kfvet_booking_appointment_notes'] ) ) : '';
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 
+		$start = function_exists( 'ltkf_local_mysql_to_gmt' ) ? ltkf_local_mysql_to_gmt( $start_local ) : $start_local;
+		$end   = function_exists( 'ltkf_local_mysql_to_gmt' ) ? ltkf_local_mysql_to_gmt( $end_local ) : $end_local;
+
 		$start_ok = KennelFlow_Vet_Availability::parse_gmt_mysql( $start );
 		if ( ! is_wp_error( $start_ok ) ) {
 			update_post_meta( $post_id, KennelFlow_Vet_Post_Meta::BOOKING_START_GMT, $start_ok );
-		} elseif ( '' === $start ) {
+		} elseif ( '' === $start_local ) {
 			delete_post_meta( $post_id, KennelFlow_Vet_Post_Meta::BOOKING_START_GMT );
 		}
 
 		$end_ok = KennelFlow_Vet_Availability::parse_gmt_mysql( $end );
 		if ( ! is_wp_error( $end_ok ) ) {
 			update_post_meta( $post_id, KennelFlow_Vet_Post_Meta::BOOKING_END_GMT, $end_ok );
-		} elseif ( '' === $end ) {
+		} elseif ( '' === $end_local ) {
 			delete_post_meta( $post_id, KennelFlow_Vet_Post_Meta::BOOKING_END_GMT );
 		}
 
@@ -1070,8 +1096,8 @@ class KennelFlow_Vet_Admin {
 			'kfvet_booking_status' => __( 'Status', 'kennelflow-vet' ),
 			'kfvet_booking_pet'    => __( 'Pet', 'kennelflow-vet' ),
 			'kfvet_booking_room'   => __( 'Room', 'kennelflow-vet' ),
-			'kfvet_booking_start'  => __( 'Start (UTC)', 'kennelflow-vet' ),
-			'kfvet_booking_end'    => __( 'End (UTC)', 'kennelflow-vet' ),
+			'kfvet_booking_start'  => __( 'Start', 'kennelflow-vet' ),
+			'kfvet_booking_end'    => __( 'End', 'kennelflow-vet' ),
 		);
 		if ( isset( $columns['title'] ) ) {
 			$out = array();
@@ -1108,10 +1134,14 @@ class KennelFlow_Vet_Admin {
 				echo $rid ? esc_html( get_the_title( $rid ) ) : esc_html__( '—', 'kennelflow-vet' );
 				break;
 			case 'kfvet_booking_start':
-				echo esc_html( (string) get_post_meta( $post_id, KennelFlow_Vet_Post_Meta::BOOKING_START_GMT, true ) );
+				$sgmt = (string) get_post_meta( $post_id, KennelFlow_Vet_Post_Meta::BOOKING_START_GMT, true );
+				$out  = function_exists( 'ltkf_format_gmt_datetime' ) ? ltkf_format_gmt_datetime( $sgmt ) : $sgmt;
+				echo esc_html( $out );
 				break;
 			case 'kfvet_booking_end':
-				echo esc_html( (string) get_post_meta( $post_id, KennelFlow_Vet_Post_Meta::BOOKING_END_GMT, true ) );
+				$egmt = (string) get_post_meta( $post_id, KennelFlow_Vet_Post_Meta::BOOKING_END_GMT, true );
+				$out  = function_exists( 'ltkf_format_gmt_datetime' ) ? ltkf_format_gmt_datetime( $egmt ) : $egmt;
+				echo esc_html( $out );
 				break;
 			default:
 				break;

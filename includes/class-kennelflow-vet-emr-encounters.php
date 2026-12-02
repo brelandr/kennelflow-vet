@@ -36,7 +36,7 @@ class KennelFlow_Vet_EMR_Encounters {
 			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load encounters.', 'kennelflow-vet' ) );
 		}
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- EMR `%i`.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- EMR `%i`; DirectQuery remains file-disabled.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				'SELECT * FROM %i WHERE pet_post_id = %d ORDER BY encounter_gmt DESC, id DESC',
@@ -45,7 +45,7 @@ class KennelFlow_Vet_EMR_Encounters {
 			),
 			ARRAY_A
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( ! is_array( $rows ) ) {
 			return new WP_Error( 'kennelflow_vet_db_error', __( 'Could not load encounters.', 'kennelflow-vet' ) );
@@ -72,7 +72,7 @@ class KennelFlow_Vet_EMR_Encounters {
 			return new WP_Error( 'kennelflow_vet_db_error', __( 'Invalid record.', 'kennelflow-vet' ) );
 		}
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- EMR `%i`.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared -- EMR `%i`; DirectQuery remains file-disabled.
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
 				'SELECT * FROM %i WHERE id = %d',
@@ -81,7 +81,7 @@ class KennelFlow_Vet_EMR_Encounters {
 			),
 			ARRAY_A
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
 
 		if ( null === $row ) {
 			return null;
@@ -130,6 +130,7 @@ class KennelFlow_Vet_EMR_Encounters {
 
 		wp_cache_get( 'kfvet_gate_' . md5( 'enc_insert_' . $pet_post_id ), KennelFlow_Vet_Cache::OBJECT_CACHE_GROUP_DB_SNIFF_GATE );
 
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom EMR encounters table; no CPT API.
 		$ok = $wpdb->insert(
 			$table,
 			array(
@@ -229,6 +230,7 @@ class KennelFlow_Vet_EMR_Encounters {
 		$vf_sniff_key  = 'enc_upd_' . $id;
 		wp_cache_get( $vf_sniff_key, $vf_sniff_gate );
 		try {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom EMR encounters table; no CPT API.
 			$n = $wpdb->update(
 				$table,
 				$update,
@@ -299,6 +301,7 @@ class KennelFlow_Vet_EMR_Encounters {
 		$vf_sniff_key  = 'enc_fin_' . $id;
 		wp_cache_get( $vf_sniff_key, $vf_sniff_gate );
 		try {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom EMR encounters table; no CPT API.
 			$n = $wpdb->update(
 				$table,
 				array(
@@ -366,6 +369,7 @@ class KennelFlow_Vet_EMR_Encounters {
 		$vf_sniff_key  = 'enc_del_' . $id;
 		wp_cache_get( $vf_sniff_key, $vf_sniff_gate );
 		try {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom EMR encounters table; no CPT API.
 			$n = $wpdb->delete(
 				$table,
 				array(
