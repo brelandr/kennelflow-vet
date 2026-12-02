@@ -26,12 +26,87 @@ class KennelFlow_Vet_Post_Types {
 		self::register_taxonomy();
 		self::register_booking();
 
+		/*
+		 * Vet CPTs stay in REST for the block editor / staff tools, but must not be
+		 * anonymously listable (public => false does not gate /wp/v2 published reads).
+		 */
+		add_filter( 'rest_pre_dispatch', array( __CLASS__, 'guard_vet_cpt_rest' ), 10, 3 );
+
 		/**
 		 * Fires after KennelFlow Vet post types and taxonomy are registered.
 		 *
 		 * @since 0.1.0
 		 */
 		do_action( 'kfvet_after_register_post_types' );
+	}
+
+	/**
+	 * Whether the current user may access Vet CPT routes under `/wp/v2/kfvet-*`.
+	 *
+	 * Curated public catalogs use `/kennelflow-vet/v1/rooms` and `/locations`.
+	 *
+	 * @since 0.2.12
+	 *
+	 * @return bool
+	 */
+	public static function current_user_can_access_vet_cpt_rest() {
+		$allowed = current_user_can( 'edit_posts' )
+			|| current_user_can( KennelFlow_Vet_Capabilities::CAP_VIEW_BOOKINGS )
+			|| current_user_can( KennelFlow_Vet_Capabilities::CAP_MANAGE_BOOKINGS )
+			|| current_user_can( KennelFlow_Vet_Capabilities::CAP_READ_FACILITY )
+			|| current_user_can( KennelFlow_Vet_Capabilities::CAP_EDIT_EMR )
+			|| current_user_can( 'manage_options' );
+
+		/**
+		 * Filter who may read/write Vet rooms/bookings via core REST.
+		 * Dual-fired as `kfvet_cpt_rest_allowed` and `kennelflow_vet_cpt_rest_allowed`.
+		 *
+		 * @since 0.2.12
+		 *
+		 * @param bool $allowed Default: staff with edit_posts or Vet booking/facility caps.
+		 */
+		return (bool) kennelflow_vet_apply_filters( 'cpt_rest_allowed', $allowed );
+	}
+
+	/**
+	 * Block unauthenticated / non-staff access to `/wp/v2/kfvet-rooms` and `/wp/v2/kfvet-bookings`.
+	 *
+	 * @since 0.2.12
+	 *
+	 * @param mixed           $result  Response to replace the requested. Default null.
+	 * @param WP_REST_Server  $server  Server instance.
+	 * @param WP_REST_Request $request Request used to generate the response.
+	 * @return mixed|WP_Error
+	 */
+	public static function guard_vet_cpt_rest( $result, $server, $request ) {
+		unset( $server );
+
+		if ( null !== $result ) {
+			return $result;
+		}
+
+		if ( ! $request instanceof WP_REST_Request ) {
+			return $result;
+		}
+
+		$route = (string) $request->get_route();
+		if ( ! preg_match( '#^/wp/v2/kfvet-(rooms|bookings)(/|$)#', $route ) ) {
+			return $result;
+		}
+
+		if ( 'OPTIONS' === $request->get_method() ) {
+			return $result;
+		}
+
+		if ( self::current_user_can_access_vet_cpt_rest() ) {
+			return $result;
+		}
+
+		return new WP_Error(
+			'rest_forbidden',
+			__( 'Sorry, you are not allowed to access KennelFlow Vet rooms or bookings via the REST API.', 'kennelflow-vet' ),
+			array( 'status' => rest_authorization_required_code() )
+		);
 	}
 
 	/**
