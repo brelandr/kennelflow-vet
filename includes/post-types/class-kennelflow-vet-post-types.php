@@ -90,7 +90,8 @@ class KennelFlow_Vet_Post_Types {
 		}
 
 		$route = (string) $request->get_route();
-		if ( ! preg_match( '#^/wp/v2/kfvet-(rooms|bookings)(/|$)#', $route ) ) {
+		// WordPress matches REST routes case-insensitively, so this pattern must too.
+		if ( ! preg_match( '#^/wp/v2/kfvet-(rooms|bookings)(/|$)#i', $route ) ) {
 			return $result;
 		}
 
