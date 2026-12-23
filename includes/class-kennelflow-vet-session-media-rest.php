@@ -103,19 +103,85 @@ class KennelFlow_Vet_Session_Media_REST {
 	}
 
 	/**
+	 * Staff with booking/clinic caps, or the pet owner, may list visit photos.
+	 *
+	 * Published bookings map `read_post` to the primitive `read` cap, which
+	 * every Subscriber has, so this gate must not use `read_post`.
+	 *
 	 * @param WP_REST_Request $request Request.
 	 * @return bool|\WP_Error
 	 */
 	public static function can_view_booking( $request ) {
 		$id = (int) $request['id'];
-		$ok = self::validate_clinic_booking( $id );
-		if ( is_wp_error( $ok ) ) {
-			return $ok;
-		}
-		if ( ! current_user_can( 'read_post', $id ) && ! current_user_can( 'edit_post', $id ) ) {
+
+		if ( ! is_user_logged_in() ) {
 			return new WP_Error( 'kennelflow_vet_forbidden', __( 'Forbidden.', 'kennelflow-vet' ), array( 'status' => 403 ) );
 		}
+
+		if ( self::current_user_can_view_booking_media() ) {
+			$ok = self::validate_clinic_booking( $id );
+			if ( is_wp_error( $ok ) ) {
+				return $ok;
+			}
+			return true;
+		}
+
+		// Non-staff: same 403 for missing, invalid, and unowned bookings (no ID oracle).
+		$ok = self::validate_clinic_booking( $id );
+		if ( is_wp_error( $ok ) || ! self::current_user_owns_booking( $id ) ) {
+			return new WP_Error( 'kennelflow_vet_forbidden', __( 'Forbidden.', 'kennelflow-vet' ), array( 'status' => 403 ) );
+		}
+
 		return true;
+	}
+
+	/**
+	 * Staff who may view clinic bookings / EMR may list visit photos.
+	 *
+	 * @return bool
+	 */
+	protected static function current_user_can_view_booking_media() {
+		if ( current_user_can( 'manage_options' ) ) {
+			return true;
+		}
+		if ( ! class_exists( 'KennelFlow_Vet_Capabilities' ) ) {
+			return false;
+		}
+
+		return current_user_can( KennelFlow_Vet_Capabilities::CAP_MANAGE_BOOKINGS )
+			|| current_user_can( KennelFlow_Vet_Capabilities::CAP_EDIT_EMR )
+			|| current_user_can( KennelFlow_Vet_Capabilities::CAP_VIEW_BOOKINGS )
+			|| current_user_can( KennelFlow_Vet_Capabilities::CAP_READ_FACILITY )
+			|| current_user_can( KennelFlow_Vet_Capabilities::CAP_READ_EMR );
+	}
+
+	/**
+	 * Whether the current user owns the pet linked to this booking.
+	 *
+	 * @param int $booking_id Booking post ID.
+	 * @return bool
+	 */
+	protected static function current_user_owns_booking( $booking_id ) {
+		$user_id = get_current_user_id();
+		if ( $user_id < 1 || ! function_exists( 'ltkf_get_pet_owner_user_id' ) ) {
+			return false;
+		}
+
+		$pet_id = 0;
+		if ( class_exists( 'KennelFlow_Vet_Post_Meta' ) ) {
+			$pet_id = absint( get_post_meta( $booking_id, KennelFlow_Vet_Post_Meta::BOOKING_PET_ID, true ) );
+		}
+		if ( $pet_id < 1 && class_exists( 'KennelFlow_Boarding_Post_Meta' ) ) {
+			$pet_id = absint( get_post_meta( $booking_id, KennelFlow_Boarding_Post_Meta::BOOKING_PET_ID, true ) );
+		}
+		if ( $pet_id < 1 ) {
+			$pet_id = absint( get_post_meta( $booking_id, '_kennelpress_pet_id', true ) );
+		}
+		if ( $pet_id < 1 ) {
+			return false;
+		}
+
+		return $user_id === (int) ltkf_get_pet_owner_user_id( $pet_id );
 	}
 
 	/**

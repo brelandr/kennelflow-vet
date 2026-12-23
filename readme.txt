@@ -4,7 +4,7 @@ Tags: pets, veterinary, clinic, bookings
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.2.14
+Stable tag: 0.2.16
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -152,26 +152,20 @@ The plugin stores clinical and booking data in your WordPress database and media
 
 == Credits ==
 
-**Security research:** Thanks to kta1kri, an independent security researcher focused on coordinated vulnerability disclosure and security audits, for the responsible report that informed the 0.2.13 REST hardening.
+**Security research:** Thanks to kta1kri, an independent security researcher focused on coordinated vulnerability disclosure and security audits, for the responsible reports that informed the REST access hardening.
 
 == Changelog ==
 
-= 0.2.14 =
-* Security: The rooms and bookings REST check now ignores letter case, so a capitalized route can no longer list published vet rooms, bookings, pet names, times, or notes. Thanks to kta1kri, an independent security researcher focused on coordinated vulnerability disclosure and security audits, for the responsible report.
-
-= 0.2.13 =
-* Security: require staff capabilities for /wp/v2/kfvet-rooms and /wp/v2/kfvet-bookings; stop anonymous listing of rooms, bookings, and editor content. Curated public catalogs under kennelflow-vet/v1 remain available. Thanks to kta1kri for the responsible report.
-* Compliance: externalize React / ReactDOM / jsx-runtime in booking wizard, admin calendar, facility settings, AI dictation, and DICOM viewer (WordPress script handles; Requires at least 6.6).
+= 0.2.16 =
+* Security: Visit-photo REST (`GET /bookings/{id}/media`) requires a clinic staff booking/EMR capability or an explicit pet-owner match. Published bookings no longer grant media reads through the Subscriber `read` cap.
+* Security: The rooms and bookings REST check ignores letter case, so a capitalized route can no longer list published vet rooms, bookings, pet names, times, or notes.
 
 Older entries: see `changelog.txt` in the plugin package.
 
 == Upgrade Notice ==
 
-= 0.2.14 =
-Security update: a capitalized REST route can no longer be used to read vet rooms or bookings. Thanks to kta1kri for the responsible disclosure.
-
-= 0.2.13 =
-Security: Vet rooms/bookings REST no longer public. Requires WordPress 6.6+. Thanks to kta1kri for the responsible disclosure.
+= 0.2.16 =
+Security update: visit photos and rooms/bookings REST access are limited to clinic staff or the pet owner.
 
 == Developer Resources ==
 

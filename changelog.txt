@@ -2,8 +2,21 @@
 
 Earlier releases (readme.txt keeps the current Stable tag entry).
 
+= 0.2.16 =
+* Security: consolidates the unpublished 0.2.14–0.2.15 REST hardening into one WordPress.org release. Visit-photo REST requires clinic staff or pet ownership, and the rooms/bookings REST check ignores letter case. Thanks to kta1kri for the responsible reports.
+
+= 0.2.15 =
+* Security: Visit-photo REST requires a clinic staff booking/EMR capability or an explicit pet-owner match. Published bookings no longer grant media reads through the Subscriber `read` cap.
+
+= 0.2.14 =
+* Security: The rooms and bookings REST check now ignores letter case, so a capitalized route can no longer list published vet rooms, bookings, pet names, times, or notes.
+
+= 0.2.13 =
+* Security: require staff capabilities for /wp/v2/kfvet-rooms and /wp/v2/kfvet-bookings; stop anonymous listing of rooms, bookings, and editor content. Curated public catalogs under kennelflow-vet/v1 remain available.
+* Compliance: externalize React / ReactDOM / jsx-runtime in booking wizard, admin calendar, facility settings, AI dictation, and DICOM viewer (WordPress script handles; Requires at least 6.6).
+
 = 0.2.12 =
-* Security: require staff capabilities for /wp/v2/kfvet-rooms and /wp/v2/kfvet-bookings; stop anonymous listing of rooms, bookings, and editor content. Curated public catalogs under kennelflow-vet/v1 remain available. Thanks to kta1kri for the responsible report. (Also shipped in 0.2.13 for WordPress.org.)
+* Security: require staff capabilities for /wp/v2/kfvet-rooms and /wp/v2/kfvet-bookings; stop anonymous listing of rooms, bookings, and editor content. Curated public catalogs under kennelflow-vet/v1 remain available. (Also shipped in 0.2.13 for WordPress.org.)
 
 = 0.2.11 =
 * Compatibility: WordPress 7.2; Plugin Check — remove Tested up to from plugin header.
